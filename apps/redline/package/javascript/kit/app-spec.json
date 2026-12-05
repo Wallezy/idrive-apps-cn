@@ -1,7 +1,7 @@
 {
  "id": "redline",
  "title": "\u6362\u6321\u8f6c\u901f",
- "version": "2.1.9",
+ "version": "2.1.14",
  "screens": [
   {
    "name": "MAIN",
@@ -1918,6 +1918,28 @@
     ]
    },
    "group": "\u9ad8\u7ea7\u8bbe\u7f6e"
+  },
+  {
+   "key": "shiftBand",
+   "label": "\u6696\u673a\u540e\u9ec4\u8272\u6362\u6321\u63d0\u793a\u5e26",
+   "type": "number",
+   "unit": "rpm",
+   "default": -1,
+   "labels": {
+    "-1": "Off",
+    "0": "From the shift point to the redline",
+    "500": "500 rpm before the shift point",
+    "1000": "1000 rpm before the shift point",
+    "1500": "1500 rpm before the shift point"
+   },
+   "steps": [
+    -1,
+    0,
+    500,
+    1000,
+    1500
+   ],
+   "group": "\u6362\u6321\u63d0\u793a\u8f6c\u901f"
   }
  ],
  "config": null,

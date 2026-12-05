@@ -1,199 +1,190 @@
 {
   "ambient_config": {
-    "upstreamVersion": "2.8.7",
-    "releaseVersion": "2.8.8",
+    "upstreamVersion": "2.8.11",
+    "releaseVersion": "2.8.12",
     "cnRevision": 1,
     "title": "氛围灯设置",
     "description": "自定义氛围灯颜色、亮度与动画，按驾驶模式切换。 简体中文界面，支持在线更新。",
     "englishDescription": "Ambient config with Chinese menus and status text.",
     "changes": [
-      "开门时可保留原厂脚部白光，新增脚部灯原车控制选项。",
-      "灯光编排新增多种效果预设。",
-      "优化页面按钮、标签布局与点击反馈。"
+      "按住远光拨杆可停止灯光秀，改善页面布局。",
+      "改善旋钮操作和输入焦点，减少重复输入。"
     ],
-    "upstreamCommit": "f253c77021472dac2082c7e468a55bcf81913675"
+    "upstreamCommit": "fa3889af1030acb8815f093da8415757c0aafe51"
   },
   "brake_test": {
-    "upstreamVersion": "1.5.31",
-    "releaseVersion": "1.5.32",
+    "upstreamVersion": "1.5.34",
+    "releaseVersion": "1.5.35",
     "cnRevision": 1,
     "title": "制动测试",
     "description": "记录制动距离与时间，查看历史成绩。 简体中文界面，支持在线更新。",
     "englishDescription": "Brake Test with Chinese menus and status text.",
     "changes": [
-      "优化页面按钮、标签布局与点击反馈。",
-      "降低未开启演示模式时的后台资源占用。"
+      "新增可选平路修正，默认关闭。",
+      "改善旋钮操作和输入焦点，减少重复输入。"
     ],
-    "upstreamCommit": "f253c77021472dac2082c7e468a55bcf81913675"
+    "upstreamCommit": "fa3889af1030acb8815f093da8415757c0aafe51"
   },
   "car_vitals": {
-    "upstreamVersion": "2.28.4",
-    "releaseVersion": "2.28.5",
+    "upstreamVersion": "2.28.6",
+    "releaseVersion": "2.28.7",
     "cnRevision": 1,
     "title": "M 车辆仪表",
     "description": "查看发动机、温度、燃油、点火及底盘实时数据。 简体中文界面，支持在线更新。",
     "englishDescription": "M Vitals with Chinese menus and status text.",
     "changes": [
-      "优化页面按钮、标签布局与点击反馈。",
-      "降低未开启演示模式时的后台资源占用。"
+      "改善旋钮操作和输入焦点，减少重复输入。"
     ],
-    "upstreamCommit": "f253c77021472dac2082c7e468a55bcf81913675"
+    "upstreamCommit": "fa3889af1030acb8815f093da8415757c0aafe51"
   },
   "doom": {
-    "upstreamVersion": "1.7.31",
-    "releaseVersion": "1.7.32",
+    "upstreamVersion": "1.7.33",
+    "releaseVersion": "1.7.34",
     "cnRevision": 1,
     "title": "毁灭战士",
     "description": "驻车时游玩 Freedoom，支持全屏画面和旋钮操作。 简体中文界面，支持在线更新。",
     "englishDescription": "Doom with Chinese menus and status text.",
     "changes": [
-      "优化页面按钮、标签布局与点击反馈。",
-      "降低未开启演示模式时的后台资源占用。"
+      "改善旋钮操作和输入焦点，减少重复输入。"
     ],
-    "upstreamCommit": "f253c77021472dac2082c7e468a55bcf81913675"
+    "upstreamCommit": "fa3889af1030acb8815f093da8415757c0aafe51"
   },
   "draggy": {
-    "upstreamVersion": "2.7.9",
-    "releaseVersion": "2.7.10",
+    "upstreamVersion": "2.7.13",
+    "releaseVersion": "2.7.14",
     "cnRevision": 1,
     "title": "弹射模式",
     "description": "测量加速时间，查看历史与最佳成绩。 简体中文界面，支持在线更新。",
     "englishDescription": "Drag Timer with Chinese menus and status text.",
     "changes": [
-      "优化页面按钮、标签布局与点击反馈。",
-      "降低未开启演示模式时的后台资源占用。"
+      "新增可选平路修正，默认关闭。",
+      "改善旋钮操作和输入焦点，减少重复输入。"
     ],
-    "upstreamCommit": "f253c77021472dac2082c7e468a55bcf81913675"
+    "upstreamCommit": "fa3889af1030acb8815f093da8415757c0aafe51"
   },
   "dtc_scanner": {
-    "upstreamVersion": "2.15.6",
-    "releaseVersion": "2.15.7",
+    "upstreamVersion": "2.15.8",
+    "releaseVersion": "2.15.9",
     "cnRevision": 1,
     "title": "故障检测",
     "description": "读取与清除故障码，查看控制单元和中文故障说明。 简体中文界面，支持在线更新。",
     "englishDescription": "Fault Scanner with Chinese menus and status text.",
     "changes": [
-      "点击故障条目即可打开详情，简化页面按钮。",
-      "优化页面按钮、标签布局与点击反馈。"
+      "改善旋钮操作和输入焦点，减少重复输入。"
     ],
-    "upstreamCommit": "f253c77021472dac2082c7e468a55bcf81913675"
+    "upstreamCommit": "fa3889af1030acb8815f093da8415757c0aafe51"
   },
   "dyno": {
-    "upstreamVersion": "1.6.13",
-    "releaseVersion": "1.6.14",
+    "upstreamVersion": "1.6.15",
+    "releaseVersion": "1.6.16",
     "cnRevision": 1,
     "title": "虚拟马力机",
     "description": "记录车辆加速过程，估算功率与扭矩并保存结果。 简体中文界面，支持在线更新。",
     "englishDescription": "Virtual Dyno with Chinese menus and status text.",
     "changes": [
-      "优化页面按钮、标签布局与点击反馈。",
-      "降低未开启演示模式时的后台资源占用。"
+      "改善旋钮操作和输入焦点，减少重复输入。"
     ],
-    "upstreamCommit": "f253c77021472dac2082c7e468a55bcf81913675"
+    "upstreamCommit": "fa3889af1030acb8815f093da8415757c0aafe51"
   },
   "edrive": {
-    "upstreamVersion": "2.11.15",
-    "releaseVersion": "2.11.16",
+    "upstreamVersion": "2.11.19",
+    "releaseVersion": "2.11.20",
     "cnRevision": 1,
     "title": "EDrive 助手",
     "description": "查看续航、电池状态、充电记录与实时能耗。 简体中文界面，支持在线更新。",
     "englishDescription": "eDrive with Chinese menus and status text.",
     "changes": [
-      "改善电池功率读取超时后的恢复，减少无效诊断等待。",
-      "优化温和天气下的空调耗电估算。",
-      "优化页面按钮、标签布局与点击反馈。"
+      "过滤不合理的电池功率读数，改善停车等灯时的数据显示。",
+      "改善旋钮操作和输入焦点，减少重复输入。"
     ],
-    "upstreamCommit": "f253c77021472dac2082c7e468a55bcf81913675"
+    "upstreamCommit": "fa3889af1030acb8815f093da8415757c0aafe51"
   },
   "gforce": {
-    "upstreamVersion": "1.7.6",
-    "releaseVersion": "1.7.7",
+    "upstreamVersion": "1.7.8",
+    "releaseVersion": "1.7.9",
     "cnRevision": 1,
     "title": "G 值仪表",
     "description": "显示纵横向加速度，查看记录与峰值。 简体中文界面，支持在线更新。",
     "englishDescription": "G-Force with Chinese menus and status text.",
     "changes": [
-      "优化页面按钮、标签布局与点击反馈。",
-      "降低未开启演示模式时的后台资源占用。"
+      "改善旋钮操作和输入焦点，减少重复输入。"
     ],
-    "upstreamCommit": "f253c77021472dac2082c7e468a55bcf81913675"
+    "upstreamCommit": "fa3889af1030acb8815f093da8415757c0aafe51"
   },
   "live_adjustments": {
-    "upstreamVersion": "0.9.21",
-    "releaseVersion": "0.9.22",
+    "upstreamVersion": "0.9.24",
+    "releaseVersion": "0.9.25",
     "cnRevision": 1,
     "title": "发动机设置",
     "description": "控制排气阀门；兼容车辆可使用 BM3、MHD 设置及实验性 xDrive 功能。 简体中文界面，支持在线更新。",
     "englishDescription": "Engine Config with Chinese menus and status text.",
     "changes": [
-      "优化页面按钮、标签布局与点击反馈。",
-      "降低未开启演示模式时的后台资源占用。"
+      "完善车辆状态读取，保留驻车操作限制。",
+      "改善旋钮操作和输入焦点，减少重复输入。"
     ],
-    "upstreamCommit": "f253c77021472dac2082c7e468a55bcf81913675"
+    "upstreamCommit": "fa3889af1030acb8815f093da8415757c0aafe51"
   },
   "live_data": {
-    "upstreamVersion": "1.2.8",
-    "releaseVersion": "1.2.9",
+    "upstreamVersion": "1.2.13",
+    "releaseVersion": "1.2.14",
     "cnRevision": 1,
     "title": "实时数据",
     "description": "自定义车辆数据页面，查看行程、信号与控制单元信息。 简体中文界面，支持在线更新。",
     "englishDescription": "Live Data with Chinese menus and status text.",
     "changes": [
-      "行程统计支持在应用关闭后继续记录，隐藏时减少无关信号订阅。",
-      "能量页面归入发动机页签，保留北京时间显示。"
+      "新增单位选择和多缸失火汇总，改善无响应信号重试。",
+      "行程时间保持北京时间显示。",
+      "改善旋钮操作和输入焦点，减少重复输入。"
     ],
-    "upstreamCommit": "f253c77021472dac2082c7e468a55bcf81913675"
+    "upstreamCommit": "fa3889af1030acb8815f093da8415757c0aafe51"
   },
   "redline": {
-    "upstreamVersion": "2.1.8",
-    "releaseVersion": "2.1.9",
+    "upstreamVersion": "2.1.13",
+    "releaseVersion": "2.1.14",
     "cnRevision": 1,
     "title": "换挡转速",
     "description": "显示转速、挡位与换挡提示，支持 HUD 样式设置。 简体中文界面，支持在线更新。",
     "englishDescription": "Redline with Chinese menus and status text.",
     "changes": [
-      "优化页面按钮、标签布局与点击反馈。",
-      "降低未开启演示模式时的后台资源占用。"
+      "新增进气温度显示与可选暖机转速提示，改善文字布局。",
+      "改善旋钮操作和输入焦点，减少重复输入。"
     ],
-    "upstreamCommit": "f253c77021472dac2082c7e468a55bcf81913675"
+    "upstreamCommit": "fa3889af1030acb8815f093da8415757c0aafe51"
   },
   "service": {
-    "upstreamVersion": "1.7.5",
-    "releaseVersion": "1.7.6",
+    "upstreamVersion": "1.7.7",
+    "releaseVersion": "1.7.8",
     "cnRevision": 1,
     "title": "保养信息",
     "description": "查看车辆保养项目、剩余里程与到期信息。 简体中文界面，支持在线更新。",
     "englishDescription": "Service with Chinese menus and status text.",
     "changes": [
-      "优化页面按钮、标签布局与点击反馈。",
-      "降低未开启演示模式时的后台资源占用。"
+      "改善旋钮操作和输入焦点，减少重复输入。"
     ],
-    "upstreamCommit": "f253c77021472dac2082c7e468a55bcf81913675"
+    "upstreamCommit": "fa3889af1030acb8815f093da8415757c0aafe51"
   },
   "warmup": {
-    "upstreamVersion": "1.12.9",
-    "releaseVersion": "1.12.10",
+    "upstreamVersion": "1.12.11",
+    "releaseVersion": "1.12.12",
     "cnRevision": 1,
     "title": "暖机助手",
     "description": "查看机油与车辆温度，辅助判断暖机状态。 简体中文界面，支持在线更新。",
     "englishDescription": "Warm-Up with Chinese menus and status text.",
     "changes": [
-      "优化行程页面的上一条、下一条和标记操作。",
-      "优化页面按钮、标签布局与点击反馈。"
+      "改善旋钮操作和输入焦点，减少重复输入。"
     ],
-    "upstreamCommit": "f253c77021472dac2082c7e468a55bcf81913675"
+    "upstreamCommit": "fa3889af1030acb8815f093da8415757c0aafe51"
   },
   "zf8hp": {
-    "upstreamVersion": "1.5.17",
-    "releaseVersion": "1.5.18",
+    "upstreamVersion": "1.5.19",
+    "releaseVersion": "1.5.20",
     "cnRevision": 1,
     "title": "ZF 8HP 变速箱监测",
     "description": "只读查看变速箱实时数据、离合器适配、换挡曲线及油温历史。 简体中文界面，支持在线更新。",
     "englishDescription": "Transmission Config with Chinese menus and status text.",
     "changes": [
-      "优化页面按钮、标签布局与点击反馈。",
-      "降低未开启演示模式时的后台资源占用。"
+      "改善旋钮操作和输入焦点，减少重复输入。"
     ],
-    "upstreamCommit": "f253c77021472dac2082c7e468a55bcf81913675"
+    "upstreamCommit": "fa3889af1030acb8815f093da8415757c0aafe51"
   }
 }

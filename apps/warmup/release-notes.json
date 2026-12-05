@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.12.12",
+    "changes": [
+      "改善旋钮操作和输入焦点，减少重复输入。"
+    ],
+    "upstreamVersion": "1.12.11",
+    "cnRevision": 1
+  },
+  {
     "version": "1.12.10",
     "upstreamVersion": "1.12.9",
     "cnRevision": 1,

@@ -214,7 +214,8 @@
         "currentLaneGuiding": "rs",
         "nextIntersection": "rs",
         "finalDestinationInfo": "rs",
-        "nextDestinationInfo": "rs"
+        "nextDestinationInfo": "rs",
+        "currentTrafficSituation": "rs"
       }
     },
     "de.bmw.infotainment.navigation.guiding.GuidanceEventList": {
@@ -285,7 +286,8 @@
         "statusKombiSelection": "rs",
         "statusDisplayElectricalPowerDistribution": "rs",
         "statusShowTimeDate": "rs",
-        "timeDateUTC": "rs"
+        "timeDateUTC": "rs",
+        "statusActiveCCMessage": "rs"
       }
     },
     "com.harman.infotainment.systeminfrastructure.autotime.autotime.AutoTime": {
@@ -358,6 +360,54 @@
         "GapVehicleDrivingAhead": "s",
         "DataFrontVehicle": "s",
         "DataFrontVehicleExtended": "s"
+      }
+    },
+    "de.bmw.dass.DisplayForesight": {
+      "instances": "1",
+      "attributes": {
+        "displayForesight": "s"
+      }
+    },
+    "de.bmw.infotainment.navigation.traffic2.TrafficInformation2": {
+      "instances": "Main_Instance",
+      "broadcasts": [
+        "warningPopup"
+      ]
+    },
+    "de.bmw.infotainment.navigation.traffic.TrafficInformation": {
+      "instances": "Main_Instance",
+      "broadcasts": [
+        "tiDisplayPopup"
+      ]
+    },
+    "de.bmw.infotainment.navigation.trafficits.ITSTraffic": {
+      "instances": "Main_Instance",
+      "broadcasts": [
+        "popupMessage"
+      ]
+    },
+    "de.bmw.infotainment.navigation.foresight.connected.ConnectedForesight": {
+      "instances": "1",
+      "broadcasts": [
+        "backendDataRoadCondition"
+      ]
+    },
+    "de.bmw.infotainment.displaydata.DisplayDataServer2": {
+      "instances": "1",
+      "attributes": {
+        "functionalLibraryData": "rs"
+      }
+    },
+    "de.bmw.infotainment.displaydataserver.DisplayDataServer": {
+      "instances": "1",
+      "attributes": {
+        "functionalLibraryData": "rs"
+      }
+    },
+    "de.bmw.infotainment.connectivity.telephony.ConnectivityAggregator": {
+      "instances": "1",
+      "attributes": {
+        "aggregatedCallState": "rs"
       }
     },
     "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {

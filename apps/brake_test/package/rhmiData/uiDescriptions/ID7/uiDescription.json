@@ -350,6 +350,28 @@
      }
     },
     "19": {
+     "type": "checkBox",
+     "name": "SET_FLAT",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_BRAKE_TEST_SET_FLAT",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "20": {
      "type": "button",
      "name": "CN_CREDITS",
      "properties": {
@@ -375,7 +397,7 @@
       }
      ]
     },
-    "20": {
+    "21": {
      "type": "button",
      "name": "REPO_CREDITS",
      "properties": {
@@ -401,7 +423,7 @@
       }
      ]
     },
-    "21": {
+    "22": {
      "type": "title",
      "name": "SETTINGS_TITLE",
      "rows": [

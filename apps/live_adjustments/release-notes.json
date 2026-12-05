@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.9.25",
+    "changes": [
+      "完善车辆状态读取，保留驻车操作限制。",
+      "改善旋钮操作和输入焦点，减少重复输入。"
+    ],
+    "upstreamVersion": "0.9.24",
+    "cnRevision": 1
+  },
+  {
     "version": "0.9.22",
     "upstreamVersion": "0.9.21",
     "cnRevision": 1,

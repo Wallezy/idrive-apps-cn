@@ -390,6 +390,7 @@ async function specTests() {
         assert.deepStrictEqual(spec.settings.map((s) => s.key), ['arm', 'hold', 'closeLimit', 'tuner', 'mapPin', 'mapPinCode', 'xdrive', 'theme', 'layout', 'renderer', 'demo']);
         assert.deepStrictEqual([S.arm.label, S.arm.default, S.tuner.default, S.xdrive.default], ['Exhaust Flap', 'off', 'off', 'off']);
         assert.deepStrictEqual([S.hold.default, S.closeLimit.default], ['on', '4000']);
+        assert.ok(!S.xdriveWheel, 'Experimental steering-wheel drivetrain changes are unavailable in CN');
         assert.ok(!S.driveLink, 'Drive mode is saved with the settings but not shown in the menu');
     });
     await t('app.json: the driving mode signal and the Drive mode button', async () => {

@@ -5,7 +5,7 @@
     "type": "OnlineApp",
     "name": "oap-driverecorder-next",
     "vendor": "custom",
-    "version": "2.5.4",
+    "version": "2.5.5",
     "defaultLanguage": "en_GB",
     "uiDescriptions": [
       {
@@ -43,7 +43,8 @@
         "insertionGroup": 0,
         "isGroupHeader": false,
         "availability": "ENABLED",
-        "icon": "oap-driverecorder-next_icon.png"
+        "icon": "oap-driverecorder-next_icon.png",
+        "bookmarkable": true
       }
     ],
     "appletId": 20105

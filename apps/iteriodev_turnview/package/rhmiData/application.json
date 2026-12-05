@@ -5,7 +5,7 @@
     "type": "OnlineApp",
     "name": "iteriodev_turnview",
     "vendor": "custom",
-    "version": "1.7.3",
+    "version": "1.7.4",
     "defaultLanguage": "en_GB",
     "uiDescriptions": [
       {
@@ -43,7 +43,8 @@
         "insertionGroup": 0,
         "isGroupHeader": false,
         "availability": "ENABLED",
-        "icon": "iteriodev_turnview_icon.png"
+        "icon": "iteriodev_turnview_icon.png",
+        "bookmarkable": true
       }
     ],
     "appletId": 20125

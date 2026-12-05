@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/cauliflowermossgrape/idrive7-apps",
-  "commit": "f253c77021472dac2082c7e468a55bcf81913675",
+  "commit": "fa3889af1030acb8815f093da8415757c0aafe51",
   "language": "zh-CN",
   "sdk": "Excluded; donor-linked by mgu-deploy",
   "adaptations": [
@@ -9,13 +9,13 @@
     "Numeric three-part CN versions"
   ],
   "component": "live_adjustments",
-  "upstreamVersion": "0.9.21",
-  "releaseVersion": "0.9.22",
+  "upstreamVersion": "0.9.24",
+  "releaseVersion": "0.9.25",
   "cnRevision": 1,
   "adaptedSourceFilesSha256": {
-    "apps/live_adjustments/README.md": "c4b796ee26d864a5667d3aaf7854e7c3f10f100225cc9c688a4217b91a157d25",
+    "apps/live_adjustments/README.md": "238ef23aa5fba28537ed0359699a11d7b9952df31c22bcee3a8093914aaefa6d",
     "apps/live_adjustments/adapters.js": "75966db987b31f1d7da8b9d5d3eecd7e6900f043914d018c16692f9eb1fdd438",
-    "apps/live_adjustments/app.json": "8005b04b58fe3b4255c2b52c27f49624c2266e3b034bb5b537fb1cc2600dbf96",
+    "apps/live_adjustments/app.json": "7a5254c712aa9279db0f3b1a2df8d4574625ad71b0fb69572d4f77a5119f0e89",
     "apps/live_adjustments/auto.js": "86e88bc3821967617729e6c88d2f8f461048ecb959d22b4819c6dd20b604c4bb",
     "apps/live_adjustments/bm3_profiles.js": "53438f1dcad22486f162f38ef6a41d332c54a5d11827c7c157c7f38fd78b3cbb",
     "apps/live_adjustments/bm3_protocol.js": "3801f4432a4e114375f50e793373d3d3d7287751ac3462256c865a80a40e124d",
@@ -28,7 +28,7 @@
     "apps/live_adjustments/real_adapters.js": "6622eb81495fceb54f7515e982c129597c11e60cbab65981b191e9866131fc5a",
     "apps/live_adjustments/rescan.js": "ca5af2b25af6ce84d32701eaa4a47e0e771258f3dd0ad57d62c727e008cf26ef",
     "apps/live_adjustments/tune.js": "cf4f556a9ca7f3e1ef9fe759552a27fb7c3f46663b21c9f3af400d601212cd7e",
-    "apps/live_adjustments/ui.js": "7f130cef229b6af9235b521dc8627322e2ef151fd85e841840c39469fa9d6354",
+    "apps/live_adjustments/ui.js": "b5acc90d6e9ffbf6def0facc80cbb5bd76893488e5f46d3b6645eed191e1cf2e",
     "apps/live_adjustments/xdrive.js": "342603e919980187c9a0bcc976d77bb8cb8135581e9223ecf1231a107f7f59b9",
     "apps/live_adjustments/xdrive_live.js": "0be8d08ee399afd589da8f63b22a7b4f5595c45475f06749edfa9ebb1b3f4e5e"
   }

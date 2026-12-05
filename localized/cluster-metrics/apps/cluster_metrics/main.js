@@ -281,6 +281,8 @@ mgu.run({
         // Translate dynamic button labels too; StringBundle handles Unicode.
         const originalText = ui.text.bind(ui);
         ui.text = (name, value, row, cell) => originalText(name, cnText(value), row, cell);
+        const appVersion = (ctx.spec && ctx.spec.version) ? String(ctx.spec.version) : '';
+        const verTag = appVersion ? ('v' + appVersion) : '';
         const runtime = ctx.background || createBackgroundRuntime(ctx);
         const { hub, renderer, computeModel, tick } = runtime;
 
@@ -368,11 +370,13 @@ mgu.run({
                 : (sum.isCharging ? '  |  Charging (auto)'
                     : (sum.hudYieldedToNav ? ('  |  HUD yielded (' + (sum.hudYieldReason || 'mini-map') + ')')
                         : (sum.wocHudOverlay ? '  |  HUD over Waze'
-                            : (sum.showOwnHudNav ? '  |  HUD + Nav' : ''))));
-            const stateTag = !enabled ? 'Metrics Paused'
-                : (renderer.ready ? 'Metrics Active' : 'Waiting for cluster-render') +
+                            : (sum.showHudAlertCard ? ('  |  HUD Alert (' + (sum.hudNavAlert ? sum.hudNavAlert.title : 'Road') + ')')
+                                : (sum.showOwnHudNav ? '  |  HUD + Nav' : '')))));
+            const verPrefix = verTag ? ('Cluster+ ' + verTag + '  |  ') : '';
+            const stateTag = verPrefix + (!enabled ? 'Paused'
+                : (renderer.ready ? 'Active' : 'Waiting for cluster-render') +
                   '  |  ' + (t.demo ? 'Demo' : 'Live') + ' ' + model.profile.mode.toUpperCase().replace('_', ' ') +
-                  clusterNote;
+                  clusterNote);
 
             const socPart = (typeof t.soc === 'number' && isFinite(t.soc)) ? ('SOC ' + Math.round(t.soc) + '%')
                 : ('OIL ' + fmtTempAscii(t.oilTempC, units));
@@ -429,7 +433,8 @@ mgu.run({
                     : (sum.panelAllowed ? ('panel ' + renderer.slotStatus.panelSlot + ' [RW:' + (sum.rightWidgetPage || 'off') + ']') : 'cluster idle'));
             const hudNote = sum.hudYieldedToNav ? ('HUD yielded (' + (sum.hudYieldReason || 'nav') + ')')
                 : (sum.wocHudOverlay ? 'HUD 3-line over Waze'
-                    : (sum.showOwnHudNav ? ('HUD ' + (sum.showHudRoad ? 'RoadBanner+Nav' : 'FullNav')) : (sum.showHud ? 'HUD 3-line' : 'HUD off')));
+                    : (sum.showHudAlertCard ? ('HUD Alert (' + (sum.hudNavAlert ? sum.hudNavAlert.title : 'Road') + (sum.hudAlertFlashing ? ' flash' : '') + ')')
+                        : (sum.showOwnHudNav ? ('HUD ' + ((sum.showHudAlertCoexist || sum.showHudAlertBanner) ? 'Alert+Nav' : (sum.showHudRoad ? 'RoadBanner+Nav' : 'FullNav'))) : (sum.showHud ? 'HUD 3-line' : 'HUD off'))));
             const fSt = getFontStatus();
             const fontTag = fSt.source === 'bmw_stock_ttf'
                 ? 'BMW TTF'
@@ -439,7 +444,7 @@ mgu.run({
             const refusedNote = renderer.refused.length ? (' | Refused: ' + renderer.refused[renderer.refused.length - 1]) : '';
             setTwoRow(
                 'DIAG_RENDER',
-                'Cluster & HUD Renderer (' + connState + ' - Font: ' + fontTag + ')',
+                'Cluster+ ' + (verTag ? (verTag + ' ') : '') + 'Renderer (' + connState + ' - Font: ' + fontTag + ')',
                 clusterModeNote + ' | ' + hudNote + ' | Layers: ' + renderer.layerCount() + '/64 (' +
                     (renderer.pixelBytesTotal() / 1048576).toFixed(2) + ' MiB)' + refusedNote
             );
@@ -453,6 +458,24 @@ mgu.run({
                 'DIAG_NAV',
                 'HUD Navigation & Mini-Map Detector',
                 navDetail
+            );
+
+            const ha = t.hudAlerts || {};
+            const haStats = ha.stats || {};
+            const haMode = settings.get('hudNavAlerts') || 'show_and_yield';
+            const haState = ha.yieldHud
+                ? ('YIELDING: ' + (ha.yieldReason || 'alert'))
+                : (ha.activeAlert ? ('ALERT: ' + ha.activeAlert.title) : ('Watching (' + haMode + ')'));
+            const haDetail = 'Rendered:' + (haStats.rendered || 0) +
+                ' Yielded:' + (haStats.yielded || 0) +
+                ' Unseen:' + (haStats.unseenLogged || 0) +
+                ' | Watchers:' + (haStats.watchers || 0) +
+                (haStats.lastEvent ? (' | Last: ' + haStats.lastEvent) : '') +
+                (ha.logPath ? (' | Log: ' + ha.logPath) : '');
+            setTwoRow(
+                'DIAG_HUD_ALERTS',
+                'HUD Road Alerts & Auto-Yield (' + haState + ')',
+                haDetail
             );
 
             const lv = t.leadVehicle || {};

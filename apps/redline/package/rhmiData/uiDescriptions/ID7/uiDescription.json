@@ -3298,6 +3298,52 @@
      ]
     },
     "100": {
+     "type": "dropDownMenu",
+     "name": "SET_SHIFTBAND",
+     "rows": [
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0306",
+        "type": "StringId"
+       }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0307",
+        "type": "StringId"
+       }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0308",
+        "type": "StringId"
+       }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0309",
+        "type": "StringId"
+       }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0310",
+        "type": "StringId"
+       }
+      }
+     ],
+     "cells": {
+      "HeaderText": {
+       "value": "SID_CN_STATIC_0311",
+       "type": "StringId"
+      },
+      "SelectedItem": {
+       "value": 0,
+       "type": "UInt"
+      }
+     }
+    },
+    "101": {
      "type": "button",
      "name": "CN_CREDITS",
      "properties": {
@@ -3323,7 +3369,7 @@
       }
      ]
     },
-    "101": {
+    "102": {
      "type": "button",
      "name": "REPO_CREDITS",
      "properties": {
@@ -3349,7 +3395,7 @@
       }
      ]
     },
-    "102": {
+    "103": {
      "type": "title",
      "name": "SETTINGS_TITLE",
      "rows": [

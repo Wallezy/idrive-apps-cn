@@ -1,5 +1,14 @@
 [
   {
+    "version": "2.11.20",
+    "changes": [
+      "过滤不合理的电池功率读数，改善停车等灯时的数据显示。",
+      "改善旋钮操作和输入焦点，减少重复输入。"
+    ],
+    "upstreamVersion": "2.11.19",
+    "cnRevision": 1
+  },
+  {
     "version": "2.11.16",
     "upstreamVersion": "2.11.15",
     "cnRevision": 1,

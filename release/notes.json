@@ -1,6 +1,15 @@
 {
   "cluster-render": [
     {
+      "version": "0.8.25",
+      "changes": [
+        "自动识别部分 F 系列抬头显示的尺寸。",
+        "原厂通话、告警和辅助驾驶画面出现时主动让位。"
+      ],
+      "upstreamVersion": "0.8.24",
+      "cnRevision": 1
+    },
+    {
       "version": "0.8.20",
       "changes": [
         "新增图层透明窗口接口，供应用在指定区域露出原厂提示。",
@@ -136,6 +145,15 @@
   ],
   "waze-on-cluster": [
     {
+      "version": "0.14.30",
+      "changes": [
+        "改善停车重启后的地图恢复，清理手机投屏残留输入。",
+        "完善固件兼容判断，保留全屏和地图位置设置。"
+      ],
+      "upstreamVersion": "0.14.29",
+      "cnRevision": 1
+    },
+    {
       "version": "0.14.26",
       "changes": [
         "改善冷启动校时和时间回退后的地图服务恢复。",
@@ -267,17 +285,17 @@
       ],
       "upstreamVersion": "0.9.14",
       "cnRevision": 2
-    },
-    {
-      "version": "0.9.15",
-      "changes": [
-        "简化应用说明，方便了解安装与使用方式。"
-      ],
-      "upstreamVersion": "0.9.14",
-      "cnRevision": 1
     }
   ],
   "robertn_waze_cluster": [
+    {
+      "version": "0.6.27",
+      "changes": [
+        "优化地图应用启动，保留中文状态、全屏与导航设置。"
+      ],
+      "upstreamVersion": "0.6.21",
+      "cnRevision": 1
+    },
     {
       "version": "0.6.26",
       "changes": [
@@ -370,30 +388,12 @@
   ],
   "cluster_metrics": [
     {
-      "version": "0.9.6",
+      "version": "0.9.7",
       "changes": [
-        "新增仪表转向提示，显示方向、距离和中文道路名。",
-        "新增到达信息，显示预计时间、剩余时长和距离。",
-        "完善导航结束清理与车机时区处理。"
+        "新增抬头显示道路与危险提示，原厂告警和通话优先显示。",
+        "保留中文转向与到达卡片，诊断日志不记录原始车辆内容。"
       ],
-      "upstreamVersion": "0.9.3",
-      "cnRevision": 3
-    },
-    {
-      "version": "0.9.5",
-      "changes": [
-        "完善原作者和来源信息，贡献记录随安装包提供。"
-      ],
-      "upstreamVersion": "0.9.3",
-      "cnRevision": 2
-    },
-    {
-      "version": "0.9.4",
-      "changes": [
-        "新增 HUD 布局、油门与转速显示，完善混动充电信息。",
-        "优化媒体封面、单位和发动机数据，保留中文与导航避让。"
-      ],
-      "upstreamVersion": "0.9.3",
+      "upstreamVersion": "0.9.4",
       "cnRevision": 1
     }
   ],
@@ -644,6 +644,15 @@
   ],
   "ambient_config": [
     {
+      "version": "2.8.12",
+      "changes": [
+        "按住远光拨杆可停止灯光秀，改善页面布局。",
+        "改善旋钮操作和输入焦点，减少重复输入。"
+      ],
+      "upstreamVersion": "2.8.11",
+      "cnRevision": 1
+    },
+    {
       "version": "2.8.8",
       "changes": [
         "开门时可保留原厂脚部白光，新增脚部灯原车控制选项。",
@@ -762,6 +771,15 @@
   ],
   "brake_test": [
     {
+      "version": "1.5.35",
+      "changes": [
+        "新增可选平路修正，默认关闭。",
+        "改善旋钮操作和输入焦点，减少重复输入。"
+      ],
+      "upstreamVersion": "1.5.34",
+      "cnRevision": 1
+    },
+    {
       "version": "1.5.32",
       "changes": [
         "优化页面按钮、标签布局与点击反馈。",
@@ -830,6 +848,14 @@
     }
   ],
   "car_vitals": [
+    {
+      "version": "2.28.7",
+      "changes": [
+        "改善旋钮操作和输入焦点，减少重复输入。"
+      ],
+      "upstreamVersion": "2.28.6",
+      "cnRevision": 1
+    },
     {
       "version": "2.28.5",
       "changes": [
@@ -909,6 +935,14 @@
   ],
   "doom": [
     {
+      "version": "1.7.34",
+      "changes": [
+        "改善旋钮操作和输入焦点，减少重复输入。"
+      ],
+      "upstreamVersion": "1.7.33",
+      "cnRevision": 1
+    },
+    {
       "version": "1.7.32",
       "changes": [
         "优化页面按钮、标签布局与点击反馈。",
@@ -977,6 +1011,15 @@
     }
   ],
   "draggy": [
+    {
+      "version": "2.7.14",
+      "changes": [
+        "新增可选平路修正，默认关闭。",
+        "改善旋钮操作和输入焦点，减少重复输入。"
+      ],
+      "upstreamVersion": "2.7.13",
+      "cnRevision": 1
+    },
     {
       "version": "2.7.10",
       "changes": [
@@ -1056,6 +1099,14 @@
   ],
   "dtc_scanner": [
     {
+      "version": "2.15.9",
+      "changes": [
+        "改善旋钮操作和输入焦点，减少重复输入。"
+      ],
+      "upstreamVersion": "2.15.8",
+      "cnRevision": 1
+    },
+    {
       "version": "2.15.7",
       "changes": [
         "点击故障条目即可打开详情，简化页面按钮。",
@@ -1134,6 +1185,14 @@
   ],
   "dyno": [
     {
+      "version": "1.6.16",
+      "changes": [
+        "改善旋钮操作和输入焦点，减少重复输入。"
+      ],
+      "upstreamVersion": "1.6.15",
+      "cnRevision": 1
+    },
+    {
       "version": "1.6.14",
       "changes": [
         "优化页面按钮、标签布局与点击反馈。",
@@ -1202,6 +1261,15 @@
     }
   ],
   "edrive": [
+    {
+      "version": "2.11.20",
+      "changes": [
+        "过滤不合理的电池功率读数，改善停车等灯时的数据显示。",
+        "改善旋钮操作和输入焦点，减少重复输入。"
+      ],
+      "upstreamVersion": "2.11.19",
+      "cnRevision": 1
+    },
     {
       "version": "2.11.16",
       "changes": [
@@ -1284,6 +1352,14 @@
   ],
   "gforce": [
     {
+      "version": "1.7.9",
+      "changes": [
+        "改善旋钮操作和输入焦点，减少重复输入。"
+      ],
+      "upstreamVersion": "1.7.8",
+      "cnRevision": 1
+    },
+    {
       "version": "1.7.7",
       "changes": [
         "优化页面按钮、标签布局与点击反馈。",
@@ -1353,6 +1429,15 @@
   ],
   "live_adjustments": [
     {
+      "version": "0.9.25",
+      "changes": [
+        "完善车辆状态读取，保留驻车操作限制。",
+        "改善旋钮操作和输入焦点，减少重复输入。"
+      ],
+      "upstreamVersion": "0.9.24",
+      "cnRevision": 1
+    },
+    {
       "version": "0.9.22",
       "changes": [
         "优化页面按钮、标签布局与点击反馈。",
@@ -1413,6 +1498,16 @@
     }
   ],
   "live_data": [
+    {
+      "version": "1.2.14",
+      "changes": [
+        "新增单位选择和多缸失火汇总，改善无响应信号重试。",
+        "行程时间保持北京时间显示。",
+        "改善旋钮操作和输入焦点，减少重复输入。"
+      ],
+      "upstreamVersion": "1.2.13",
+      "cnRevision": 1
+    },
     {
       "version": "1.2.9",
       "changes": [
@@ -1475,6 +1570,15 @@
     }
   ],
   "redline": [
+    {
+      "version": "2.1.14",
+      "changes": [
+        "新增进气温度显示与可选暖机转速提示，改善文字布局。",
+        "改善旋钮操作和输入焦点，减少重复输入。"
+      ],
+      "upstreamVersion": "2.1.13",
+      "cnRevision": 1
+    },
     {
       "version": "2.1.9",
       "changes": [
@@ -1557,6 +1661,14 @@
   ],
   "service": [
     {
+      "version": "1.7.8",
+      "changes": [
+        "改善旋钮操作和输入焦点，减少重复输入。"
+      ],
+      "upstreamVersion": "1.7.7",
+      "cnRevision": 1
+    },
+    {
       "version": "1.7.6",
       "changes": [
         "优化页面按钮、标签布局与点击反馈。",
@@ -1625,6 +1737,14 @@
     }
   ],
   "warmup": [
+    {
+      "version": "1.12.12",
+      "changes": [
+        "改善旋钮操作和输入焦点，减少重复输入。"
+      ],
+      "upstreamVersion": "1.12.11",
+      "cnRevision": 1
+    },
     {
       "version": "1.12.10",
       "changes": [
@@ -1695,6 +1815,14 @@
     }
   ],
   "zf8hp": [
+    {
+      "version": "1.5.20",
+      "changes": [
+        "改善旋钮操作和输入焦点，减少重复输入。"
+      ],
+      "upstreamVersion": "1.5.19",
+      "cnRevision": 1
+    },
     {
       "version": "1.5.18",
       "changes": [
@@ -1785,6 +1913,14 @@
   ],
   "iteriodev_turnview": [
     {
+      "version": "1.7.4",
+      "changes": [
+        "支持保存为 iDrive 7 收藏快捷键，保留中文界面。"
+      ],
+      "upstreamVersion": "1.7.2",
+      "cnRevision": 1
+    },
+    {
       "version": "1.7.3",
       "changes": [
         "完善原作者和来源信息，贡献记录随安装包提供。"
@@ -1811,6 +1947,14 @@
     }
   ],
   "oap-driverecorder-next": [
+    {
+      "version": "2.5.5",
+      "changes": [
+        "支持保存为 iDrive 7 收藏快捷键，保留中文界面。"
+      ],
+      "upstreamVersion": "2.5.3",
+      "cnRevision": 1
+    },
     {
       "version": "2.5.4",
       "changes": [

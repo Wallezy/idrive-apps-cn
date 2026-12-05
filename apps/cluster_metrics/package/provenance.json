@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "repository": "chyiz/idrive7-cluster-metrics",
-  "commit": "815652e748e472e41b32e73041aefe2087912622",
-  "upstreamVersion": "0.9.3",
-  "releaseVersion": "0.9.6",
-  "cnRevision": 3,
+  "commit": "f61aaf1d8897710e821271c6d703dc42f268bf64",
+  "upstreamVersion": "0.9.4",
+  "releaseVersion": "0.9.7",
+  "cnRevision": 1,
   "channel": "beta-and-stable",
   "authorization": "Owner reports author permission; current upstream application source is GPL-3.0-only.",
   "changes": [
@@ -15,9 +15,8 @@
     "Fix upstream missing Canvas.disc calls when media art is absent; use supported filled circle"
   ],
   "releaseChanges": [
-    "新增仪表转向提示，显示方向、距离和中文道路名。",
-    "新增到达信息，显示预计时间、剩余时长和距离。",
-    "完善导航结束清理与车机时区处理。"
+    "新增抬头显示道路与危险提示，原厂告警和通话优先显示。",
+    "保留中文转向与到达卡片，诊断日志不记录原始车辆内容。"
   ],
   "kitCommit": "83977e43f766508709404ebd0d1a20454626901b",
   "kitScope": "Retained CN runtime with compatible background lifecycle; open bundled fonts selected",

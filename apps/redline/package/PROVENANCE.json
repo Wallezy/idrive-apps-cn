@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/cauliflowermossgrape/idrive7-apps",
-  "commit": "f253c77021472dac2082c7e468a55bcf81913675",
+  "commit": "fa3889af1030acb8815f093da8415757c0aafe51",
   "language": "zh-CN",
   "sdk": "Excluded; donor-linked by mgu-deploy",
   "adaptations": [
@@ -9,13 +9,13 @@
     "Numeric three-part CN versions"
   ],
   "component": "redline",
-  "upstreamVersion": "2.1.8",
-  "releaseVersion": "2.1.9",
+  "upstreamVersion": "2.1.13",
+  "releaseVersion": "2.1.14",
   "cnRevision": 1,
   "adaptedSourceFilesSha256": {
     "apps/redline/MPL-2.0.txt": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
-    "apps/redline/README.md": "7c51ee9845caf32d48c8950598f6bb5061acf2e9472e5b4b51f8fc84827130b0",
-    "apps/redline/app.json": "d887e948f813da410a363a6dbdb910e1f0124ffb7fd7ce65906651c22c9c89cc",
+    "apps/redline/README.md": "1eec6146230c572ecb49b3261249ae296c1da0b742e541745b54566805f05dc8",
+    "apps/redline/app.json": "43b2aefa49ed8b792e37128fd0e256a20bf86f368f089d7f0d30705f387ba116",
     "apps/redline/call.js": "87a213fdb41765e92c11daa50d53f91db15707e5eeda4439bef97f6db63950af",
     "apps/redline/cluster_render_client.js": "3ccedc32f28e9d94a29b8b5873011a10405acd55ecebc05e08981ccf13c095a4",
     "apps/redline/dmegear.js": "fb8ad552d247168d49f664f1b7fec088f99264a2ecbef5b8ce1cf915122c6278",
@@ -29,13 +29,14 @@
     "apps/redline/hud-theme.js": "081c6fe604c90c6515b3985e9367fea5bc9152149008aa6f3bfbfcadde40383f",
     "apps/redline/hud-tyres.js": "a06f1e732286c15686b3f69d2e81c997665b14897b4c9ab38a680a583b64544f",
     "apps/redline/hud.js": "f541b40646cbd4f510fbe2b2601ae4e0bb2e513bbb651d7a9a284a57d4d0c4c1",
+    "apps/redline/iat.js": "16b8ba3a978df726132773c52982715397d0462110227afdb14e0b7256e645ad",
     "apps/redline/icon.png": "c438f5f4beef6ac218ac2af5a5fcc6b0e3bae853e7561555d5b2cabf94f148cd",
     "apps/redline/kickdown.js": "4639896b71f15b535be57ac917cd3eff33c273b7f0373aab7e471d304543c66f",
     "apps/redline/knock.js": "833b46d6e84128c52afb376afe6fe816073b06259adc75890f400556e5f541dd",
     "apps/redline/launch.js": "fc91cb3aed3bc586054d68a0f346bf0c871fba1c7c78922418fc9c2f22a25a1a",
     "apps/redline/limiter.js": "0ee58c81c54f52f748b6dfa560af39ec25b83f257b0fed821593e316e76a82c7",
     "apps/redline/logview.js": "6130e38d82f4b969dab5836c7ed9ef9e8a3be58d9e8207bd857a2a38b183a77f",
-    "apps/redline/main.js": "7bb753da2c43c8c60c2f4b699a945612e6a416ffaa1a2e20df4e14755d8e729d",
+    "apps/redline/main.js": "e22b51170939090b975e903dbacb68edf0471ae95a0ab2a4e074aa458f24bbb6",
     "apps/redline/nav.js": "2d26bb40d6656342a3866c984216513b0e98bc585cf7f4ff5107da36cf7325ed",
     "apps/redline/navlog.js": "337fc544ed2da1bcc5f3c38b2a84cf25016a75cc8e0b7b2b7b08117935d9665f",
     "apps/redline/powerlog.js": "466ba80a222918409389fa02fe0a15241e029c19507af9d704dc49fc47f032b6",
@@ -44,7 +45,7 @@
     "apps/redline/shiftdemo.js": "2127965c46facbbad8001e2b65b47ecc566420c899cf29f95c7af2bb774e88dd",
     "apps/redline/shiftlab.js": "e3c5344ae589b12689d1b3eb651118fadadcd6886c9c6ec37ef3c7360d643469",
     "apps/redline/shiftmap.js": "aaac445cb2e087c7fb8e84d7d5058d445a3e3276e948bd66e970e85ed6067642",
-    "apps/redline/shiftpages.js": "1471510af19e03afc1dec37eb39d0f25cfb1bbb79ed2f55d7abadc0fa86e7b2a",
+    "apps/redline/shiftpages.js": "215dc33fa9279f8c043707b97ee4a5d37ed7f4a10a7381e774d81aa34e3fc210",
     "apps/redline/tyres.js": "0299338555afc0c3da63e37fe28af47c8a5da6ad1ff4cfef862bc9d32050e5ba"
   }
 }

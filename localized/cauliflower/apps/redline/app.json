@@ -2021,6 +2021,28 @@
         ]
       },
       "group": "Advanced"
+    },
+    {
+      "key": "shiftBand",
+      "label": "Yellow shift band on the rev bar (warm engine)",
+      "type": "number",
+      "unit": "rpm",
+      "default": -1,
+      "labels": {
+        "-1": "Off",
+        "0": "From the shift point to the redline",
+        "500": "500 rpm before the shift point",
+        "1000": "1000 rpm before the shift point",
+        "1500": "1500 rpm before the shift point"
+      },
+      "steps": [
+        -1,
+        0,
+        500,
+        1000,
+        1500
+      ],
+      "group": "Shift point"
     }
   ],
   "screens": [
@@ -2054,5 +2076,5 @@
   ],
   "id": "redline",
   "autostart": true,
-  "version": "2.1.8"
+  "version": "2.1.13"
 }

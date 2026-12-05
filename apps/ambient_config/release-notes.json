@@ -1,5 +1,14 @@
 [
   {
+    "version": "2.8.12",
+    "changes": [
+      "按住远光拨杆可停止灯光秀，改善页面布局。",
+      "改善旋钮操作和输入焦点，减少重复输入。"
+    ],
+    "upstreamVersion": "2.8.11",
+    "cnRevision": 1
+  },
+  {
     "version": "2.8.8",
     "upstreamVersion": "2.8.7",
     "cnRevision": 1,

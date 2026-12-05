@@ -196,7 +196,26 @@
  *   its take_over_contents mapped (shown or parked) in one of them, not
  *   reported disabled, and moves to the one the latest such report names
  *   (move_hold): released there first if requested, so it never holds two
- *   slots; a wait on the ladder carries over.
+ *   slots; a wait on the ladder carries over. A hold the display refuses
+ *   for its slot (Refusal::NoSlot) is not asked for again until the service
+ *   restarts.
+ * - Alternate slot: a target with TargetSpec::alt_slot (the HUD with
+ *   hud_slot = auto, holds.h) moves there for the rest of the process, at
+ *   alt_width x alt_height and giving way to alt_yield_slots, once the slot
+ *   table has reported alt_slot enabled (status 1 or 2) and the target's own
+ *   slot disabled or not listed, kAltMs on end (the window starts over when
+ *   the display service goes or comes), the own slot never reported
+ *   enabled since the start. A report of the own slot enabled, or the
+ *   target shown there, ends it, logged once: the target keeps that slot
+ *   for the rest of the process, so it never moves back and forth. The
+ *   move is logged once. The target is taken down and its scene
+ *   unpublished first (published again, at the new size, at the next
+ *   request), it starts over as a new target (ladder, stalled fetches and
+ *   renderer recoveries counted from 0, nothing wanted until the next
+ *   pass), and on_retarget tells the service, which closes the clients
+ *   that have anything on the target, or nothing at all yet, so they
+ *   connect again with its new size in their hello. Until it moves, the
+ *   target is as without an alternate slot.
  *
  * - Preload: while a layer on the target has preload 1, visible or not, and
  *   the port can keep a fetch with no map (Port::preloads), the target's
@@ -306,14 +325,20 @@ struct TargetSpec {
      * falls back to when the display refuses its own, scene_id
      * (SlotManager::fall_back). The fallback's mapping has strike_limit 0. */
     uint64_t fallback_scene_id = 0;
-    /* The stock HMI's slots the target gives way to (the HUD's: its lists,
-     * 0x322): while one of them shows content other than
+    /* The stock HMI's slots the target gives way to (the HUD's: its pop-ups,
+     * 0x321, and lists, 0x322): while one of them shows content other than
      * route guidance, and no wanting layer of the target has yield 0, the
      * target is released and not asked for, so the pop-up keeps its place
      * (asking again pushed it from the HUD to the cluster); yield_ms after it
      * goes, the target is asked for again. */
     std::vector<uint64_t> yield_slots;
     int yield_ms = 1500;
+    /* Its alternate slot, size and yield slots (SlotManager "Alternate
+     * slot"); 0: none, taken, or its own slot reported enabled. alt_from:
+     * the slot it had before it took them; 0: it has not. */
+    uint64_t alt_slot = 0, alt_from = 0;
+    uint32_t alt_width = 0, alt_height = 0;
+    std::vector<uint64_t> alt_yield_slots;
     /* Its layers write from the HUD's share of the upload budget, and its
      * evidence never moves the upload cap (compositor.h). The HUD's. */
     bool share = false;
@@ -501,6 +526,11 @@ public:
     /* Reconnects of the RAMSES framework (on_renderer_stuck) this far apart
      * at least. */
     static const int64_t kReconnectGapMs = 60000;
+    /* Alternate slot (above): the reports that move a target this long on
+     * end. Longer than the display's warning locks of the own slot (0.8-9 s
+     * seen), shorter than kLockTrustMs: a target whose own slot stays
+     * disabled has not been asked for there yet when it moves. */
+    static const int64_t kAltMs = 10000;
 
     SlotManager(Port *port, Scenes *scenes);
     /* The scenes, when they are made after the slot manager (they read its
@@ -509,7 +539,8 @@ public:
     /* Unpublishes every scene, for a clean exit. */
     void unpublish_all();
 
-    /* Targets are fixed at start (the configuration). */
+    /* Targets are fixed at start (the configuration), but for a move to an
+     * alternate slot (above). */
     void add(const TargetSpec &t);
     const std::vector<TargetSpec> &targets() const { return specs_; }
     int index(const std::string &name) const;   /* -1 if unknown */
@@ -646,12 +677,23 @@ public:
     /* The upload cap and ceiling for incident lines ("cap 5000 ceiling
      * 5500"). Unset: left out. */
     std::function<std::string()> budget_text;
+    /* The display service went away and a target's loss was logged with
+     * it as an INCIDENT ("display service gone"): called once per loss,
+     * after those lines. A loss with nothing shown (the car switched off, a
+     * parked wake ending) does not call it. Unset: nothing. */
+    std::function<void(int64_t now_ms)> on_display_gone;
     /* The unit reconnects its RAMSES framework: a participant session the display no longer serves (one it kept
      * over a restart of this side, or one whose fetches it stopped completing). Called at every kReconnectAfter-th
      * recovery in a row of a target whose renderer never subscribes, or of a stalled fetch (above), at most once per
      * kReconnectGapMs. Unset: the ladder only. */
     std::function<void(int64_t now_ms)> on_renderer_stuck;
     static constexpr int kReconnectAfter = 3;
+    /* A target moved to its alternate slot (above), its new slot and size in
+     * targets(): called once, after the move. Unset: nothing. */
+    std::function<void(int target, int64_t now_ms)> on_retarget;
+    /* Every target stays in its own slot from now on (the service
+     * stopping: its last ticks move nothing). */
+    void end_alts(const char *why);
 
 private:
     struct Target {
@@ -759,6 +801,9 @@ private:
          * mapped_ms (-1: not reported mapped). */
         bool unmapping = false;
         int64_t still_mapped_ms = -1;
+        /* Alternate slot (above): the reports that move it since then (-1:
+         * not now). */
+        int64_t alt_since_ms = -1;
     };
 
     /* The renderers subscribed to one of our scenes since it was published:
@@ -894,6 +939,12 @@ private:
      * caller sets its state. */
     bool fall_back(int i, const std::string &why, int64_t now_ms);
     void use_fallback(int i);
+    /* Alternate slot (above): the latest reports read for target i, and its
+     * move once they have said so kAltMs. */
+    void check_alt(int i, int64_t now_ms);
+    /* Target i stays in its own slot for the rest of the process (why),
+     * logged once; nothing for a target without an alternate slot. */
+    void end_alt(int i, const char *why);
 
     Port *port_;
     Scenes *scenes_;
@@ -923,6 +974,8 @@ private:
     bool console_live_ = true;               /* console_live_since, as last logged */
     /* Why the next loss of a shown target is, when its state does not say. */
     std::string loss_hint_;
+    /* An incident logged as the display service gone (on_display_gone). */
+    bool gone_logged_ = false;
     uint64_t status_gen_ = 0;
 };
 

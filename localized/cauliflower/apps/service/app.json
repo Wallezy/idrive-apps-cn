@@ -628,5 +628,5 @@
   ],
   "id": "service",
   "autostart": true,
-  "version": "1.7.5"
+  "version": "1.7.7"
 }

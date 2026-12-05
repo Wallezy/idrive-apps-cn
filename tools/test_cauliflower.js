@@ -30,6 +30,8 @@ for (const id of Object.keys(plan)) {
     assert(credits);
     assert(!require(path.join(pkg, 'javascript/kit/locale.json')).credit);
 }
+const drivetrain = fs.readFileSync(path.join(vendor, 'apps/live_adjustments/main.js'), 'utf8');
+assert(!drivetrain.includes('cancel_hold') && !drivetrain.includes('triggerToggle'), 'No experimental steering-wheel drivetrain shortcut');
 const input = require('../native/mgu-inputgate/component.json');
 assert.deepStrictEqual(input.restart, [], 'Installing input support must not restart the HMI');
 assert.deepStrictEqual(input.dropins.map((d) => d.unit), ['hmi.service']);

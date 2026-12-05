@@ -150,5 +150,18 @@
   "kWh/100km": "kWh/100km",
   "km/L": "km/L",
   "mi/kWh": "mi/kWh",
-  "psi": "psi"
+  "psi": "psi",
+  "Cluster turn card": "仪表转向提示",
+  "Turn card distance": "转向提示距离",
+  "Throughout navigation": "导航期间显示",
+  "Within 200 m": "200 米以内",
+  "Within 350 m": "350 米以内",
+  "Within 500 m": "500 米以内",
+  "Within 800 m": "800 米以内",
+  "Cluster arrival information": "仪表到达信息",
+  "HUD road & hazard alerts": "抬头显示道路与危险提示",
+  "Show road alerts & yield for BMW warnings": "显示道路提示，原厂告警优先",
+  "Yield HUD to BMW for all road alerts": "道路告警时让位原厂显示",
+  "HUD Road Alerts & Auto-Yield Log": "抬头道路提示与让位日志",
+  "Off (collision warnings still yield)": "关闭（碰撞告警仍优先）"
 }

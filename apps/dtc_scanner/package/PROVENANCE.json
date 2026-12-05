@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/cauliflowermossgrape/idrive7-apps",
-  "commit": "f253c77021472dac2082c7e468a55bcf81913675",
+  "commit": "fa3889af1030acb8815f093da8415757c0aafe51",
   "language": "zh-CN",
   "sdk": "Excluded; donor-linked by mgu-deploy",
   "adaptations": [
@@ -9,11 +9,11 @@
     "Numeric three-part CN versions"
   ],
   "component": "dtc_scanner",
-  "upstreamVersion": "2.15.6",
-  "releaseVersion": "2.15.7",
+  "upstreamVersion": "2.15.8",
+  "releaseVersion": "2.15.9",
   "cnRevision": 1,
   "adaptedSourceFilesSha256": {
-    "apps/dtc_scanner/app.json": "3598eadff98561e3cd273b20da57308fc404fefc78154739455115e10c931217",
+    "apps/dtc_scanner/app.json": "19ba04d5d13ffd2e3a0236b5ce8b7c99b410a43f8fa42a75dbf32f1100486ddf",
     "apps/dtc_scanner/context.js": "a7e77bae522f1b03834fbd7c9eb67fbae5de232a7147b5ec68f9a94142228a9d",
     "apps/dtc_scanner/demo.js": "379ae4d0c1c508b17cb6fd2a1ec8b8af6cb04246901cbdbec43bd6daae699e22",
     "apps/dtc_scanner/devreport.js": "ff094bdaa980259172e15e0788f40a6993a4dbd2c98cd004f1c64c52f56fa5ce",

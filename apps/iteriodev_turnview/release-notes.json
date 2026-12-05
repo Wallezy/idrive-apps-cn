@@ -1,27 +1,10 @@
 [
   {
-    "version": "1.7.3",
+    "version": "1.7.4",
     "changes": [
-      "完善原作者和来源信息，贡献记录随安装包提供。"
+      "支持保存为 iDrive 7 收藏快捷键，保留中文界面。"
     ],
-    "upstreamVersion": "1.7.1",
-    "cnRevision": 2
-  },
-  {
-    "version": "1.7.2",
-    "changes": [
-      "更新应用菜单图标，保留中文界面与原有功能。"
-    ],
-    "upstreamVersion": "1.7.1",
-    "cnRevision": 1
-  },
-  {
-    "version": "1.7.1",
-    "changes": [
-      "新增转向影像，提供中文界面与状态提示。",
-      "支持前摄像头与导航提示，每次随车启动后默认关闭。"
-    ],
-    "upstreamVersion": "1.7.0",
+    "upstreamVersion": "1.7.2",
     "cnRevision": 1
   }
 ]

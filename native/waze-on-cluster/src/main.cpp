@@ -671,8 +671,11 @@ int main(int argc, char **argv)
     signal(SIGPIPE, SIG_IGN);
 
     if (i == argc) {
-        /* Before any source, decoder or renderer connection. */
-        const std::string why = head_unit_refused();
+        /* Before any source, decoder or renderer connection. The map needs
+         * the iDrive 7 renderer, which links libvsomeip3. */
+        std::string why = head_unit_refused();
+        if (why.empty())
+            why = head_unit_vsomeip3_refused();
         return why.empty() ? serve(cfg) : serve_refused(cfg, why);
     }
     for (const std::string &w : g_local_conf_warnings)

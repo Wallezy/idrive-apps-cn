@@ -34,6 +34,8 @@ const words = {
     'MEDIA': '媒体', 'TRIP': '行程',
     'Metrics Paused': '数据显示已暂停，请选择显示位置后开启',
     'Metrics Active': '数据显示已开启',
+    'Active': '数据显示已开启', 'Paused': '数据显示已暂停', 'Enabled': '已开启',
+    'HUD Alert': '抬头道路提醒', 'Road': '道路',
     'Waiting for cluster-render': '等待仪表显示服务就绪',
     'Map 0x100 (BC OK)': '地图叠加（保留行车信息）',
     'HUD over Waze': '地图上叠加抬头数据',

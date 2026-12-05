@@ -1,109 +1,126 @@
 {
   "schema": 1,
   "repository": "robertnisipeanu/idrive-apps",
-  "commit": "106977001ee923ebeb594b60ce12eb4dea6a098a",
+  "commit": "ac2f081406b5b23180cb8913b15a16a115306643",
   "scope": "Reviewed published component updates with CN compatibility adaptations",
   "components": {
     "cluster-render": {
-      "version": "0.8.20",
-      "upstreamVersion": "0.8.19",
+      "version": "0.8.25",
+      "upstreamVersion": "0.8.24",
       "cnRevision": 1
     },
     "waze-on-cluster": {
-      "version": "0.14.26",
-      "upstreamVersion": "0.14.25",
+      "version": "0.14.30",
+      "upstreamVersion": "0.14.29",
       "cnRevision": 1
     },
     "robertn_waze_cluster": {
-      "version": "0.6.26",
-      "upstreamVersion": "0.6.20",
+      "version": "0.6.27",
+      "upstreamVersion": "0.6.21",
       "cnRevision": 1
     },
     "ambient_config": {
-      "version": "2.8.8",
-      "upstreamVersion": "2.8.7",
+      "version": "2.8.12",
+      "upstreamVersion": "2.8.11",
       "cnRevision": 1
     },
     "brake_test": {
-      "version": "1.5.32",
-      "upstreamVersion": "1.5.31",
+      "version": "1.5.35",
+      "upstreamVersion": "1.5.34",
       "cnRevision": 1
     },
     "car_vitals": {
-      "version": "2.28.5",
-      "upstreamVersion": "2.28.4",
+      "version": "2.28.7",
+      "upstreamVersion": "2.28.6",
       "cnRevision": 1
     },
     "doom": {
-      "version": "1.7.32",
-      "upstreamVersion": "1.7.31",
+      "version": "1.7.34",
+      "upstreamVersion": "1.7.33",
       "cnRevision": 1
     },
     "draggy": {
-      "version": "2.7.10",
-      "upstreamVersion": "2.7.9",
+      "version": "2.7.14",
+      "upstreamVersion": "2.7.13",
       "cnRevision": 1
     },
     "dtc_scanner": {
-      "version": "2.15.7",
-      "upstreamVersion": "2.15.6",
+      "version": "2.15.9",
+      "upstreamVersion": "2.15.8",
       "cnRevision": 1
     },
     "dyno": {
-      "version": "1.6.14",
-      "upstreamVersion": "1.6.13",
+      "version": "1.6.16",
+      "upstreamVersion": "1.6.15",
       "cnRevision": 1
     },
     "edrive": {
-      "version": "2.11.16",
-      "upstreamVersion": "2.11.15",
+      "version": "2.11.20",
+      "upstreamVersion": "2.11.19",
       "cnRevision": 1
     },
     "gforce": {
-      "version": "1.7.7",
-      "upstreamVersion": "1.7.6",
+      "version": "1.7.9",
+      "upstreamVersion": "1.7.8",
       "cnRevision": 1
     },
     "live_adjustments": {
-      "version": "0.9.22",
-      "upstreamVersion": "0.9.21",
+      "version": "0.9.25",
+      "upstreamVersion": "0.9.24",
       "cnRevision": 1
     },
     "live_data": {
-      "version": "1.2.9",
-      "upstreamVersion": "1.2.8",
+      "version": "1.2.14",
+      "upstreamVersion": "1.2.13",
       "cnRevision": 1
     },
     "redline": {
-      "version": "2.1.9",
-      "upstreamVersion": "2.1.8",
+      "version": "2.1.14",
+      "upstreamVersion": "2.1.13",
       "cnRevision": 1
     },
     "service": {
-      "version": "1.7.6",
-      "upstreamVersion": "1.7.5",
+      "version": "1.7.8",
+      "upstreamVersion": "1.7.7",
       "cnRevision": 1
     },
     "warmup": {
-      "version": "1.12.10",
-      "upstreamVersion": "1.12.9",
+      "version": "1.12.12",
+      "upstreamVersion": "1.12.11",
       "cnRevision": 1
     },
     "zf8hp": {
-      "version": "1.5.18",
-      "upstreamVersion": "1.5.17",
+      "version": "1.5.20",
+      "upstreamVersion": "1.5.19",
       "cnRevision": 1
     },
     "cluster_themes": {
       "version": "0.19.13",
       "upstreamVersion": "0.19.11",
       "cnRevision": 1
+    },
+    "cluster_metrics": {
+      "version": "0.9.7",
+      "upstreamVersion": "0.9.4",
+      "cnRevision": 1
+    },
+    "iteriodev_turnview": {
+      "version": "1.7.4",
+      "upstreamVersion": "1.7.2",
+      "cnRevision": 1
+    },
+    "oap-driverecorder-next": {
+      "version": "2.5.5",
+      "upstreamVersion": "2.5.3",
+      "cnRevision": 1
     }
   },
   "selectiveSources": {
-    "cauliflower": "c7497ca4e0118411899c45cdf2eea3b4dc84c99b",
+    "cauliflower": "fa3889af1030acb8815f093da8415757c0aafe51",
     "themes": "bfecc14c23053159a461fe39f8977fa9686d66bf",
-    "store_formal_core": "7df8767b2828e6c22d620f79324c65ba5187ecd4"
+    "store_formal_core": "7df8767b2828e6c22d620f79324c65ba5187ecd4",
+    "metrics": "f61aaf1d8897710e821271c6d703dc42f268bf64",
+    "iterio": "50e21382200d1732a38916168b9c864cf599fb33"
   },
   "preserved": [
     "CN fullscreen and map placement",
@@ -113,6 +130,12 @@
     "Cluster Metrics navigation cards"
   ],
   "selectiveUpstreamCommits": {
-    "cauliflower": "f253c77021472dac2082c7e468a55bcf81913675"
-  }
+    "cauliflower": "fa3889af1030acb8815f093da8415757c0aafe51",
+    "metrics": "f61aaf1d8897710e821271c6d703dc42f268bf64",
+    "iterio": "50e21382200d1732a38916168b9c864cf599fb33"
+  },
+  "excluded": [
+    "external-statistics",
+    "experimental-cancel-hold-xdrive-shortcut-and-drive-selector-relaxation"
+  ]
 }

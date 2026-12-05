@@ -724,6 +724,28 @@
      }
     },
     "27": {
+     "type": "checkBox",
+     "name": "SET_FLAT",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_DRAGGY_SET_FLAT",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "28": {
      "type": "button",
      "name": "CN_CREDITS",
      "properties": {
@@ -749,7 +771,7 @@
       }
      ]
     },
-    "28": {
+    "29": {
      "type": "button",
      "name": "REPO_CREDITS",
      "properties": {
@@ -775,7 +797,7 @@
       }
      ]
     },
-    "29": {
+    "30": {
      "type": "title",
      "name": "SETTINGS_TITLE",
      "rows": [

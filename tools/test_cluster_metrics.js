@@ -126,7 +126,7 @@ vm.runInNewContext(source, {
         assert(fs.statSync(path.join(pkg, name)).size > 0);
     }
     const release = read(path.join(root, 'apps/cluster_metrics/release.json'));
-    assert.strictEqual(release.requires['cluster-render'], '0.6.7');
+    assert.strictEqual(release.requires['cluster-render'], '0.8.25');
     assert(release.uninstallable);
     console.log('Cluster Metrics CN: all static labels, runtime UI, Unicode transport, safe defaults, cleanup and packaging passed');
 })().catch((e) => { console.error(e); process.exitCode = 1; });

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "gforce",
-  "version": "1.7.7",
+  "version": "1.7.9",
   "tree": "package",
   "modules": [
     "src/sdk.js"

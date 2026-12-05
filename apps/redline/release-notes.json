@@ -1,5 +1,14 @@
 [
   {
+    "version": "2.1.14",
+    "changes": [
+      "新增进气温度显示与可选暖机转速提示，改善文字布局。",
+      "改善旋钮操作和输入焦点，减少重复输入。"
+    ],
+    "upstreamVersion": "2.1.13",
+    "cnRevision": 1
+  },
+  {
     "version": "2.1.9",
     "upstreamVersion": "2.1.8",
     "cnRevision": 1,

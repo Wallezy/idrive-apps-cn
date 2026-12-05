@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "warmup",
-  "version": "1.12.10",
+  "version": "1.12.12",
   "tree": "package",
   "modules": [
     "src/sdk.js"

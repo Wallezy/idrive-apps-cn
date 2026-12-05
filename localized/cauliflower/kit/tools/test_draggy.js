@@ -13,7 +13,7 @@ const Module = require('module');
 const ROOT = path.join(__dirname, '..', '..');
 const { RunTimer } = require(path.join(ROOT, 'kit/runtime/run_timer'));
 const { RollTimer } = require(path.join(ROOT, 'apps/draggy/roll_timer'));
-const { Slope } = require(path.join(ROOT, 'apps/draggy/slope'));
+const { Slope, flatTime } = require(path.join(ROOT, 'apps/draggy/slope'));
 const Weather = require(path.join(ROOT, 'apps/draggy/weather'));
 const { ShiftLog } = require(path.join(ROOT, 'apps/draggy/shifts'));
 
@@ -202,6 +202,16 @@ check('slope: no acceleration from the car, no slope', () => {
 });
 
 /* ---------- Weather: SAE J1349 and density altitude ---------- */
+check('flat road: 0-100 in 5 s up a 2 % climb is quicker on the flat, down a 2 % slope slower; distances too', () => {
+    const da = 9.80665 * Math.sin(Math.atan(0.02)), dv = 100 / 3.6;
+    assert(Math.abs(flatTime(5, 2, { dv }) - 5 / (1 + da * 5 / dv)) < 1e-9);
+    assert(flatTime(5, 2, { dv }) < 5 && flatTime(5, -2, { dv }) > 5);
+    assert(Math.abs(flatTime(12, 2, { trap: 50 }) - (12 - da * 144 / 100)) < 1e-9);
+    assert.strictEqual(flatTime(5, 0, { dv }), 5);
+    assert.strictEqual(flatTime(5, null, { dv }), null);
+    assert.strictEqual(flatTime(5, 2, {}), null);
+    assert.strictEqual(flatTime(30, 40, { dv: 5 }), null);     // past belief
+});
 check('weather: SAE J1349 is 1.000 at 25 deg C, 99 kPa dry; hotter or thinner air > 1, colder or denser < 1', () => {
     near(Weather.sae(25, 99), 1, 1e-9, 'reference');
     assert(Weather.sae(35, 99) > 1 && Weather.sae(25, 90) > 1, 'hot / thin');
@@ -320,13 +330,14 @@ Module._load = load;
     const vals = { speedUnit: 'kmh', distance: 'qm', rollout: false, speedRate: 10, demo: 'off', theme: 'm_tricolour', slopeLimit: 'off',
         custom: false, customFrom: 0, customTo: 150, highSpeed: false };
     let onTab = null, onSetting = null, driving = false;
+    let pageShown = true;      // the MAIN page on screen (ui.isVisible)
     const clicks = {};
     const tasu = { calls: [], answers: [], kPa: 100, onFrame: null };
     const appSpec = JSON.parse(fs.readFileSync(path.join(ROOT, 'apps/draggy/app.json'), 'utf8'));
     const flush = async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r)); };
     const one = { factor: 1, offset: 0 };
     const ctx = {
-        ui: { image: async () => {}, text() {}, onClick(id, fn) { clicks[id] = fn; } },
+        ui: { image: async () => {}, text() {}, onClick(id, fn) { clicks[id] = fn; }, isVisible: (n) => n === 'MAIN' && pageShown },
         settings: { get: (k) => vals[k], onChange(f) { onSetting = f; } },
         log: { info() {}, warn() {}, error() {} },
         spec: { config: { scaling: { speed: one, accel: one, rpm: one }, baro: appSpec.config.baro, baroEcu: appSpec.config.baroEcu } },
@@ -432,6 +443,19 @@ Module._load = load;
         assert(s.includes('New best'), 'got ' + s.filter((x) => /HILL|BEST|^[+-]\d/i.test(x)).join(' | '));
         assert(s.includes('+1.0 %'), 'slope shown: ' + s.filter((x) => / %$/.test(x)).join(' | '));
     });
+    // on a flat road: the climb's 0-100 faster by gravity's share (1 % at 30 km/h/s), its own best
+    {
+        const at = (sc) => Number(sc[sc.indexOf('0-100 km/h') + 1]);
+        const before = at(s);
+        vals.flat = true; onSetting('flat');
+        const f = await screen();
+        vals.flat = false; onSetting('flat');
+        await check('app: times corrected to a flat road', () => {
+            const want = flatTime(before, 1, { dv: 100 / 3.6 });
+            assert(Math.abs(at(f) - want) < 0.011, at(f) + ' s (want ' + want.toFixed(2) + ', measured ' + before + ')');
+            assert(f.includes('New best'), 'no flat best');
+        });
+    }
     // rolling: a pull from an 80 km/h cruise, on the Rolling page
     s = await drive(80, 12.5, 210, 0, 1000);
     await onTab(1);
@@ -581,6 +605,15 @@ Module._load = load;
         const st = await screen();
         assert(!st.some((x) => / °C$| hPa$/.test(x)), 'air shown with the setting off: ' + st.filter((x) => /°C|hPa/.test(x)).join(' | '));
         vals.air = 'show';
+    });
+    await check('app: no pressure request while the page is hidden; one within seconds once it shows again', async () => {
+        pageShown = false;
+        const n0 = tasu.calls.length;
+        await wait(12 * 60000);
+        assert.strictEqual(tasu.calls.length, n0, 'asked while hidden at ' + (tasu.calls[n0] || {}).t + ' ms');
+        pageShown = true;
+        await wait(6000);
+        assert.strictEqual(tasu.calls.length, n0 + 1, 'not asked once shown again: ' + (tasu.calls.length - n0) + ' requests');
     });
     // a launch past 200: its 100-200 is a standing split and a rolling window, the same time, one best time
     vals.rollout = true; onSetting('rollout');
