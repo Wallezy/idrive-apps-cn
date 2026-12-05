@@ -182,14 +182,15 @@ test('the Waze chain: app -> waze-on-cluster -> cluster-render and a hook-runnin
     const renderer = byId('cluster-render');
     assert.ok(app && tool && renderer, 'all three are releasable');
     assert.deepStrictEqual(app.mguHmi, ['ID7']);
-    assert.deepStrictEqual(Object.keys(app.requires), ['waze-on-cluster', 'cluster-render']);
+    assert.deepStrictEqual(Object.keys(app.requires).sort(), ['cluster-render', 'mgu-deploy', 'waze-on-cluster']);
+    assert.ok(catalog.compareVersions(app.requires['mgu-deploy'], '0.8.39') >= 0, 'fastStart needs the matching deploy tool');
     assert.ok(catalog.compareVersions(tool.version, app.requires['waze-on-cluster']) >= 0,
         'the tool meets the app\'s requirement');
-    const calibrationNeeds = app.requires['cluster-render'];
-    assert.ok(calibrationNeeds === 'next' || (catalog.SEMVER.test(calibrationNeeds) &&
-        catalog.compareVersions(calibrationNeeds, '0.5.10') >= 0 &&
-        catalog.compareVersions(renderer.version, calibrationNeeds) >= 0),
-    'the calibration app requires a supported renderer with parking calibration');
+    const rendererNeeds = app.requires['cluster-render'];
+    assert.ok(rendererNeeds === 'next' || (catalog.SEMVER.test(rendererNeeds) &&
+        catalog.compareVersions(rendererNeeds, '0.8.25') >= 0 &&
+        catalog.compareVersions(renderer.version, rendererNeeds) >= 0),
+    'the fullscreen app requires the matching shared renderer');
     assert.deepStrictEqual(Object.keys(tool.requires), ['mgu-deploy', 'cluster-render'], 'the deploy tool installs first');
     assert.ok(catalog.compareVersions(tool.requires['mgu-deploy'], '0.8.25') >= 0,
         'CN recovery, safe-mode units and replaced-executable crash protection install first');

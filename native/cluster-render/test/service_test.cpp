@@ -787,6 +787,57 @@ static void mapping_guard(bool with_ceiling = false)
     unlink(ceiling_path.c_str());
 }
 
+/* Cluster restarts right after the hold's mapping, again and again: each
+ * logged naming the target mapped last, and the map and the hold shown
+ * again after each; the map's client never told either is disabled, the
+ * status has no line about it; after a service restart the same. */
+static void display_drops()
+{
+    Rig r;
+    hold_rig(r);
+    cr::Client a("waze", r.path);
+    Events ea;
+    ea.wire(a);
+    r.clients = {&a};
+    r.pump(50);
+    cr::LayerOptions lo;
+    lo.target = "map";
+    lo.contend = true;
+    const uint32_t map = show_map(r, a, lo);
+    const SlotInfo *ours = r.port.row(0x105, kGuide);
+    ok("drops: the map and the hold shown", ea.target["map"] == "shown" && ours && ours->map_status == 1);
+
+    uint64_t log_seq = 0;
+    std::vector<std::string> lines;
+    cld::log_lines_since(&log_seq, &lines);
+    for (int k = 0; k < 4; k++) {
+        lines.clear();
+        kombi_restart(r);
+        cld::log_lines_since(&log_seq, &lines);
+        bool logged = false;
+        for (const std::string &l : lines)
+            logged = logged || l.find("the display service went away") != std::string::npos;
+        r.pump(5000);
+        ours = r.port.row(0x105, kGuide);
+        ok(("drop " + std::to_string(k + 1) + " right after a mapping: logged; the map and the hold shown again")
+               .c_str(),
+           logged && ea.target["map"] == "shown" && ours && ours->map_status == 1);
+    }
+    ok("the map's client never told the hold or the map is disabled; no such status line",
+       !a.guide_disabled["map"] && !a.disabled["map"] &&
+           !has(r.svc->server().status_text(r.now), "guard") && !has(r.svc->server().status_text(r.now), "strike"));
+
+    r.svc.reset();
+    r.start();
+    const std::vector<uint8_t> f = atlas(2);
+    for (int k = 0; k < 60; k++) {
+        a.frame(map, f.data(), f.size(), 2 + k);
+        r.pump(50);
+    }
+    ours = r.port.row(0x105, kGuide);
+    ok("a service restart: the map and the hold shown", ea.target["map"] == "shown" && ours && ours->map_status == 1);
+}
+
 /* A service that answers the hello as told and keeps what the client
  * sends. */
 struct Answering {
