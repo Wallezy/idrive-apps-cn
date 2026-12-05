@@ -1103,11 +1103,15 @@ void SlotManager::on_availability(bool up, int64_t now_ms)
             (last < 0 || (hold && !last_hold) || (hold == last_hold && t_[i].mapped_seq > t_[last].mapped_seq)))
             last = (int)i;
     }
-    if (guard_ && last >= 0) {
-        t_[last].disabled = guard_->strike(
-            specs_[last], std::to_string(now_ms - t_[last].mapped_ms) + " ms after mapping it (target " +
-                              target_state_name(t_[last].status.state) + ")");
-        /* One incident, one strike: the event is not struck again. */
+    if (last >= 0) {
+        log_warn("target %s: the display service went away %lld ms after its mapping (target %s)",
+                 specs_[last].name.c_str(), (long long)(now_ms - t_[last].mapped_ms),
+                 target_state_name(t_[last].status.state));
+        if (guard_)
+            t_[last].disabled = guard_->strike(
+                specs_[last], std::to_string(now_ms - t_[last].mapped_ms) + " ms after mapping it (target " +
+                                  target_state_name(t_[last].status.state) + ")");
+        /* One incident, one log entry and at most one strike. */
         t_[last].mapped_ms = kNoMapping;
         t_[last].first_show = false;
         if (t_[last].disabled)

@@ -140,7 +140,23 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/build-image
-      - run: make -C native/cluster-render test-x86
+      - name: Renderer target regression tests
+        run: |
+          if make -C native/cluster-render test-x86 > "$RUNNER_TEMP/renderer-tests.log" 2>&1; then
+            tail -n 10 "$RUNNER_TEMP/renderer-tests.log"
+          else
+            grep -n -B 8 -A 15 -E 'not ok|FAIL|error:|Assertion|failed|make.*\*\*\*' "$RUNNER_TEMP/renderer-tests.log" || true
+            tail -n 20 "$RUNNER_TEMP/renderer-tests.log"
+            exit 1
+          fi
+      - name: Retain renderer target diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: renderer-tests-${{ github.sha }}
+          path: ${{ runner.temp }}/renderer-tests.log
+          if-no-files-found: error
+          retention-days: 7
 
   waze-on-cluster:
     needs: changes
