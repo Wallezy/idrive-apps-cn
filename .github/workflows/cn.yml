@@ -60,6 +60,9 @@ jobs:
           node localized/cauliflower/kit/tools/test_carclock.js
           node localized/cauliflower/kit/tools/test_runtime.js
           node localized/cauliflower/kit/tools/test_edrive.js
+          node localized/cauliflower/kit/tools/test_diag_sleep_guard.js
+          node localized/cauliflower/kit/tools/test_edrive_battery_control.js
+          node localized/cauliflower/kit/tools/test_edrive_low_soc.js
           node localized/cauliflower/kit/tools/test_fastkw.js
           node localized/cauliflower/kit/tools/test_redline_hud.js
           node localized/cauliflower/kit/tools/test_redline_iat.js
