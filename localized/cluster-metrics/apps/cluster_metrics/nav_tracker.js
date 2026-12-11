@@ -26,7 +26,15 @@ const {
     unionOf,
     distOf,
 } = require('./redline_nav');
-const { inferIconFromText, inferSeverityFromText } = require('./hud_alert_tracker');
+const {
+    inferIconFromText,
+    inferSeverityFromText,
+    decodeNaviDelaySec,
+    formatDelayMin,
+    normalizeFlowToken,
+    classifyTrafficSeverity,
+    classifyAlertPresentation,
+} = require('./hud_alert_tracker');
 
 const STALE_MS = 6000;
 const QUERY_MS = 1000;
@@ -149,7 +157,7 @@ function extractInlineShields(roadStr, shields) {
         .trim();
 }
 
-function decodeDescription(b, isHighwayExit) {
+function decodeDescription(b, isHighwayExit, keepInlineShields) {
     const els = b && b.description && Array.isArray(b.description.elements) ? b.description.elements : [];
     let exitBadge = null;
     const shields = [];
@@ -193,7 +201,7 @@ function decodeDescription(b, isHighwayExit) {
             road = leadExit[2].trim();
         }
     }
-    if (road) {
+    if (road && !keepInlineShields) {
         road = extractInlineShields(road, shields);
     }
     return { road, exitBadge, shields };
@@ -261,6 +269,14 @@ const KNOWN_NON_ALERT_KINDS = {
     speedLimitAssist: true,
 };
 
+const KNOWN_ALERT_KINDS = {
+    speedCamera: true,
+    speedSectionCamera: true,
+    dangerousCurve: true,
+    schoolZone: true,
+    trafficEvent: true,
+};
+
 const CURVE_DIR_NAMES = ['LEFT', 'RIGHT', 'LEFT_RIGHT', 'RIGHT_LEFT'];
 
 function decodeGuidanceAlert(e, sourceOverride) {
@@ -270,9 +286,13 @@ function decodeGuidanceAlert(e, sourceOverride) {
     const b = u.body;
     const src = sourceOverride || 'guidance_event_list';
     const d = distOf(b);
-    const mDist = d.dist ? metres(d) : null;
+    // Strictly positive rawDistance: unpopulated zero structs carry rawDistance=0 with empty distance string
+    const rawFmDist = b && isObj(b.formattedDistance) && typeof b.formattedDistance.rawDistance === 'number' &&
+        isFinite(b.formattedDistance.rawDistance) && b.formattedDistance.rawDistance > 0 && b.formattedDistance.rawDistance < 1e7
+        ? b.formattedDistance.rawDistance : null;
+    const mDist = d.dist ? metres(d) : rawFmDist;
     const inside = b.isInsideEvent === true;
-    const desc = decodeDescription(b, false);
+    const desc = decodeDescription(b, false, true);
     const uid = b.uid !== undefined && b.uid !== null ? String(b.uid) : '';
 
     if (k === 'speedCamera') {
@@ -288,6 +308,7 @@ function decodeGuidanceAlert(e, sourceOverride) {
             unit: d.unit || null,
             metres: mDist,
             severity: near ? 'red' : 'amber',
+            presentation: 'flash_then_pill',
             inside,
             priority: near ? 94 : 84,
         };
@@ -307,6 +328,7 @@ function decodeGuidanceAlert(e, sourceOverride) {
             unit: d.unit || null,
             metres: mDist,
             severity: inside ? 'red' : 'amber',
+            presentation: 'flash_then_pill',
             inside,
             priority: inside ? 92 : 86,
         };
@@ -331,6 +353,7 @@ function decodeGuidanceAlert(e, sourceOverride) {
             unit: d.unit || null,
             metres: mDist,
             severity: near ? 'red' : 'amber',
+            presentation: 'flash_then_pill',
             inside,
             priority: near ? 91 : 84,
         };
@@ -347,17 +370,66 @@ function decodeGuidanceAlert(e, sourceOverride) {
             unit: d.unit || null,
             metres: mDist,
             severity: inside ? 'red' : 'amber',
+            presentation: 'flash_then_pill',
             inside,
             priority: inside ? 90 : 85,
         };
     }
 
     if (k === 'trafficEvent') {
+        const delaySec = Math.max(
+            decodeNaviDelaySec(b.delay),
+            decodeNaviDelaySec(b.travelTimeDelay)
+        );
+        // Reject unpopulated / placeholder trafficEvent structs (e.g. CarPlay Google Maps stub with
+        // empty description, 0 delay, and rawDistance=0) so we never fabricate "TRAFFIC AHEAD 50 ft".
+        if (!desc.road && !delaySec) return null;
+        if (b.unreliable === true && !desc.road) return null;
         const title = desc.road || 'TRAFFIC AHEAD';
         const icon = inferIconFromText(title);
         const severity = inferSeverityFromText(title, icon);
-        const delaySec = (typeof b.delay === 'number' && isFinite(b.delay) && b.delay >= 60) ? b.delay : 0;
-        const delayTxt = delaySec ? ('+' + Math.round(delaySec / 60) + ' min') : '';
+        const presentation = classifyAlertPresentation(icon, severity, title);
+        const delayTxt = formatDelayMin(delaySec, false);
+        const delayCompact = formatDelayMin(delaySec, true);
+
+        // Extract jam length from GuidancePanelWithRange (formattedLength / length)
+        const fLen = isObj(b.formattedLength) ? distOf({ formattedDistance: b.formattedLength }) : { dist: null, unit: null };
+        const rawFLenM = isObj(b.formattedLength) && typeof b.formattedLength.rawDistance === 'number' &&
+            isFinite(b.formattedLength.rawDistance) && b.formattedLength.rawDistance > 0 && b.formattedLength.rawDistance < 1e7
+            ? b.formattedLength.rawDistance : null;
+        const rawLenM = (typeof b.length === 'number' && isFinite(b.length) && b.length > 0 && b.length < 1e7)
+            ? b.length : (rawFLenM || (fLen.dist ? metres(fLen) : null));
+
+        // Extract BMW per-section traffic flow segments when present on GuidancePanel.trafficSegmentsInfo
+        const segTokens = [];
+        const tsi = isObj(b.trafficSegmentsInfo) ? b.trafficSegmentsInfo : null;
+        if (tsi) {
+            if (Array.isArray(tsi.segments) && tsi.segments.length > 0) {
+                for (let s = 0; s < tsi.segments.length; s++) {
+                    const tok = normalizeFlowToken(tsi.segments[s] && tsi.segments[s].flow);
+                    if (tok) segTokens.push({ flow: tok, weight: 1 });
+                }
+            } else if (Array.isArray(tsi.overview) && tsi.overview.length > 0) {
+                for (let s = 0; s < tsi.overview.length; s++) {
+                    const tok = normalizeFlowToken(tsi.overview[s]);
+                    if (tok) segTokens.push({ flow: tok, weight: 1 });
+                }
+            }
+        }
+        const dtd = (typeof b.distanceToDestination === 'number' && isFinite(b.distanceToDestination) && b.distanceToDestination >= 0)
+            ? b.distanceToDestination : null;
+
+        const traffic = icon === 'traffic' ? {
+            lengthM: rawLenM,
+            lengthDist: fLen.dist || null,
+            lengthUnit: fLen.unit || null,
+            delaySec,
+            delayText: delayCompact || delayTxt,
+            segments: segTokens.length >= 2 ? segTokens : null,
+            severityLevel: classifyTrafficSeverity({ delaySec, lengthM: rawLenM }),
+            dtd,
+        } : null;
+
         return {
             id: src + ':traffic:' + (uid || title),
             source: src,
@@ -366,10 +438,12 @@ function decodeGuidanceAlert(e, sourceOverride) {
             subtitle: delayTxt,
             dist: d.dist || null,
             unit: d.unit || null,
-            metres: mDist,
+            metres: (mDist !== null && mDist > 0) ? mDist : null,
             severity,
+            presentation,
             inside,
-            priority: severity === 'red' ? 90 : 78,
+            traffic,
+            priority: severity === 'red' ? 90 : (icon === 'traffic' ? 76 : 82),
         };
     }
 
@@ -377,7 +451,7 @@ function decodeGuidanceAlert(e, sourceOverride) {
 }
 
 function decodeEvents(reply) {
-    const out = { ok: false, error: null, events: [], alerts: [], unknownEvents: [], raw: 0, uids: [] };
+    const out = { ok: false, error: null, events: [], alerts: [], unknownEvents: [], ignoredTraffic: null, raw: 0, uids: [] };
     if (!isObj(reply)) { out.error = 'no reply'; return out; }
     const err = reply.GuidanceEventListError;
     if (err !== undefined && err !== 'NO_ERROR' && err !== 0) { out.error = String(err); return out; }
@@ -386,13 +460,27 @@ function decodeEvents(reply) {
     if (!evs) { out.error = 'no view'; return out; }
     out.ok = true;
     out.raw = evs.length;
+    const flowItems = [];
     for (let i = 0; i < evs.length; i++) {
         const e = evs[i];
         const body = e && isObj(e.maneuver) ? e.maneuver : e;
         const u = unionOf(body);
+        if (u && u.kind === 'trafficFlowItem' && isObj(u.body)) {
+            const tok = normalizeFlowToken(u.body.flowStatus);
+            const fDtd = typeof u.body.distanceToDestination === 'number' && isFinite(u.body.distanceToDestination) ? u.body.distanceToDestination : null;
+            const fLen = typeof u.body.length === 'number' && isFinite(u.body.length) && u.body.length > 0 ? u.body.length : 0;
+            if (tok) flowItems.push({ flow: tok, dtd: fDtd, len: fLen });
+            continue;
+        }
         const a = decodeGuidanceAlert(body, 'guidance_event_list');
         if (a) {
             out.alerts.push(a);
+            continue;
+        }
+        if (u && u.kind && KNOWN_ALERT_KINDS[u.kind]) {
+            if (u.kind === 'trafficEvent' && !out.ignoredTraffic) {
+                out.ignoredTraffic = { source: 'guidance_event_list', raw: body };
+            }
             continue;
         }
         if (u && u.kind && !KNOWN_NON_ALERT_KINDS[u.kind]) {
@@ -412,6 +500,25 @@ function decodeEvents(reply) {
             const uid = u && u.body ? Number(u.body.uid) : NaN;
             out.events.push(m);
             out.uids.push(isFinite(uid) ? uid : null);
+        }
+    }
+    // Enrich any traffic alert missing trafficSegmentsInfo using live BMW TrafficFlowItem spans (preserving exact section lengths)
+    if (flowItems.length >= 2 && out.alerts.length > 0) {
+        for (let i = 0; i < out.alerts.length; i++) {
+            const a = out.alerts[i];
+            if (!a || a.icon !== 'traffic' || !a.traffic) continue;
+            if (Array.isArray(a.traffic.segments) && a.traffic.segments.length >= 2) continue;
+            // Sort nearest-first (largest distanceToDestination first along route)
+            const matched = flowItems.filter((fi) => {
+                if (fi.dtd === null || a.traffic.dtd === null || !(a.traffic.lengthM > 0)) return true;
+                const endDtd = a.traffic.dtd - a.traffic.lengthM;
+                return fi.dtd <= a.traffic.dtd + 300 && fi.dtd >= endDtd - 300;
+            }).sort((x, y) => ((y.dtd || 0) - (x.dtd || 0)));
+            const weighted = matched
+                .filter((fi) => Boolean(fi.flow))
+                .slice(0, 12)
+                .map((fi) => ({ flow: fi.flow, weight: fi.len > 0 ? Math.round(fi.len) : 200 }));
+            if (weighted.length >= 2) a.traffic.segments = weighted;
         }
     }
     if (out.events.length >= 2 && out.events[0].passive && !out.events[1].passive) {
@@ -516,10 +623,16 @@ function decodeLanes(v) {
         primary = nextRow;
         nextRow = tmp;
     }
+    const rawCarPos = v.carPositionLaneIndex;
+    const cp = Number(rawCarPos);
+    const carPos = (rawCarPos !== undefined && rawCarPos !== null && isFinite(cp) && cp >= 0 && cp < primary.lanes.length)
+        ? Math.floor(cp)
+        : null;
     return {
         uid: primary.uid,
         lanes: primary.lanes,
         rec: primary.rec,
+        carPos,
         markers: primary.markers,
         dtd: primary.dtd,
         len: primary.len,
@@ -615,18 +728,20 @@ const ALERT_EVENT_TYPES = BASE_EVENT_TYPES.concat([
     'INCLUDE_SCHOOL_ZONES',
     'INCLUDE_ALERTS',
 ]);
+const RICH_ALERT_EVENT_TYPES = ALERT_EVENT_TYPES.concat(['INCLUDE_TRAFFIC_FLOW_ITEMS']);
 
-function eventQuery(includeAlerts) {
+function eventQuery(includeAlerts, includeTrafficFlow) {
     const useAlerts = includeAlerts !== false;
+    const useFlow = Boolean(useAlerts && includeTrafficFlow);
     return {
         viewConfigs: [{
             viewport: {
                 startPoint: { anchorPoint: { standardReferencePoint: 'CCP' }, offsets: [] },
-                maxElementCount: useAlerts ? 16 : 10,
+                maxElementCount: useFlow ? 20 : (useAlerts ? 16 : 10),
                 endPoints: [],
-                includedTypes: useAlerts ? ALERT_EVENT_TYPES : BASE_EVENT_TYPES,
+                includedTypes: useFlow ? RICH_ALERT_EVENT_TYPES : (useAlerts ? ALERT_EVENT_TYPES : BASE_EVENT_TYPES),
             },
-            options: [],
+            options: useFlow ? ['ENABLE_PANEL_TRAFFIC_SEGMENTS_INFO'] : [],
             minimumUpdateIntervalMs: 1000,
             segmentItemRasterLength: 100,
         }],
@@ -669,7 +784,9 @@ class NavTracker {
         this.unknownEventsAt = -Infinity;
         this.trafficAlert = null;
         this.trafficAlertAt = -Infinity;
+        this.ignoredTrafficEvent = null;
         this._alertsQuerySupported = true;
+        this._trafficFlowQuerySupported = true;
         this.rawNextIntersection = null;
         this.lastStatusPoll = 0;
         this.dcsmMiniMap = false;
@@ -750,6 +867,7 @@ class NavTracker {
         this.unknownEventsAt = -Infinity;
         this.trafficAlert = null;
         this.trafficAlertAt = -Infinity;
+        this.ignoredTrafficEvent = null;
         const vkeys = Object.keys(this.viewStates);
         for (let i = 0; i < vkeys.length; i++) {
             const curSt = this.viewStates[vkeys[i]];
@@ -926,13 +1044,38 @@ class NavTracker {
             if (dest) this.destinations[name] = { at: now, value: dest };
             else delete this.destinations[name];
         } else if (name === 'currentTrafficSituation') {
+            const gSrc = this.guideSource();
+            const isProjected = gSrc === 'CAR_PLAY' || gSrc === 'ANDROID_AUTO';
             const nMsg = isObj(v) && typeof v.numberOfTrafficMessages === 'number' ? v.numberOfTrafficMessages : 0;
             const te = isObj(v) && isObj(v.trafficEvent) ? v.trafficEvent : null;
-            if (nMsg > 0 && te) {
+            const flowRaw = isObj(v) ? v.trafficFlow : null;
+            const flowStr = typeof flowRaw === 'string' ? flowRaw.toUpperCase().trim() : '';
+            const flowNormal = flowRaw === 0 || flowRaw === 1 || flowRaw === 2 ||
+                flowStr === 'INVISIBLE' || flowStr === 'GRAY' || flowStr === 'GREEN';
+            if (!isProjected && nMsg > 0 && te) {
                 const wrapped = te.trafficEvent ? te : { trafficEvent: te };
-                this.trafficAlert = decodeGuidanceAlert(wrapped, 'guidance_traffic');
-                this.trafficAlertAt = now;
+                const dec = decodeGuidanceAlert(wrapped, 'guidance_traffic');
+                if (dec && (!flowNormal || dec.title !== 'TRAFFIC AHEAD')) {
+                    const flowTok = normalizeFlowToken(flowRaw);
+                    if (dec.icon === 'traffic' && dec.traffic) {
+                        if (flowTok) dec.traffic.flow = flowTok;
+                        dec.traffic.severityLevel = classifyTrafficSeverity({
+                            flow: flowTok,
+                            delaySec: dec.traffic.delaySec,
+                            lengthM: dec.traffic.lengthM,
+                        });
+                    }
+                    this.trafficAlert = dec;
+                    this.trafficAlertAt = now;
+                } else {
+                    this.trafficAlert = null;
+                    this.trafficAlertAt = now;
+                    this.ignoredTrafficEvent = { source: 'guidance_traffic', guide: gSrc, raw: v };
+                }
             } else {
+                if (isProjected && nMsg > 0 && te) {
+                    this.ignoredTrafficEvent = { source: 'guidance_traffic', guide: gSrc, raw: v };
+                }
                 this.trafficAlert = null;
                 this.trafficAlertAt = now;
             }
@@ -974,6 +1117,9 @@ class NavTracker {
         this.navAlertsAt = now;
         this.unknownEvents = r.unknownEvents || [];
         this.unknownEventsAt = now;
+        if (r.ignoredTraffic) {
+            this.ignoredTrafficEvent = Object.assign({ guide: this.guideSource() }, r.ignoredTraffic);
+        }
         return r;
     }
 
@@ -1091,7 +1237,8 @@ class NavTracker {
 
         const freshAlerts = (nowMonoMs !== undefined || this.navAlertsAt > 0) && (mNow - this.navAlertsAt <= STALE_MS)
             ? this.navAlerts.slice() : [];
-        if (this.trafficAlert && mNow - this.trafficAlertAt <= 15000) {
+        const isProjectedGuide = guide === 'CAR_PLAY' || guide === 'ANDROID_AUTO';
+        if (!isProjectedGuide && this.trafficAlert && mNow - this.trafficAlertAt <= 15000) {
             freshAlerts.push(this.trafficAlert);
         }
         const freshUnknowns = (mNow - this.unknownEventsAt <= STALE_MS) ? this.unknownEvents.slice() : [];
@@ -1112,6 +1259,7 @@ class NavTracker {
             renderedNotify: this.hudRenderedNotify,
             navAlerts: freshAlerts,
             unknownEvents: freshUnknowns,
+            ignoredTrafficEvent: this.ignoredTrafficEvent,
             slot321Active: this.slot321Active,
             slot321Content: this.slot321Content,
             wocHudShowing: this.wocHudShowing,
@@ -1290,16 +1438,22 @@ class NavTracker {
             asking = true;
             const askedAt = now;
             const usedAlerts = this._alertsQuerySupported;
+            const usedFlow = Boolean(usedAlerts && this._trafficFlowQuerySupported);
             Promise.resolve().then(() => {
                 if (elProxy) return elProxy;
                 return ctx.signals.proxy('de.bmw.infotainment.navigation.guiding.GuidanceEventList', 'Main_Instance')
                     .then((px) => { elProxy = px; return px; }, (err) => { proxyFailedAt = mono(); throw err; });
-            }).then((px) => ctx.signals.call(px, 'queryContent', eventQuery(usedAlerts), QUERY_TIMEOUT_MS))
+            }).then((px) => ctx.signals.call(px, 'queryContent', eventQuery(usedAlerts, usedFlow), QUERY_TIMEOUT_MS))
                 .then((reply) => {
                     if (!active()) return;
                     callFails = 0;
                     const res = this.feedEvents(reply, mono(), askedAt);
-                    if (usedAlerts && res && !res.ok && res.error && res.error !== 'no reply' && res.error !== 'no view') {
+                    if (usedFlow && res && !res.ok && res.error && res.error !== 'no reply' && res.error !== 'no view') {
+                        this._trafficFlowQuerySupported = false;
+                        if (log && typeof log.info === 'function') {
+                            log.info('nav: GuidanceEventList traffic-flow query rejected (' + res.error + '); falling back to base alerts');
+                        }
+                    } else if (usedAlerts && res && !res.ok && res.error && res.error !== 'no reply' && res.error !== 'no view') {
                         this._alertsQuerySupported = false;
                         if (log && typeof log.info === 'function') {
                             log.info('nav: GuidanceEventList alert filters rejected (' + res.error + '); falling back to base maneuvers');
@@ -1307,7 +1461,12 @@ class NavTracker {
                     }
                 }).catch((err) => {
                     this.lastErr = String((err && err.message) || err).slice(0, 160);
-                    if (usedAlerts) {
+                    if (usedFlow) {
+                        this._trafficFlowQuerySupported = false;
+                        if (log && typeof log.info === 'function') {
+                            log.info('nav: GuidanceEventList traffic-flow query failed (' + this.lastErr + '); falling back to base alerts');
+                        }
+                    } else if (usedAlerts) {
                         this._alertsQuerySupported = false;
                         if (log && typeof log.info === 'function') {
                             log.info('nav: GuidanceEventList alert query failed (' + this.lastErr + '); falling back to base maneuvers');

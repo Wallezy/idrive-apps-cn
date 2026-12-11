@@ -1,7 +1,7 @@
 {
  "id": "edrive",
  "title": "EDrive\u52a9\u624b",
- "version": "2.11.20",
+ "version": "2.11.24",
  "screens": [
   {
    "name": "MAIN",
@@ -317,6 +317,72 @@
    "label": "\u8bca\u65ad\u9875\u9762\uff08UDS \u54cd\u5e94\u3001\u626b\u63cf\u3001\u539f\u59cb\u4fe1\u53f7\uff09",
    "type": "bool",
    "default": false
+  },
+  {
+   "key": "bcAtStart",
+   "label": "\u6bcf\u6b21\u542f\u52a8\u8f66\u8f86\u4f7f\u7528\u7535\u91cf\u63a7\u5236\uff08\u63d2\u6df7\uff09",
+   "type": "bool",
+   "default": false
+  },
+  {
+   "key": "lowSocMode",
+   "label": "\u4f4e\u7535\u91cf\u65f6\u5207\u6362\u8fd0\u52a8\u6a21\u5f0f\uff08\u63d2\u6df7\uff09",
+   "type": "choice",
+   "default": "off",
+   "options": [
+    [
+     "off",
+     "\u5173\u95ed"
+    ],
+    [
+     "sport",
+     "\u8fd0\u52a8"
+    ],
+    [
+     "sportInd",
+     "\u8fd0\u52a8\u4e2a\u6027\u5316"
+    ],
+    [
+     "sportPlus",
+     "\u8fd0\u52a8\u589e\u5f3a"
+    ]
+   ]
+  },
+  {
+   "key": "lowSocAt",
+   "label": "\u5207\u6362\u6a21\u5f0f\u7684\u7535\u91cf\u9608\u503c",
+   "type": "number",
+   "unit": "%",
+   "default": 20,
+   "steps": [
+    10,
+    15,
+    20,
+    25,
+    30,
+    40,
+    50
+   ]
+  },
+  {
+   "key": "lowSocFrom",
+   "label": "\u5141\u8bb8\u5207\u6362\u7684\u5f53\u524d\u6a21\u5f0f",
+   "type": "choice",
+   "default": "both",
+   "options": [
+    [
+     "both",
+     "\u7eaf\u7535\u4e0e\u6df7\u52a8"
+    ],
+    [
+     "electric",
+     "\u4ec5\u7eaf\u7535"
+    ],
+    [
+     "hybrid",
+     "\u4ec5\u6df7\u52a8"
+    ]
+   ]
   },
   {
    "key": "poll",

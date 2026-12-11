@@ -1,7 +1,7 @@
 {
  "id": "cluster_metrics",
  "title": "\u7ec4\u5408\u4eea\u8868\u6570\u636e",
- "version": "0.9.8",
+ "version": "0.9.15",
  "screens": [
   {
    "name": "MAIN",
@@ -31,6 +31,11 @@
      "\u62ac\u5934\u663e\u793a"
     ],
     [
+     "tworow",
+     "TAB_ALERTS",
+     "\u63d0\u9192"
+    ],
+    [
      "button",
      "BTN_DIAG",
      "\u5b9e\u65f6\u6570\u636e\u4e0e\u8bca\u65ad"
@@ -45,12 +50,6 @@
    "settings": [
     "enabled",
     "displayTarget",
-    "smartAlerts",
-    [
-     "button",
-     "BTN_ALERTS_MENU",
-     "Preview smart alerts..."
-    ],
     "unitSystem",
     "tempUnit",
     "evEffUnit",
@@ -64,53 +63,73 @@
   {
    "name": "ALERTS",
    "kind": "menu",
-   "title": "\u8f66\u8f86\u63d0\u9192\u9884\u89c8",
+   "title": "\u63d0\u9192",
    "repoLink": false,
-   "items": [
+   "settings": [
+    "alertTires",
+    "alertThermals",
+    "alertElectrical",
+    "alertBrakes",
+    "alertColdRpm",
     [
      "tworow",
      "ALERT_PREVIEW_STATUS",
-     "\u5f53\u524d\u63d0\u9192\u9884\u89c8"
+     "Active Alert Preview"
     ],
     [
      "button",
      "ALERT_TPMS_LOW",
-     "\u80ce\u538b\u504f\u4f4e\uff08\u9ec4\u8272\uff09"
+     "Preview: Tire Pressure Low (Amber)"
     ],
     [
      "button",
      "ALERT_TPMS_CRIT",
-     "\u8f6e\u80ce\u4e25\u91cd\u7f3a\u6c14\uff08\u7ea2\u8272\uff09"
+     "Preview: Tire Flat Critical (Red)"
     ],
     [
      "button",
      "ALERT_TPMS_HOT",
-     "\u8f6e\u80ce\u6e29\u5ea6\u504f\u9ad8\uff08\u9ec4\u8272\uff09"
+     "Preview: Tire Temp High (Amber)"
     ],
     [
      "button",
      "ALERT_GBX_WARN",
-     "\u53d8\u901f\u7bb1\u6e29\u5ea6\u504f\u9ad8\uff08\u9ec4\u8272\uff09"
+     "Preview: Gearbox Oil Hot (Amber)"
     ],
     [
      "button",
      "ALERT_GBX_CRIT",
-     "\u53d8\u901f\u7bb1\u6e29\u5ea6\u8fc7\u9ad8\uff08\u7ea2\u8272\uff09"
+     "Preview: Gearbox Temp Critical (Red)"
+    ],
+    [
+     "button",
+     "ALERT_OIL_HOT",
+     "Preview: Engine Oil Hot (Amber)"
+    ],
+    [
+     "button",
+     "ALERT_HV_HOT",
+     "Preview: HV Battery Hot (Amber)"
     ],
     [
      "button",
      "ALERT_12V_SOC",
-     "12V \u7535\u91cf\u504f\u4f4e\uff08\u9ec4\u8272\uff09"
+     "Preview: 12V Battery Low % (Amber)"
     ],
     [
      "button",
      "ALERT_12V_VOLT",
-     "12V \u7535\u538b\u8fc7\u4f4e\uff08\u7ea2\u8272\uff09"
+     "Preview: 12V Voltage Critical (Red)"
+    ],
+    [
+     "button",
+     "ALERT_BRAKE_HOT",
+     "Preview: Downhill Brakes Hot (Red)"
     ],
     [
      "button",
      "ALERT_CLEAR",
-     "\u7ed3\u675f\u63d0\u9192\u9884\u89c8"
+     "Clear Active Preview"
     ]
    ]
   },
@@ -127,12 +146,19 @@
     "turnCardTriggerM",
     "clusterEtaPill",
     "widgetMedia",
-    "widgetTrip",
-    "widgetTpms",
+    "mediaShowAlbum",
+    "widgetEfficiency",
+    "widgetPerformance",
+    "widgetHealth",
     [
      "checkbox",
      "WIDGET_CHARGING",
      "Right widget: Charging finish time (auto)"
+    ],
+    [
+     "tworow",
+     "BTN_WIDGET_ORDER",
+     "Right widget order"
     ],
     "belowSpeedLine1",
     "belowSpeedLine2",
@@ -146,9 +172,141 @@
     "clusterNudgeX",
     "clusterNudgeY",
     [
+     "tworow",
+     "BTN_BACKDROP_CAL",
+     "Backdrop curve calibration"
+    ],
+    "gaugeCalGrid",
+    [
      "text",
      "CARDS_PRO_CREDIT",
      "Thanks to Benn \u00b7 BMW-iD7-CarPlay-Cards-Pro"
+    ]
+   ]
+  },
+  {
+   "name": "BACKDROP_CAL",
+   "kind": "menu",
+   "title": "\u80cc\u666f\u66f2\u7ebf\u6821\u51c6",
+   "repoLink": false,
+   "items": [
+    [
+     "tworow",
+     "CAL_STATUS",
+     "\u5f53\u524d\u63a7\u5236\u70b9"
+    ],
+    [
+     "button",
+     "CAL_X_MINUS",
+     "\u5de6\u79fb\uff08X -5\uff09"
+    ],
+    [
+     "button",
+     "CAL_X_PLUS",
+     "\u53f3\u79fb\uff08X +5\uff09"
+    ],
+    [
+     "button",
+     "CAL_Y_MINUS",
+     "\u4e0a\u79fb\uff08Y -5\uff09"
+    ],
+    [
+     "button",
+     "CAL_Y_PLUS",
+     "\u4e0b\u79fb\uff08Y +5\uff09"
+    ],
+    [
+     "button",
+     "CAL_STEP",
+     "\u6b65\u957f 5 \u50cf\u7d20"
+    ],
+    [
+     "button",
+     "CAL_PT_PREV",
+     "\u4e0a\u4e00\u4e2a\u70b9"
+    ],
+    [
+     "button",
+     "CAL_PT_NEXT",
+     "\u4e0b\u4e00\u4e2a\u70b9"
+    ],
+    [
+     "button",
+     "CAL_CURVE",
+     "\u5f53\u524d\u8fb9\u7f18 \u53f3\u5916\u4fa7"
+    ],
+    [
+     "button",
+     "CAL_ADD_PT",
+     "\u6dfb\u52a0\u63a7\u5236\u70b9"
+    ],
+    [
+     "button",
+     "CAL_DEL_PT",
+     "\u5220\u9664\u6240\u9009\u63a7\u5236\u70b9"
+    ],
+    [
+     "button",
+     "CAL_SAVE",
+     "\u4fdd\u5b58\u6821\u51c6\u6587\u4ef6"
+    ],
+    [
+     "button",
+     "CAL_RESET",
+     "\u6062\u590d\u9ed8\u8ba4\u66f2\u7ebf"
+    ],
+    [
+     "tworow",
+     "CAL_FILE_INFO",
+     "\u5df2\u4fdd\u5b58\u7684\u6587\u4ef6"
+    ]
+   ]
+  },
+  {
+   "name": "WIDGET_ORDER",
+   "kind": "menu",
+   "title": "\u53f3\u4fa7\u4fe1\u606f\u987a\u5e8f",
+   "repoLink": false,
+   "items": [
+    [
+     "tworow",
+     "WO_STATUS",
+     "\u4fe1\u606f\u987a\u5e8f"
+    ],
+    [
+     "button",
+     "WO_MOVE_UP",
+     "\u4e0a\u79fb\u6240\u9009\u9879"
+    ],
+    [
+     "button",
+     "WO_MOVE_DOWN",
+     "\u4e0b\u79fb\u6240\u9009\u9879"
+    ],
+    [
+     "tworow",
+     "WO_SLOT_0",
+     "\u4f4d\u7f6e 1"
+    ],
+    [
+     "tworow",
+     "WO_SLOT_1",
+     "\u4f4d\u7f6e 2"
+    ],
+    [
+     "tworow",
+     "WO_SLOT_2",
+     "\u4f4d\u7f6e 3"
+    ],
+    [
+     "tworow",
+     "WO_SLOT_3",
+     "\u4f4d\u7f6e 4"
+    ],
+    [
+     "button",
+     "WO_RESET",
+     "\u6062\u590d\u9ed8\u8ba4\u987a\u5e8f"
     ]
    ]
   },
@@ -298,14 +456,26 @@
    "default": true
   },
   {
-   "key": "widgetTrip",
-   "label": "\u53f3\u4fa7\u4fe1\u606f\uff1a\u884c\u7a0b\u4e0e\u8f66\u8f86",
+   "key": "mediaShowAlbum",
+   "label": "\u5a92\u4f53\u4fe1\u606f \u663e\u793a\u4e13\u8f91\u540d\u79f0",
+   "type": "bool",
+   "default": false
+  },
+  {
+   "key": "widgetEfficiency",
+   "label": "\u53f3\u4fa7\u4fe1\u606f \u80fd\u8017\u4e0e\u884c\u7a0b",
    "type": "bool",
    "default": true
   },
   {
-   "key": "widgetTpms",
-   "label": "\u53f3\u4fa7\u4fe1\u606f\uff1a\u80ce\u538b\u4e0e\u63d0\u9192",
+   "key": "widgetPerformance",
+   "label": "\u53f3\u4fa7\u4fe1\u606f \u6027\u80fd\u4e0e\u53d8\u901f\u7bb1",
+   "type": "bool",
+   "default": true
+  },
+  {
+   "key": "widgetHealth",
+   "label": "\u53f3\u4fa7\u4fe1\u606f \u8f66\u8f86\u4e0e\u8f6e\u80ce\u72b6\u6001",
    "type": "bool",
    "default": true
   },
@@ -656,10 +826,34 @@
    "default": true
   },
   {
-   "key": "smartAlerts",
-   "label": "\u5f02\u5e38\u63d0\u9192\uff08\u80ce\u538b\uff0f12V \u7535\u6c60\uff0f\u53d8\u901f\u7bb1\uff09",
+   "key": "alertTires",
+   "label": "\u80ce\u538b\u3001\u80ce\u6e29\u4e0e\u6162\u6f0f\u6c14\u63d0\u9192",
    "type": "bool",
    "default": true
+  },
+  {
+   "key": "alertThermals",
+   "label": "\u52a8\u529b\u7cfb\u7edf\u6e29\u5ea6\u63d0\u9192\uff08\u53d8\u901f\u7bb1\uff0f\u673a\u6cb9\uff0f\u51b7\u5374\u6db2\uff0f\u9ad8\u538b\u7535\u6c60\uff09",
+   "type": "bool",
+   "default": true
+  },
+  {
+   "key": "alertElectrical",
+   "label": "12V \u7535\u6c60\u4e0e\u5145\u7535\u6545\u969c\u63d0\u9192",
+   "type": "bool",
+   "default": true
+  },
+  {
+   "key": "alertBrakes",
+   "label": "\u4e0b\u5761\u5236\u52a8\u6e29\u5ea6\u63d0\u9192",
+   "type": "bool",
+   "default": true
+  },
+  {
+   "key": "alertColdRpm",
+   "label": "\u51b7\u673a\u9ad8\u8f6c\u901f\u63d0\u9192",
+   "type": "bool",
+   "default": false
   },
   {
    "key": "unitSystem",
@@ -878,6 +1072,12 @@
     8,
     12
    ]
+  },
+  {
+   "key": "gaugeCalGrid",
+   "label": "\u4eea\u8868\u8fb9\u6846\u5bf9\u9f50\u7f51\u683c",
+   "type": "bool",
+   "default": false
   },
   {
    "key": "demo",
@@ -1221,10 +1421,12 @@
  "startWidget": null,
  "stateIds": {
   "MAIN": 1,
-  "GENERAL": 10,
-  "ALERTS": 27,
-  "CLUSTER": 40,
-  "HUD": 66,
-  "DIAG": 78
+  "GENERAL": 11,
+  "ALERTS": 26,
+  "CLUSTER": 47,
+  "BACKDROP_CAL": 78,
+  "WIDGET_ORDER": 96,
+  "HUD": 108,
+  "DIAG": 120
  }
 }

@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.2.18",
+    "changes": [
+      "完善车辆休眠状态与信号恢复，行程时间使用北京时间。"
+    ],
+    "upstreamVersion": "1.2.17",
+    "cnRevision": 1
+  },
+  {
     "version": "1.2.14",
     "changes": [
       "新增单位选择和多缸失火汇总，改善无响应信号重试。",
@@ -11,21 +19,21 @@
   },
   {
     "version": "1.2.9",
-    "upstreamVersion": "1.2.8",
-    "cnRevision": 1,
     "changes": [
       "行程统计支持在应用关闭后继续记录，隐藏时减少无关信号订阅。",
       "能量页面归入发动机页签，保留北京时间显示。"
-    ]
+    ],
+    "upstreamVersion": "1.2.8",
+    "cnRevision": 1
   },
   {
     "version": "1.2.6",
-    "upstreamVersion": "1.2.5",
-    "cnRevision": 1,
     "changes": [
       "改善渲染服务重连后的点击恢复，降低桌面小组件后台开销。",
       "行程时间继续按北京时间（UTC+8）显示。"
-    ]
+    ],
+    "upstreamVersion": "1.2.5",
+    "cnRevision": 1
   },
   {
     "version": "1.2.2",

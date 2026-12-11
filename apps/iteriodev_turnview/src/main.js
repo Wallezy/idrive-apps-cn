@@ -29,6 +29,8 @@
  * 1.7.0 (user 2026-11-20, tool 0.10.0, mock-ups approved): "Camera: Front | Night Vision" (settings.camera) on the
  * Camera page, only on a car whose head unit has the Night Vision chip (status.nv): BMW Night Vision's picture instead of
  * the front camera, in the cluster or here (the tool draws no turn sign over it; Calibrate hidden).
+ * 1.7.3 (tool 0.11.1): the camera request falls back to XView3D's changePerspective when icam2proxy gives no front view
+ * (camreq.js); the path that worked is remembered in DATA/camreq.json.
  *
  * Screens: drawn by the GPU renderer, designed in the HMI UI builder: apps/hmi-ui-builder/projects/turnview.json
  * (scripts/oap-tools/make_turnview_project.js), exported into this folder (rhmiData/ = one empty RHMI host state per
@@ -66,7 +68,7 @@ function log() {
 }
 
 // ---- the camera request (spec 4.3) ------------------------------------------------------------------------
-const cam = camreq.create({ someipBuilders, log });
+const cam = camreq.create({ someipBuilders, log, memoFile: `${DATA}/camreq.json` });
 const sendCamreq = () => send({ op: 'camreq', state: cam.status().state });
 cam.on('change', () => { sendCamreq(); render(); });
 

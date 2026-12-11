@@ -40,6 +40,8 @@
  * CurrentState shows DR_ACTIVE with one of its `shown` views; then the chosen view again (else the first one the car
  * has). None found: checked again at the next start (a busy camera ECU must not end recording for good). 2.1.3: also
  * when the candidates changed since (settings.viewsChecked: 2.1.0-2.1.2 checked 7 + 5 only).
+ * 2.5.4: the XView3D fallback (car logs: an X6 on iDrive 7 left every ICAM2Proxy ask at OFF/FIXED_CAMERA/0, while another
+ * dashcam app recorded there): the camera ECU's own XView3D.changePerspective, see "the XView3D fallback" below.
  *
  *   const rec = create({ someipBuilders, log, settings, saveSettings });   settings: { length, buffer, autoCam, view, views }
  *   rec.start(); rec.save(); rec.setView(req); rec.detect(); rec.probe([req ...]); rec.setLength(i); rec.release();
@@ -93,7 +95,15 @@ const CANDIDATES = `${VIEWS.map((v) => v.req).join(' ')} c2`;
 // SIGNAL_UNFILLED / perspective 255 and drops what is asked
 const notReady = (s) => !s || typeof s !== 'object' || /SIGNAL_UNFILLED/.test(String(s.application)) || Number(s.perspective) === 255;
 const NOT_READY_TRIES = 4;     // views asked again at most this often in one check (the ECU starting)
-const CAM_WIRE = { CLIENT_INDIRECT: 1, DR_STANDBY: 50, DR_ACTIVE: 51, MODE_MOSAIK: 50 };
+const CAM_WIRE = { CLIENT_INDIRECT: 1, OFF: 0, DR_STANDBY: 50, DR_ACTIVE: 51, MODE_MOSAIK: 50 };
+// 2.5.4: XView3DMode wire numbers (G20 catalogue) - the mode of the OFF state given back may be any of them
+const XV_MODE = { AUTOMATIC_CAMERA: 0, FIXED_CAMERA: 1, FREE_CAMERA: 2, BIRDSEYE_VIEW: 3, TRAILER_ZOOM: 4, SIDEVIEW_FRONT: 5,
+    SIDEVIEW_REAR: 6, MODE_RCP: 7, MODE_PMA: 8, CAR_WASH: 9, DOOR_PROTECTION: 10, RFK_REARVIEW: 11, RFK_SIDEVIEW: 12,
+    RFK_TRAILER_ZOOM: 13, MODE_OFFROAD: 20, MODE_RFA: 30, MODE_IDL: 40, MODE_MOSAIK: 50, MODE_AHA: 60, SIGNAL_UNFILLED: 255 };
+// 2.5.4: XView3D asks perspective 7 = all cameras, as BimmerVision does (ICAM2Proxy's 7 gave frames tagged 9/10 on
+// mgu-m4); the view tabs don't change it on that path. Read every second; one application asked XV_TRY times before
+// the other; never taken after XV_SLOW asks: asked every CAM_RETRY_MS from then on (a car whose ECU has no DR mode)
+const XV_PERSP = 7, XV_POLL_MS = 1000, XV_TRY = 3, XV_SLOW = 60, XV_LATE_MS = 700;
 // 2.5.1: a camera view of the car's own on the ECU (XView3D Xview3DApplication, G20 dump: TOPREARVIEW 1, SIDEVIEW 2,
 // RFK 3, OFFROAD 20, REMOTE360 60) - parking / 360 view up: DR mode is not asked meanwhile, it comes back after it
 const CAR_VIEW = /^(TOPREARVIEW|SIDEVIEW|RFK|OFFROAD|REMOTE360|1|2|3|20|60)$/;
@@ -106,8 +116,11 @@ const mb = (b) => `${((b || 0) / 1048576).toFixed(b < 10485760 ? 1 : 0)} MB`;
 const show = (v) => (v === undefined ? '-' : typeof v === 'object' ? JSON.stringify(v).slice(0, 160) : String(v));
 const byReq = (req) => VIEWS.find((v) => v.req === req);
 const viewLabel = (req) => `${(byReq(req) || { label: 'view' }).label.toLowerCase()} (${req})`;
-// a CurrentState (XView3D's, else icam2proxy's) that shows view req applied in DR mode
-const applied = (req, s) => !!(s && byReq(req) && /^(DR_ACTIVE|51)$/.test(String(s.application)) && byReq(req).shown.indexOf(Number(s.perspective)) >= 0);
+// a CurrentState (XView3D's, else icam2proxy's) that shows view req applied in DR mode (2.5.4: DR_STANDBY too - what
+// BimmerVision asks; the receiver and the player read only the frames' perspective tag, never their application)
+const isDr = (s) => !!s && /^(DR_ACTIVE|DR_STANDBY|51|50)$/.test(String(s.application));
+const isOff = (s) => !!s && typeof s === 'object' && /^(OFF|0)$/.test(String(s.application));
+const applied = (req, s) => !!(isDr(s) && byReq(req) && byReq(req).shown.indexOf(Number(s.perspective)) >= 0);
 const camState = (s) => (s && typeof s === 'object' ? `${s.application}/${s.mode}/${s.perspective}` : show(s));
 const camStream = (s) => (s && typeof s === 'object' ? `${s.imageWidth}x${s.imageHeight} ${s.framesPerSecond} fps` : show(s));
 
@@ -192,6 +205,7 @@ function create(o) {
             .then((r) => {
                 px[name] = r.p; link[name] = `ok (${r.inst})`; log(`${name} connected, instance ${r.inst}`);
                 if (name === 'icam') { log('icam methods:', Object.keys(r.p).join(' ')); autoCam(); }
+                if (name === 'xv' && viaXv()) autoCam();        // 2.5.4: a car on the XView3D path needs only it
             })
             // 2.3.13: a service that is not there in short (the Diagnostics row; CameraProxy never is, see camCall)
             .catch((e) => { link[name] = /waitUntilAvailable\(.*timed out/.test(errText(e)) ? 'not offered' : `ERR ${errText(e)}`; setTimeout(() => connect(name), RETRY_MS); })
@@ -324,6 +338,9 @@ function create(o) {
 
     // ---- camera DR mode -------------------------------------------------------------------------------------------
     let camView = null, camCookie = null;       // camView: the view asked for (a VIEWS req), null = released
+    // 2.5.4: counted up at every release and when XView3D takes over alone: an ICAM2Proxy ask / check still on its way
+    // from before does nothing (it used to set camView, re-arm the check, or ask again on a released cookie)
+    let camEpoch = 0;
     let attaching = null;   // the attach under way: a second request (start + a tab tap) waits for it - one cookie
     let camMsg = 'not requested';
     // enum arguments by name (getters return names); if the proxy refuses, once more as wire numbers
@@ -356,6 +373,10 @@ function create(o) {
     function setView(want) {
         const view = pick(want);
         if (probing) { log(`camera: view ${want} not asked, the views are being checked`); return Promise.resolve(); }
+        // 2.5.4: a car that took XView3D at an earlier start, or whose views check applied none: XView3D asked instead
+        if (settings.camPath === 'xv' || (view === null && Array.isArray(settings.views) && !settings.views.length)) {
+            return xvStart(settings.camPath === 'xv' ? 'this car took it at an earlier start' : 'the views check applied none', 'alone');
+        }
         if (view === null) { camMsg = 'no drive-recorder cameras found (Diagnostics: Check cameras)'; changed(); return Promise.resolve(); }
         settings.view = view;
         saveSettings();
@@ -370,17 +391,20 @@ function create(o) {
         if (view === clusterView) return Promise.resolve();
         clusterView = view;
         log(`camera: cluster widget ${view === null ? `gone, back to ${viewLabel(settings.view)}` : `shows ${viewLabel(view)}`}`);
-        if (camView === null || probing) return Promise.resolve();
+        if (camView === null || probing || xvMode === 'alone') return Promise.resolve();   // (XView3D: all cameras only)
         return ask(view !== null ? view : settings.view);
     }
 
     function ask(view) {
         if (!px.icam) { camMsg = `not possible: ICAM2Proxy ${link.icam || '-'}`; changed(); return Promise.resolve(); }
+        const epoch = camEpoch;
         return attach()
-            .then(() => camRequest('DR_ACTIVE', view))
-            .then(() => { camView = view; camMsg = `cookie ${camCookie}, requested DR_ACTIVE / MODE_MOSAIK / ${viewLabel(view)}`; log(`camera: ${camMsg}`); camCheck(view, 0); },
-                (e) => { camMsg = `DR_ACTIVE ${viewLabel(view)} failed: ${errText(e)}`; log('camera request failed:', e); })
-            .then(() => { changed(); poll(); });
+            .then(() => (epoch === camEpoch ? camRequest('DR_ACTIVE', view) : null))
+            .then(() => {
+                if (epoch !== camEpoch) return;     // released / XView3D alone meanwhile
+                camView = view; camMsg = `cookie ${camCookie}, requested DR_ACTIVE / MODE_MOSAIK / ${viewLabel(view)}`; log(`camera: ${camMsg}`); camCheck(view, 0);
+            }, (e) => { if (epoch === camEpoch) { camMsg = `DR_ACTIVE ${viewLabel(view)} failed: ${errText(e)}`; log('camera request failed:', e); } })
+            .then(() => { if (epoch === camEpoch) { changed(); poll(); } });
     }
 
     // 2.0.3: which view numbers this car's camera ECU takes: each view asked for ms (attached first), then CurrentState
@@ -434,7 +458,8 @@ function create(o) {
             camMsg = `no camera service: ICAM2Proxy ${link.icam || '-'}`; log(`cameras: none, ${camMsg}`); changed();
             return Promise.resolve(null);
         }
-        return probe(VIEWS.map((v) => v.req), 6000).then((seen) => {
+        // 2.5.4: XView3D's own request given back first - a DR state it set would pass as ICAM2Proxy's
+        return (xvMode ? xvStop() : Promise.resolve()).then(() => probe(VIEWS.map((v) => v.req), 6000)).then((seen) => {
             if (!seen) return null;
             // 2.5.1: a camera ECU never ready during the check (still starting: the app starts with the car now) tells
             // nothing - the views saved stay; at the start it is checked again (autoCam)
@@ -443,9 +468,13 @@ function create(o) {
                 return restore && checked() ? setView(settings.view) : camRelease();
             }
             settings.views = VIEWS.filter((v, i) => applied(v.req, seen[i])).map((v) => v.req);
-            settings.viewsChecked = CANDIDATES; settings.view = pick(settings.view); saveSettings();    // (one it lacks: the first)
+            settings.viewsChecked = CANDIDATES; settings.view = pick(settings.view);    // (one it lacks: the first)
+            if (settings.views.length) { delete settings.camPath; delete settings.camXvApp; }    // 2.5.4: ICAM2Proxy first again
+            saveSettings();
             log(`cameras: ${settings.views.length ? avail().map((v) => viewLabel(v.req)).join(', ') : 'no drive-recorder view applied'}`);
-            return settings.views.length && restore ? setView(settings.view) : camRelease();
+            if (settings.views.length) return restore ? setView(settings.view) : camRelease();
+            // 2.5.4: none applied - ICAM2Proxy given back, XView3D's own request instead
+            return camRelease().then(() => (restore ? xvStart('the views check applied none', 'alone') : null));
         });
     }
 
@@ -454,16 +483,18 @@ function create(o) {
     // after the head unit, when the camera side may not take a request yet. 2.5.0 asked once: a refused attach or
     // changeState, or a check that met no ready camera ECU, left DR mode off until a view was picked by hand. Now asked
     // again every CAM_RETRY_MS until DR mode is requested (camView); not on a car checked to have no DR cameras.
+    // 2.5.4: a car checked to have no ICAM2Proxy view (2.5.3 stopped there) or that took XView3D: XView3D at start
     let autoTimer = null, autoTries = 0;
+    const viaXv = () => settings.camPath === 'xv' || (Array.isArray(settings.views) && !settings.views.length && settings.viewsChecked === CANDIDATES);
     function autoCam() {
         clearTimeout(autoTimer);
         if (settings.autoCam === false || camView !== null || probing) return Promise.resolve();
-        if (Array.isArray(settings.views) && !settings.views.length && settings.viewsChecked === CANDIDATES) return Promise.resolve();
         autoTries += 1;
         if (autoTries > 1) { if (autoTries === 2 || autoTries % 20 === 0) log(`camera: DR mode at start not requested yet (${camMsg}), asked again every ${CAM_RETRY_MS / 1000} s`); }
+        else if (viaXv()) log('camera: DR mode at start via XView3D');
         else if (!checked()) log('camera: DR mode at start, the views this car records checked first');
         else log(`camera: DR mode at start, ${viewLabel(pick(settings.view))}`);
-        return (checked() ? setView(settings.view) : detect(true))
+        return (viaXv() || checked() ? setView(settings.view) : detect(true))
             .then(() => { if (camView === null) autoTimer = setTimeout(autoCam, CAM_RETRY_MS); });
     }
 
@@ -476,10 +507,15 @@ function create(o) {
     let camTimer = null, camWas = '';
     function camCheck(want, tries) {
         clearTimeout(camTimer);
+        // 2.5.4: still the same request (no release / XView3D alone since: camEpoch) - checked again after every read and
+        // right before every ask (the reads take time)
+        const epoch = camEpoch, live = () => epoch === camEpoch && camCookie !== null && camView === want && !probing;
+        const ifLive = (f) => (live() ? f() : null);
         camTimer = setTimeout(() => {
             camTimer = null;
-            if (camCookie === null || camView !== want || probing) return;
+            if (!live()) return;
             get('xv', 'CurrentState', 'xvState').then(() => get('icam', 'currentState', 'camState')).then(() => {
+                if (!live()) return null;
                 const s = [st.xvState, st.camState].find((x) => x && typeof x === 'object');
                 const shown = s ? Number(s.perspective) : want, other = (avail().find((v) => v.req !== want) || {}).req;
                 if (byReq(want).shown.indexOf(shown) >= 0) {
@@ -488,28 +524,155 @@ function create(o) {
                     return null;
                 }
                 const wait = notReady(s) || CAR_VIEW.test(String(s.application)), via = tries === 1 && other;
+                // 2.5.4: a ready ECU still OFF after three ICAM2Proxy asks: XView3D asked beside them (these go on as 2.5.1)
+                if (tries >= 2 && isOff(s) && !xvMode && px.xv) xvStart(`ICAM2Proxy left the ECU at ${camState(s)}`, 'beside');
                 if (tries < 3 || camState(s) !== camWas) {        // (the slow re-checks: logged when the ECU's state changes)
                     log(`camera: the ECU shows ${wait ? camState(s) : `view ${shown}`}, ${wait ? 'waiting' : `asking ${via ? `${other} then ` : ''}${want} again`}`);
                 }
                 camWas = camState(s);
                 if (tries >= 2) camMsg = `${viewLabel(want)} requested, the ECU shows ${camWas}: checked every ${CAM_RETRY_MS / 1000} s`;
                 if (wait) return camCheck(want, tries + 1);
-                return (via ? camRequest('DR_ACTIVE', other) : Promise.resolve())
-                    .then(() => camRequest('DR_ACTIVE', want))
-                    .then(() => camCheck(want, tries + 1), (e) => { log('camera request failed:', e); camCheck(want, tries + 1); });
-            }).then(() => { changed(); poll(); });
+                return Promise.resolve(via ? ifLive(() => camRequest('DR_ACTIVE', other)) : null)
+                    .then(() => ifLive(() => camRequest('DR_ACTIVE', want)))
+                    .then(() => ifLive(() => camCheck(want, tries + 1)), (e) => ifLive(() => { log('camera request failed:', e); camCheck(want, tries + 1); }));
+            }).then(() => { if (epoch === camEpoch) { changed(); poll(); } });
         }, tries > 2 ? CAM_RETRY_MS : 5000);
     }
 
+    // ---- 2.5.4: the XView3D fallback ------------------------------------------------------------------------------
+    // Car logs (X6, iDrive 7, 2.5.3): every ICAM2Proxy ask left the ECU at OFF/FIXED_CAMERA/0, while BimmerVision records
+    // on such cars by asking the camera ECU's own XView3D.changePerspective (0x3003 method 20). Asked here:
+    //   alone  - the views check applied none, or this car took XView3D at an earlier start (settings.camPath 'xv'):
+    //            ICAM2Proxy given back, XView3D asked instead; taken -> remembered (camPath, camXvApp), all cameras the view
+    //   beside - three ICAM2Proxy asks (about 15 s) left a ready ECU at OFF: ICAM2Proxy goes on asking as 2.5.1 (issue #37:
+    //            some cars take it only once the engine runs), XView3D asks DR_ACTIVE only (the same ask, the ECU's door)
+    // CurrentState read every XV_POLL_MS, asked only while it shows OFF: never over a parking / rear / 360 view or an ECU
+    // still starting (BimmerVision's rule). Alone: DR_ACTIVE first (the frames' tag stays 51, as the ICAM2Proxy path's),
+    // DR_STANDBY (BimmerVision's) after XV_TRY ignored asks, in turns. Ours = CurrentState is exactly what we last asked
+    // (that application, MODE_MOSAIK, perspective 7) and nothing else was seen since that ask took effect: only that is
+    // "taken" (remembered) and only that gets the OFF state found before given back at release - another app's DR view
+    // (BimmerVision's DR_STANDBY, ICAM2Proxy's view 5) is left as it is.
+    let xvMode = null;      // null | 'alone' | 'beside'
+    let xvTimer = null, xvAsks = 0, xvRow = 0, xvAt = 0, xvPrev = null, xvWas = '', xvNum = false, xvEver = false;
+    // xvLast: the application we last asked (null: none since the start / the release); xvFresh: that ask not seen taking
+    // effect yet; xvOwn: it took effect and nothing else showed since; xvPending: the ask on its way (catches its failure);
+    // xvGen: the session (xvStart counts it up: a read or a stop of an older one changes nothing); xvStopping: the stop
+    // under way (a second release waits for the same one)
+    let xvLast = null, xvFresh = false, xvOwn = false, xvPending = null, xvGen = 0, xvStopping = null;
+    const xvOrder = () => (xvMode === 'beside' ? ['DR_ACTIVE'] : settings.camXvApp === 'DR_STANDBY' ? ['DR_STANDBY', 'DR_ACTIVE'] : ['DR_ACTIVE', 'DR_STANDBY']);
+    const wire = (v, map) => (/^\d+$/.test(String(v)) ? Number(v) : map[v]);
+    const isObj = (s) => !!s && typeof s === 'object';      // (a failed read leaves the text 'ERR ...')
+    // exactly what we asked: the ECU reports perspective 7 itself (9/10 are frame tags only; BimmerVision's own check is
+    // the exact 32 32 07 too, X3M 2026-12-06)
+    const xvMine = (s) => !!xvLast && isObj(s) && wire(s.application, CAM_WIRE) === CAM_WIRE[xvLast]
+        && wire(s.mode, XV_MODE) === XV_MODE.MODE_MOSAIK && Number(s.perspective) === XV_PERSP;
+    // changePerspective(XView3DState): enum names, refused once -> wire numbers from then on (it is asked every second)
+    function xvSend(app, mode, persp) {
+        const state = (a, m) => ({ xView3DState: { application: a, mode: m, perspective: Number(persp) || 0 } });
+        const byNumber = state(wire(app, CAM_WIRE), wire(mode, XV_MODE));
+        return Promise.resolve().then(() => px.xv.changePerspective(xvNum ? byNumber : state(app, mode)))
+            .catch((e) => {
+                if (xvNum) throw e;
+                xvNum = true; log('camera: XView3D refused enum names, numbers from now on:', errText(e));
+                return px.xv.changePerspective(byNumber);
+            });
+    }
+    function xvStart(why, mode) {
+        if (xvMode === 'alone' || xvMode === mode) return Promise.resolve();
+        if (!px.xv) { camMsg = `not possible: XView3D ${link.xv || '-'}`; log(`camera: XView3D (${why}): ${camMsg}`); changed(); return Promise.resolve(); }
+        xvMode = mode; xvAsks = 0; xvRow = 0; xvAt = 0; xvWas = '';
+        const gen = ++xvGen;
+        if (mode === 'alone') { camEpoch += 1; clearTimeout(camTimer); camView = XV_PERSP; camSince = null; camMsg = 'XView3D: asked while the ECU shows OFF'; }
+        log(`camera: XView3D ${mode === 'alone' ? 'instead of' : 'beside'} ICAM2Proxy (${why}): changePerspective ${xvOrder().join(' then ')} / MODE_MOSAIK / ${XV_PERSP}, only while the ECU shows OFF`);
+        changed();
+        return xvTick(gen);
+    }
+    function xvAsk(s) {
+        const order = xvOrder(), app = order[Math.floor(xvRow / XV_TRY) % order.length], what = `${app} / MODE_MOSAIK / ${XV_PERSP}`;
+        xvPrev = s; xvAsks += 1; xvRow += 1; xvAt = Date.now(); xvLast = app; xvFresh = true;
+        const loud = xvAsks <= 2 * XV_TRY || xvAsks % 30 === 0;       // (every second: the first ones, then every 30th)
+        if (loud) log(`camera: XView3D changePerspective ${what} (ask ${xvAsks}), the ECU showed ${camState(s)}`);
+        if (xvMode === 'alone') camMsg = `XView3D: ${what} asked ${xvAsks}x, the ECU shows ${camState(s)}`;
+        return (xvPending = xvSend(app, 'MODE_MOSAIK', XV_PERSP).catch((e) => { if (loud) log('camera: XView3D changePerspective failed:', errText(e)); }));
+    }
+    function xvTick(gen) {
+        if (!xvMode || gen !== xvGen) return Promise.resolve();
+        clearTimeout(xvTimer); xvTimer = null;
+        return get('xv', 'CurrentState', 'xvState').then(() => {
+            if (gen !== xvGen || !xvMode || probing) return null;
+            const s = st.xvState, was = camState(s);
+            if (!isObj(s)) {        // a failed read: nothing decided on it (ownership kept), the next read decides
+                if (was !== xvWas) log(`camera: XView3D state not read (${was}), the next read decides`);
+                xvWas = was;
+                return null;
+            }
+            // ownership: our ask taking effect makes the state ours; anything else seen ends that (OFF: an ask may still land)
+            const mine = xvMine(s), tookEffect = mine && xvFresh;
+            if (tookEffect) { xvOwn = true; xvFresh = false; } else if (!mine) { xvOwn = false; if (!isOff(s)) xvFresh = false; }
+            // asked only while OFF and ready (OFF / 255 or SIGNAL_UNFILLED: the ECU still starting, it drops requests)
+            if (isOff(s) && !notReady(s)) return Date.now() - xvAt >= (xvEver || xvAsks < XV_SLOW ? XV_POLL_MS : CAM_RETRY_MS) ? xvAsk(s) : null;
+            xvRow = 0;
+            if (mine) {
+                if (tookEffect) {       // taken: claimed (and remembered, alone) only on exactly our own ask
+                    xvEver = true;
+                    const keep = xvMode === 'alone';
+                    if (keep) Object.assign(settings, { camPath: 'xv', camXvApp: xvLast, views: [XV_PERSP], viewsChecked: CANDIDATES, view: XV_PERSP });
+                    if (keep) saveSettings();
+                    log(`camera: the ECU shows ${was} after ${xvAsks} XView3D ask(s)${keep ? ': XView3D first at the next starts' : ' (ICAM2Proxy asks too)'}`);
+                }
+                if (xvMode === 'alone') camMsg = `XView3D: the ECU shows ${was}`;
+            } else if (was !== xvWas) {
+                log(`camera: the ECU shows ${was}, XView3D waits (asked only while it shows OFF)`);
+                if (xvMode === 'alone') camMsg = `XView3D: waiting, the ECU shows ${was}`;
+            }
+            xvWas = was;
+            return null;
+        }).then(() => {
+            if (gen !== xvGen) return;          // (an older session's read: no second poll loop)
+            camSeen(); changed();
+            if (xvMode) xvTimer = setTimeout(() => xvTick(gen), XV_POLL_MS);
+        });
+    }
+    // stop asking; an ask still on its way lands first, then only our own exact state gets the OFF state found before.
+    // A second release meanwhile waits for this one; asked again meanwhile (a new session): nothing given back or reset
+    function xvStop() {
+        clearTimeout(xvTimer); xvTimer = null;
+        if (!xvMode && xvStopping) return xvStopping;
+        const was = xvMode, gen = xvGen, pending = xvPending || Promise.resolve();
+        xvMode = null;
+        if (was === 'alone') { camView = null; camSince = null; }
+        if (!was || !xvLast || !px.xv) return Promise.resolve();
+        const read = () => get('xv', 'CurrentState', 'xvState');
+        const stop = pending.then(read).then(() => (isObj(st.xvState) ? null : read()))     // a failed read: once more
+            // our ask sent but the ECU still OFF: it may land a moment later (then on with nobody to give it back) - one
+            // more read after XV_LATE_MS (still inside the 2 s shutdown)
+            .then(() => (gen === xvGen && xvFresh && isOff(st.xvState) ? new Promise((r) => setTimeout(r, XV_LATE_MS)).then(read) : null))
+            .then(() => {
+                if (gen !== xvGen) { log('camera: XView3D asked again meanwhile, nothing given back'); return null; }
+                const s = st.xvState, p = xvPrev || {}, ours = xvMine(s) && (xvOwn || xvFresh);   // (xvFresh: the ask that just landed)
+                xvLast = null; xvOwn = false; xvFresh = false; xvPending = null;
+                if (!ours) { log(`camera: XView3D left as it is, the ECU shows ${camState(s)} (not our own request)`); return null; }
+                return xvSend('OFF', p.mode, p.perspective).then(() => log(`camera: XView3D given back: OFF/${p.mode}/${Number(p.perspective) || 0} (the ECU showed ${camState(s)})`),
+                    (e) => log('camera: XView3D give-back failed:', errText(e)));
+            })
+            .then(() => { if (xvStopping === stop) xvStopping = null; });
+        return (xvStopping = stop);
+    }
+
     function camRelease() {
+        camEpoch += 1;
         clearTimeout(camTimer);
         camView = null; camSince = null;
-        if (camCookie === null || !(px.cam || px.icam)) return Promise.resolve();
-        const c = camCookie;
-        return Promise.resolve().then(() => camCall('clientDetach', { cookie: c }))
-            .then(() => { camCookie = null; camMsg = `released (cookie ${c})`; log(`camera: ${camMsg}`); },
-                (e) => { camMsg = `release failed: ${errText(e)}`; log('camera release failed:', e); })
-            .then(changed);
+        const detach = () => {
+            if (camCookie === null || !(px.cam || px.icam)) return Promise.resolve();
+            const c = camCookie;
+            return Promise.resolve().then(() => camCall('clientDetach', { cookie: c }))
+                .then(() => { camCookie = null; camMsg = `released (cookie ${c})`; log(`camera: ${camMsg}`); },
+                    (e) => { camMsg = `release failed: ${errText(e)}`; log('camera release failed:', e); });
+        };
+        // side by side: the shutdown gives this 2 s and an XView3D read must not hold up the ICAM2Proxy detach. Safe: the
+        // XView3D give-back only touches our own exact state (xvMine), never ICAM2Proxy's or another app's
+        return Promise.all([detach(), xvStop()]).then(changed);
     }
 
     // ---- status (Diagnostics + the Record page) -------------------------------------------------------------------
@@ -531,7 +694,7 @@ function create(o) {
             `Recordings: ${recs ? `${recs.length} (${recFrom})` : recFrom}`,
             `SVS recorder: ${show(st.svsStatus)} · stored: ${Array.isArray(st.stored) ? st.stored.filter((r) => r && r.recordingID).length : show(st.stored)}`,
             `Camera ECU: ${camState(st.camState)} (icam2proxy) · ${camState(st.xvState)} (XView3D) · DR degradation ${st.drDeg && typeof st.drDeg === 'object' ? st.drDeg.DegradationDriveRecorder : show(st.drDeg)}`,
-            `Camera proxy: ${show(st.camProxy)} · stream ${camStream(st.camStream)} · DR mode: ${camMsg}`,
+            `Camera proxy: ${show(st.camProxy)} · stream ${camStream(st.camStream)} · DR mode: ${camMsg}${xvMode ? ` · XView3D ${xvMode === 'alone' ? 'instead of' : 'beside'} ICAM2Proxy, asked ${xvAsks}x` : ''}`,
             `Camera views: ${probing ? 'being checked…' : !Array.isArray(settings.views) ? 'not checked yet' : settings.views.length ? avail()
                 .map((v) => viewLabel(v.req)).join(', ') + (checked() ? '' : ' (checked again at the next start)') : 'none found (no drive-recorder cameras)'}`,
             `Services: ${Object.keys(IF).map((k) => `${k} ${link[k] || '-'}`).join(' · ')}`,

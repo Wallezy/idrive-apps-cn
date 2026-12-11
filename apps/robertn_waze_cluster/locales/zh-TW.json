@@ -105,6 +105,12 @@
     "Own settings for this driver": "此駕駛的專屬設定",
     "Keep HUD map over BMW's pop-ups": "HUD 地圖保持在 BMW 彈出視窗之上",
     "Cluster fullscreen": "儀表板全螢幕",
-    "Driver profile can't be read": "無法讀取駕駛設定檔"
+    "Driver profile can't be read": "無法讀取駕駛設定檔",
+    "Turn card: {0}": "轉彎卡片：{0}",
+    "Below the arrow": "箭頭下方",
+    "At the top": "頂部",
+    "Show an example": "顯示範例",
+    "Example street": "範例街道",
+    "Instrument cluster › Central display area: Map view or Route preview": "儀表板 › 中央顯示區域：地圖模式或路徑預覽"
   }
 }

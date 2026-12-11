@@ -175,7 +175,8 @@
     },
     "de.bmw.infrastructure.VehicleCondition": {
       "_optional": "the car locked and left: no more reads, it can sleep",
-      "VehicleCondition": "s"
+      "VehicleCondition": "s",
+      "vehicleConditionNoCrc": "s"
     }
   },
   "settings": [
@@ -628,5 +629,5 @@
   ],
   "id": "service",
   "autostart": true,
-  "version": "1.7.7"
+  "version": "1.7.8"
 }

@@ -18,7 +18,9 @@ const IF = 'de.bmw.infotainment.controlelements.FrontCCU';
 const RETRY_MS = 30000;
 const LOGGED = 20;                // the first states into the app's log (what the car sends: names or numbers)
 
-const held = [];                 // the proxies, kept: one nobody holds is collected and its states stop (1.4.0 / 1.6.0 on the car)
+// the subscribed proxies, kept: one nobody holds is collected and its states stop (1.4.0 / 1.6.0 on the car). 2026-11-24
+// (Iterio's Clusters 0.3.12 review): only once subscribed - a proxy whose subscribe failed was kept too, one more every retry
+const held = [];
 
 function watchController(fn, log) {
     let n = 0;
@@ -27,10 +29,10 @@ function watchController(fn, log) {
         try { fn(v); } catch (e) { log('controller state failed:', e); }
     };
     const go = () => someipBuilders.buildAndInitTypedProxy(IF, '1', 10000)
-        .then((p) => { held.push(p); return p.statusRotaryEncoderState.subscribe(each); })
+        .then((p) => Promise.resolve(p.statusRotaryEncoderState.subscribe(each)).then(() => { held.push(p); }))
         .then(() => log('controller: subscribed'))
         .catch((e) => { log('controller:', String((e && e.message) || e)); setTimeout(go, RETRY_MS); });
     go();
 }
 
-module.exports = { watchController };
+module.exports = { watchController, held };   // held: for the test (scripts/oap-tools/test_frontccu.js)

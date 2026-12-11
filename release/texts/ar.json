@@ -81,7 +81,7 @@
   },
   "cluster_metrics": {
     "title": "组合仪表数据",
-    "description": "Cluster and HUD telemetry with Chinese controls. Enable manually after choosing a display."
+    "description": "Cluster and HUD telemetry with enhanced navigation cards and optional fullscreen speed. Cards by Benn. Chinese controls, enabled manually."
   },
   "ram_mic_calibration": {
     "title": "RAM 麦克风校准",

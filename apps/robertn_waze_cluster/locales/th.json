@@ -103,6 +103,12 @@
     "Own settings for this driver": "การตั้งค่าเฉพาะสำหรับผู้ขับขี่คนนี้",
     "Keep HUD map over BMW's pop-ups": "คงแผนที่บน HUD ไว้เหนือป๊อปอัปของ BMW",
     "Cluster fullscreen": "แผงหน้าปัดเต็มหน้าจอ",
-    "Driver profile can't be read": "ไม่สามารถอ่านโปรไฟล์ผู้ขับขี่ได้"
+    "Driver profile can't be read": "ไม่สามารถอ่านโปรไฟล์ผู้ขับขี่ได้",
+    "Turn card: {0}": "การ์ดเลี้ยว: {0}",
+    "Below the arrow": "ใต้ลูกศร",
+    "At the top": "ด้านบน",
+    "Show an example": "แสดงตัวอย่าง",
+    "Example street": "ถนนตัวอย่าง",
+    "Instrument cluster › Central display area: Map view or Route preview": "แผงหน้าปัด › ส่วนการแสดงผลหลัก: มุมมองแผนที่ หรือ ดูภาพรวมของเส้นทาง"
   }
 }

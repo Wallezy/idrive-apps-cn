@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.7.5",
+    "changes": [
+      "改善前摄像头画面请求与备用获取。",
+      "保留中文操作，实车摄像头兼容性待验证。"
+    ],
+    "upstreamVersion": "1.7.3",
+    "cnRevision": 1
+  },
+  {
     "version": "1.7.4",
     "changes": [
       "支持保存为 iDrive 7 收藏快捷键，保留中文界面。"

@@ -237,10 +237,23 @@
         "statusTargetTyrePressure": "rs"
       }
     },
+    "de.bmw.infotainment.displaydataserver.DisplayDataServer": {
+      "instances": "1",
+      "attributes": {
+        "functionalLibraryData": "rs"
+      }
+    },
+    "de.bmw.infotainment.displaydata.DisplayDataServer2": {
+      "instances": "1",
+      "attributes": {
+        "functionalLibraryData": "rs"
+      }
+    },
     "de.bmw.powertrain.Powertrain": {
       "instances": "1",
       "attributes": {
-        "ActualValueRPMWheel": "s"
+        "ActualValueRPMWheel": "s",
+        "dataDisplayGearboxSecure": "s"
       }
     },
     "de.bmw.chassis.VehicleModel": {

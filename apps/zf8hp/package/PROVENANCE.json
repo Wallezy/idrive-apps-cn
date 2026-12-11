@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/cauliflowermossgrape/idrive7-apps",
-  "commit": "fa3889af1030acb8815f093da8415757c0aafe51",
+  "commit": "3fed1429b8f77b0b46d3aec0aec455f03296d4e8",
   "language": "zh-CN",
   "sdk": "Excluded; donor-linked by mgu-deploy",
   "adaptations": [
@@ -9,12 +9,12 @@
     "Numeric three-part CN versions"
   ],
   "component": "zf8hp",
-  "upstreamVersion": "1.5.19",
-  "releaseVersion": "1.5.20",
+  "upstreamVersion": "1.5.20",
+  "releaseVersion": "1.5.21",
   "cnRevision": 1,
   "adaptedSourceFilesSha256": {
     "apps/zf8hp/README.md": "1f23143b1fc2dd0703315b8bf7062277e69fe3fa22cc2e5d4d19c1e7390cbbf5",
-    "apps/zf8hp/app.json": "c3c2bf83410118f32075289b7cc08fce995ffa2fc764f3dbc4c60810c74c891e",
+    "apps/zf8hp/app.json": "2821778882839e5296af9500b8eedbc99b63208b68e92d79ce879e5bf2754d64",
     "apps/zf8hp/catalog.js": "bd7b3d01094089191ad4be4edc99daf9f8b534945f7505332d5309623a54daaa",
     "apps/zf8hp/demo.js": "b0cdd6f137ce3bf65a4766b7f374222e2e62550647ab0b6c38841d0dc77b7075",
     "apps/zf8hp/egs.js": "ce3ddf75c41ba18c97db596abd951f5ef98feee67958cb6fa8a43ec6f0500a63",

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "redline",
-  "version": "2.1.14",
+  "version": "2.1.18",
   "tree": "package",
   "modules": [
     "src/sdk.js"

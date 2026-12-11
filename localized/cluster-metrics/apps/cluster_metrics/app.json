@@ -1,8 +1,8 @@
 {
   "id": "cluster_metrics",
   "title": "Cluster+",
-  "description": "Stock+ instrument cluster & HUD overlay for BMW iDrive 7: live efficiency & power, active gear, cabin & powertrain temps, HV battery %, hydraulic brake & charging bars, Media/Trip/TPMS/Charging widgets, and HUD navigation",
-  "version": "0.9.4",
+  "description": "Stock+ instrument cluster & HUD overlay for BMW iDrive 7: live efficiency & power, active gear, cabin & powertrain temps, HV battery %, hydraulic brake & charging bars, Media/Efficiency/Performance/Health widgets, and HUD navigation",
+  "version": "0.9.14",
   "autostart": true,
   "license": "GPL-3.0-only",
   "vendor": "chyiz",
@@ -68,15 +68,21 @@
       "_optional": "pedal angle to gate regen vs active acceleration",
       "AngleAcceleratorPedal": "s"
     },
+    "de.bmw.powertrain.Powertrain": {
+      "_optional": "ZF 8HP positive clutch engagement (lockup / shift / decoupled) and rear-axle shaft RPM",
+      "WheelMomentDrive4": "s"
+    },
     "de.bmw.infotainment.drivingexcitement.FES": {
-      "_optional": "drive mode, live turbo boost pressure and crankshaft torque",
+      "_optional": "drive mode, live turbo boost pressure, crankshaft torque, and combined EV/ICE powertrain torque & e-motor RPM",
       "statusFESVehicleDynamicSwitchHMI": "rs",
       "statusSwitchDriveDynamicSport2": "rs",
-      "statusActualValueTorque2": "rs"
+      "statusActualValueTorque2": "rs",
+      "displaySportPowertrain": "s"
     },
     "de.bmw.infotainment.drivingexcitement.Efficiencytainment": {
-      "_optional": "PHEV combustion engine start / switch-off prevention reason (low HV SoC, warmup, comfort)",
-      "statusReasonPowerUpCombustionEngine": "rs"
+      "_optional": "PHEV combustion engine start reason and transmission sailing (decoupled coasting) state",
+      "statusReasonPowerUpCombustionEngine": "rs",
+      "statusPowerTrainSailing": "rs"
     },
     "de.bmw.infotainment.drivingexcitement.Efficiencytainment2": {
       "_optional": "PHEV high-voltage battery temperature, charge state, operating mode, and real-time eDRIVE / regen needle %",
@@ -164,11 +170,25 @@
       "statusBordcomputerAverage": "rs",
       "statusBordcomputerTravelData": "rs",
       "statusBordcomputerElectricData": "rs",
+      "statusConsumptionAverageElectricVehicle": "rs",
       "statusKombiSelection": "rs",
       "statusDisplayElectricalPowerDistribution": "rs",
       "statusShowTimeDate": "rs",
       "timeDateUTC": "rs",
       "statusActiveCCMessage": "rs"
+    },
+    "de.bmw.infotainment.resetlogic.ResetLogic3": {
+      "_optional": "Car Status trip range selection (start of trip, last charge, last refuel, individual, factory) and fuel/electric consumption averages",
+      "bcDataAll": "rs"
+    },
+    "de.bmw.infotainment.resetlogic.ResetLogic": {
+      "_optional": "Fallback onboard computer trip range selection and consumption averages",
+      "bcDataAll": "rs",
+      "averageConsumption": "rs"
+    },
+    "de.bmw.infotainment.ConsumptionHistory3": {
+      "_optional": "Active Trip Data Values Since selection (start of trip, last charge, last refuel, individual, factory)",
+      "resetOption": "rs"
     },
     "com.harman.infotainment.systeminfrastructure.autotime.autotime.AutoTime": {
       "_optional": "head-unit local clock and timezone offset for charging finish time",
@@ -181,16 +201,23 @@
       "currentTimeZone": "rs"
     },
     "de.bmw.infotainment.hmi.hmimediastate.HmiMediaState": {
-      "_optional": "active media title, artist, playback position, and JPEG/PNG album art across CarPlay/Bluetooth/USB/Radio",
+      "_optional": "active media title, artist, playback position, active source menu, and JPEG/PNG album art across CarPlay/Bluetooth/USB/Radio",
       "_instances": "HMI_CID",
+      "menu": "rs",
       "playerMetadata": "rs",
       "mainMenuMetadata": "rs",
       "trackProgress": "rs",
       "coverArt": "rs"
     },
+    "de.bmw.infotainment.entertainment.mediasource.MediaSource": {
+      "_optional": "active media source and MediaPlayer instance routing (CarPlay, Bluetooth, USB, Android Auto, Spotify, Radio)",
+      "_instances": "1",
+      "activeSourceId": "rs",
+      "sources": "rs"
+    },
     "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
-      "_optional": "CarPlay media play/pause state and metadata fallback",
-      "_instances": "CarPlayMedia",
+      "_optional": "CarPlay, Bluetooth, USB, Android Auto, and built-in media metadata, artwork file, play/pause state and timing",
+      "_instances": "*",
       "currentItemMetadata": "rs",
       "currentItemTime": "rs",
       "playerState": "rs"
@@ -253,6 +280,11 @@
         "popupMessage"
       ]
     },
+    "de.bmw.infotainment.navigation.trafficwidget.TrafficWidget": {
+      "_optional": "per-section route traffic flow spans for proportional HUD traffic ribbon",
+      "_instances": "Main_Instance",
+      "trafficLineForActiveGuidedRoute": "rs"
+    },
     "de.bmw.infotainment.navigation.foresight.connected.ConnectedForesight": {
       "_optional": "connected road condition hazard broadcasts for HUD auto-yield and logging",
       "_broadcasts": [
@@ -311,6 +343,11 @@
           "HUD"
         ],
         [
+          "tworow",
+          "TAB_ALERTS",
+          "Alerts"
+        ],
+        [
           "button",
           "BTN_DIAG",
           "Live Telemetry & Diagnostics"
@@ -325,12 +362,6 @@
       "settings": [
         "enabled",
         "displayTarget",
-        "smartAlerts",
-        [
-          "button",
-          "BTN_ALERTS_MENU",
-          "Preview smart alerts..."
-        ],
         "unitSystem",
         "tempUnit",
         "evEffUnit",
@@ -344,9 +375,14 @@
     {
       "name": "ALERTS",
       "kind": "menu",
-      "title": "Smart Alert Previews",
+      "title": "Alerts",
       "repoLink": false,
-      "items": [
+      "settings": [
+        "alertTires",
+        "alertThermals",
+        "alertElectrical",
+        "alertBrakes",
+        "alertColdRpm",
         [
           "tworow",
           "ALERT_PREVIEW_STATUS",
@@ -355,37 +391,52 @@
         [
           "button",
           "ALERT_TPMS_LOW",
-          "TPMS Low Pressure (Amber)"
+          "Preview: Tire Pressure Low (Amber)"
         ],
         [
           "button",
           "ALERT_TPMS_CRIT",
-          "TPMS Critical Flat (Red)"
+          "Preview: Tire Flat Critical (Red)"
         ],
         [
           "button",
           "ALERT_TPMS_HOT",
-          "TPMS Hot Tire (Amber)"
+          "Preview: Tire Temp High (Amber)"
         ],
         [
           "button",
           "ALERT_GBX_WARN",
-          "Gearbox Hot (Amber)"
+          "Preview: Gearbox Oil Hot (Amber)"
         ],
         [
           "button",
           "ALERT_GBX_CRIT",
-          "Gearbox Critical (Red)"
+          "Preview: Gearbox Temp Critical (Red)"
+        ],
+        [
+          "button",
+          "ALERT_OIL_HOT",
+          "Preview: Engine Oil Hot (Amber)"
+        ],
+        [
+          "button",
+          "ALERT_HV_HOT",
+          "Preview: HV Battery Hot (Amber)"
         ],
         [
           "button",
           "ALERT_12V_SOC",
-          "12V Battery Low % (Amber)"
+          "Preview: 12V Battery Low % (Amber)"
         ],
         [
           "button",
           "ALERT_12V_VOLT",
-          "12V Battery Critical V (Red)"
+          "Preview: 12V Voltage Critical (Red)"
+        ],
+        [
+          "button",
+          "ALERT_BRAKE_HOT",
+          "Preview: Downhill Brakes Hot (Red)"
         ],
         [
           "button",
@@ -407,12 +458,19 @@
         "turnCardTriggerM",
         "clusterEtaPill",
         "widgetMedia",
-        "widgetTrip",
-        "widgetTpms",
+        "mediaShowAlbum",
+        "widgetEfficiency",
+        "widgetPerformance",
+        "widgetHealth",
         [
           "checkbox",
           "WIDGET_CHARGING",
           "Right widget: Charging finish time (auto)"
+        ],
+        [
+          "tworow",
+          "BTN_WIDGET_ORDER",
+          "Right widget order"
         ],
         "belowSpeedLine1",
         "belowSpeedLine2",
@@ -426,9 +484,141 @@
         "clusterNudgeX",
         "clusterNudgeY",
         [
+          "tworow",
+          "BTN_BACKDROP_CAL",
+          "Backdrop curve calibration"
+        ],
+        "gaugeCalGrid",
+        [
           "text",
           "CARDS_PRO_CREDIT",
           "Thanks to Benn · BMW-iD7-CarPlay-Cards-Pro"
+        ]
+      ]
+    },
+    {
+      "name": "BACKDROP_CAL",
+      "kind": "menu",
+      "title": "Backdrop Calibration",
+      "repoLink": false,
+      "items": [
+        [
+          "tworow",
+          "CAL_STATUS",
+          "Active Control Point"
+        ],
+        [
+          "button",
+          "CAL_X_MINUS",
+          "Move Left (X -5)"
+        ],
+        [
+          "button",
+          "CAL_X_PLUS",
+          "Move Right (X +5)"
+        ],
+        [
+          "button",
+          "CAL_Y_MINUS",
+          "Move Up (Y -5)"
+        ],
+        [
+          "button",
+          "CAL_Y_PLUS",
+          "Move Down (Y +5)"
+        ],
+        [
+          "button",
+          "CAL_STEP",
+          "Step Size: 5 px"
+        ],
+        [
+          "button",
+          "CAL_PT_PREV",
+          "Previous Point"
+        ],
+        [
+          "button",
+          "CAL_PT_NEXT",
+          "Next Point"
+        ],
+        [
+          "button",
+          "CAL_CURVE",
+          "Active Edge: Outer Right"
+        ],
+        [
+          "button",
+          "CAL_ADD_PT",
+          "Add Control Point"
+        ],
+        [
+          "button",
+          "CAL_DEL_PT",
+          "Remove Selected Point"
+        ],
+        [
+          "button",
+          "CAL_SAVE",
+          "Save Calibration to File"
+        ],
+        [
+          "button",
+          "CAL_RESET",
+          "Reset to Default Curves"
+        ],
+        [
+          "tworow",
+          "CAL_FILE_INFO",
+          "Saved File"
+        ]
+      ]
+    },
+    {
+      "name": "WIDGET_ORDER",
+      "kind": "menu",
+      "title": "Right Widget Order",
+      "repoLink": false,
+      "items": [
+        [
+          "tworow",
+          "WO_STATUS",
+          "Widget Order"
+        ],
+        [
+          "button",
+          "WO_MOVE_UP",
+          "Move Selected Up"
+        ],
+        [
+          "button",
+          "WO_MOVE_DOWN",
+          "Move Selected Down"
+        ],
+        [
+          "tworow",
+          "WO_SLOT_0",
+          "Position 1"
+        ],
+        [
+          "tworow",
+          "WO_SLOT_1",
+          "Position 2"
+        ],
+        [
+          "tworow",
+          "WO_SLOT_2",
+          "Position 3"
+        ],
+        [
+          "tworow",
+          "WO_SLOT_3",
+          "Position 4"
+        ],
+        [
+          "button",
+          "WO_RESET",
+          "Reset to Default Order"
         ]
       ]
     },
@@ -578,14 +768,26 @@
       "default": true
     },
     {
-      "key": "widgetTrip",
-      "label": "Right widget: Trip & powertrain",
+      "key": "mediaShowAlbum",
+      "label": "Media widget: Show album name",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "widgetEfficiency",
+      "label": "Right widget: Efficiency & trip",
       "type": "bool",
       "default": true
     },
     {
-      "key": "widgetTpms",
-      "label": "Right widget: Tire pressure & alerts",
+      "key": "widgetPerformance",
+      "label": "Right widget: Performance & gearbox",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "widgetHealth",
+      "label": "Right widget: Vehicle health & tires",
       "type": "bool",
       "default": true
     },
@@ -936,10 +1138,34 @@
       "default": true
     },
     {
-      "key": "smartAlerts",
-      "label": "Smart anomaly alerts (TPMS / 12V / Gearbox)",
+      "key": "alertTires",
+      "label": "Tire pressure, temp & slow-leak alerts",
       "type": "bool",
       "default": true
+    },
+    {
+      "key": "alertThermals",
+      "label": "Powertrain thermal alerts (GBX/Oil/Cool/HV)",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "alertElectrical",
+      "label": "12V battery & charging fault alerts",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "alertBrakes",
+      "label": "Downhill brake heat alert",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "alertColdRpm",
+      "label": "Cold engine high-RPM warning",
+      "type": "bool",
+      "default": false
     },
     {
       "key": "unitSystem",
@@ -1158,6 +1384,12 @@
         8,
         12
       ]
+    },
+    {
+      "key": "gaugeCalGrid",
+      "label": "Gauge border alignment grid",
+      "type": "bool",
+      "default": false
     },
     {
       "key": "demo",

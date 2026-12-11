@@ -103,6 +103,12 @@
     "Own settings for this driver": "Configurações próprias para este motorista",
     "Keep HUD map over BMW's pop-ups": "Manter mapa no HUD sobre pop-ups da BMW",
     "Cluster fullscreen": "Painel de instrumentos em tela cheia",
-    "Driver profile can't be read": "Não é possível ler o perfil do motorista"
+    "Driver profile can't be read": "Não é possível ler o perfil do motorista",
+    "Turn card: {0}": "Card de manobra: {0}",
+    "Below the arrow": "Abaixo da seta",
+    "At the top": "No topo",
+    "Show an example": "Mostrar um exemplo",
+    "Example street": "Rua de exemplo",
+    "Instrument cluster › Central display area: Map view or Route preview": "Painel de instrumentos › Área de exibição central: Visão do mapa ou Pré-visual. rota"
   }
 }

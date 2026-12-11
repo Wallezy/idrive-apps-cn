@@ -184,7 +184,20 @@
     "de.bmw.infrastructure.VehicleCondition": {
       "instances": "1",
       "attributes": {
-        "VehicleCondition": "s"
+        "VehicleCondition": "s",
+        "vehicleConditionNoCrc": "s"
+      }
+    },
+    "de.bmw.powertrain.Powertrain": {
+      "instances": "1",
+      "attributes": {
+        "dataDisplayGearboxSecure": "s"
+      }
+    },
+    "de.bmw.infotainment.displaydataserver.DisplayDataServer": {
+      "instances": "1",
+      "attributes": {
+        "functionalLibraryData": "rs"
       }
     },
     "de.bmw.infotainment.misc.MDrive": {

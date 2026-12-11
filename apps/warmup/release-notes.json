@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.12.13",
+    "changes": [
+      "改善车辆状态读取、休眠判断及信号恢复。"
+    ],
+    "upstreamVersion": "1.12.12",
+    "cnRevision": 1
+  },
+  {
     "version": "1.12.12",
     "changes": [
       "改善旋钮操作和输入焦点，减少重复输入。"
@@ -9,22 +17,22 @@
   },
   {
     "version": "1.12.10",
-    "upstreamVersion": "1.12.9",
-    "cnRevision": 1,
     "changes": [
       "优化行程页面的上一条、下一条和标记操作。",
       "优化页面按钮、标签布局与点击反馈。"
-    ]
+    ],
+    "upstreamVersion": "1.12.9",
+    "cnRevision": 1
   },
   {
     "version": "1.12.7",
-    "upstreamVersion": "1.12.6",
-    "cnRevision": 1,
     "changes": [
       "修复全屏页面的上一行程按钮。",
       "改善渲染服务重连后的点击恢复，降低桌面小组件后台开销。",
       "时间显示支持读取车机时区设置。"
-    ]
+    ],
+    "upstreamVersion": "1.12.6",
+    "cnRevision": 1
   },
   {
     "version": "1.12.2",

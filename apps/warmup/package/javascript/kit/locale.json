@@ -2525,6 +2525,18 @@
     "litres": "升",
     "US gallons": "美制加仑",
     "UK gallons": "英制加仑",
-    "Care": "保养"
+    "Care": "保养",
+    "Quick flasher pulls that start the strobe": "启动频闪所需的快速拨杆次数",
+    "Battery Control at every start (plug-in hybrid)": "每次启动车辆使用电量控制（插混）",
+    "Sport at a low charge (plug-in hybrid)": "低电量时切换运动模式（插混）",
+    "Sport Plus": "运动增强",
+    "Low charge: switch at": "切换模式的电量阈值",
+    "Low charge: switch from": "允许切换的当前模式",
+    "Electric and Hybrid": "纯电与混动",
+    "Electric only": "仅纯电",
+    "Hybrid only": "仅混动",
+    "Lever start: quick flashes": "拨杆启动次数",
+    "Hold the stalk on to stop it.": "按住拨杆停止。",
+    "Lever start": "驻车时快速拨动远光拨杆启动"
   }
 }

@@ -2,6 +2,7 @@
 """Build the pinned Cluster Metrics CN source package, without a BMW SDK."""
 import json
 import pathlib
+import re
 import shutil
 import sys
 import tempfile
@@ -33,6 +34,10 @@ def main():
         app = ROOT / 'apps/cluster_metrics'
         app.mkdir(exist_ok=True)
         package = app / 'package'
+        notes_path = app / 'release-notes.json'
+        old_notes = json.loads(notes_path.read_text()) if notes_path.exists() else []
+        changelog_path = package / 'CHANGELOG.md'
+        old_changelog = changelog_path.read_text() if changelog_path.exists() else ''
         if package.exists():
             shutil.rmtree(package)
         shutil.copytree(pathlib.Path(temp) / 'cluster_metrics/source', package)
@@ -46,7 +51,7 @@ def main():
         runtime.write_text(runtime.read_text().replace("require('oap-sdk')", 'global.__mguLocalizedSdk'))
         pkg = json.loads((package / 'package.json').read_text())
         pkg.update(main='javascript/localized-entry.js', mguLocalOnly=True, license='GPL-3.0-only',
-                   description='在仪表或抬头显示上查看能耗、温度、电量与挡位，支持导航叠加。简体中文设置；首次使用需手动开启。',
+                   description='在仪表或抬头显示上查看能耗、温度、电量与挡位，支持增强导航卡片与可选全屏车速。增强卡片感谢 Benn。首次使用需手动开启。',
                    files=['package.json', 'npm-shrinkwrap.json', 'manifest.json', 'permissions.json',
                           'config', 'javascript', 'rhmiData', 'LICENSE', 'KIT-LICENSE', 'MPL-2.0.txt',
                           'NOTICE', 'APACHE-2.0.txt', 'NOTICE.zh-CN.md', 'provenance.json', 'CHANGELOG.md'])
@@ -57,10 +62,13 @@ def main():
         shutil.copy2(ROOT / 'LICENSES/MPL-2.0.txt', package / 'MPL-2.0.txt')
         shutil.copy2(LOCAL / 'apps/cluster_metrics/NOTICE', package / 'NOTICE')
         changes = provenance.get('releaseChanges', ['改进仪表与抬头数据显示，保留中文设置。'])
+        history = re.sub(r'(?m)^## ' + re.escape(version) + r'\n[\s\S]*?(?=^## |\Z)',
+                         '', old_changelog)
+        history = re.sub(r'\A[\s\S]*?(?=^## \d|\Z)', '', history, count=1, flags=re.M)
         (package / 'CHANGELOG.md').write_text(
             '# 组合仪表数据\n\n## Unreleased\n\n## ' + version + '\n\n' +
             '\n'.join('- ' + x for x in changes) + '\n\n上游：' +
-            provenance['upstreamVersion'] + '；CN 修订：' + str(provenance['cnRevision']) + '。\n')
+            provenance['upstreamVersion'] + '；CN 修订：' + str(provenance['cnRevision']) + '。\n' + history)
         (app / 'src').mkdir(exist_ok=True)
         shutil.copy2(ROOT / 'apps/warmup/src/sdk.js', app / 'src/sdk.js')
         write(app / 'mgu-app.json', {
@@ -69,11 +77,12 @@ def main():
             'sdk': ['oap-sdk/src/core/OnlineApp.js', 'oap-sdk/src/logging/logging']})
         write(app / 'release.json', {
             'build': 'node ../../tools/build_localized.js',
-            'requires': {'mgu-deploy': '0.8.23', 'cluster-render': '0.8.25'},
+            'requires': {'mgu-deploy': '0.8.23', 'cluster-render': '0.9.5'},
             'uninstallable': True, 'mguHmi': ['ID7']})
         write(app / 'release-notes.json', [{
             'version': version, 'upstreamVersion': provenance['upstreamVersion'],
-            'cnRevision': provenance['cnRevision'], 'changes': changes}])
+            'cnRevision': provenance['cnRevision'], 'changes': changes}] +
+            [n for n in old_notes if n['version'] != version][:15])
         notes_path = ROOT / 'release/notes.json'
         notes = json.loads(notes_path.read_text())
         notes['cluster_metrics'] = json.loads((app / 'release-notes.json').read_text())
@@ -90,8 +99,8 @@ def main():
         texts = json.loads(path.read_text())
         texts['cluster_metrics'] = {
             'title': '组合仪表数据',
-            'description': '在仪表或抬头显示上查看能耗、温度、电量与挡位，支持导航叠加。简体中文设置；首次使用需手动开启。' if path.stem == 'zh-CN' else
-            'Cluster and HUD telemetry with Chinese controls. Enable manually after choosing a display.',
+            'description': '在仪表或抬头显示上查看能耗、温度、电量与挡位，支持增强导航卡片与可选全屏车速。增强卡片感谢 Benn。首次使用需手动开启。' if path.stem == 'zh-CN' else
+            'Cluster and HUD telemetry with enhanced navigation cards and optional fullscreen speed. Cards by Benn. Chinese controls, enabled manually.',
         }
         write(path, texts)
 

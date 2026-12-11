@@ -1,7 +1,7 @@
 {
  "id": "ambient_config",
  "title": "\u6c1b\u56f4\u706f\u8bbe\u7f6e",
- "version": "2.8.12",
+ "version": "2.8.14",
  "screens": [
   {
    "name": "MAIN",
@@ -328,6 +328,31 @@
    "type": "bool",
    "default": false,
    "hidden": true
+  },
+  {
+   "key": "strobeLeverPulls",
+   "label": "\u542f\u52a8\u9891\u95ea\u6240\u9700\u7684\u5feb\u901f\u62e8\u6746\u6b21\u6570",
+   "type": "choice",
+   "default": "3",
+   "hidden": true,
+   "options": [
+    [
+     "2",
+     "2"
+    ],
+    [
+     "3",
+     "3"
+    ],
+    [
+     "4",
+     "4"
+    ],
+    [
+     "5",
+     "5"
+    ]
+   ]
   },
   {
    "key": "strobeRate",

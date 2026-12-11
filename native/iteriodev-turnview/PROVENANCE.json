@@ -1,6 +1,6 @@
 {
   "repository": "IterioDev/car-apps",
-  "commit": "f6e2b756ac26883637b6632cd2b1d5ee81aa256d",
+  "commit": "ffc5569c7306a6e218fe1eedf6ae58d9bdc5bdd6",
   "authorization": {
     "date": "2026-11-23",
     "basis": "Owner confirms author permission for the Chinese port and redistribution.",
@@ -12,11 +12,11 @@
   },
   "runtimeValidation": "pending; no car connected or changed",
   "nativeBinaryRebuild": false,
-  "upstreamVersion": "0.11.0",
-  "releaseVersion": "0.11.1",
+  "upstreamVersion": "0.11.1",
+  "releaseVersion": "0.11.2",
   "binarySha256": {
     "hmictl": "908369103f3a1f1997686f0d8a1bbc0e4a81113f5e1965d1a34f1c6ad9d86ef5",
-    "mgu-camcluster": "0b70221537145a1b0a3345bcd248f45aa118f35547afb737af8eb2c1176b573e",
+    "mgu-camcluster": "0eef69a195c265ce8c99615c97bde0bd2b80ada75a22534c5b8cbbbe8e21e1d6",
     "mgu-nvcap": "3dba6772b1d0f940d47f6ca0d6c3ac8b364f010f560f6d38e9232fd0ccc5e013"
   }
 }

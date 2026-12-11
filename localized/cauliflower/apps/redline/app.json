@@ -45,7 +45,16 @@
     },
     "de.bmw.infrastructure.VehicleCondition": {
       "_optional": "the car switched off: the HUD back to Cluster functions",
-      "VehicleCondition": "s"
+      "VehicleCondition": "s",
+      "vehicleConditionNoCrc": "s"
+    },
+    "de.bmw.powertrain.Powertrain": {
+      "_optional": "the gear the cluster shows (a manual's only one, issue #301)",
+      "dataDisplayGearboxSecure": "s"
+    },
+    "de.bmw.infotainment.displaydataserver.DisplayDataServer": {
+      "_optional": "the gear in the cluster's display data (a G8x manual's, issue #301)",
+      "functionalLibraryData": "rs"
     },
     "de.bmw.infotainment.misc.MDrive": {
       "_optional": "M Setup engine mode for the HUD, and the gearbox programme for shift grades and learning",
@@ -328,6 +337,10 @@
         ]
       },
       "steps": [
+        -400,
+        -360,
+        -320,
+        -280,
         -240,
         -200,
         -160,
@@ -336,7 +349,8 @@
         -40,
         -20,
         0,
-        20
+        20,
+        40
       ],
       "group": "Advanced"
     },
@@ -363,8 +377,12 @@
         ]
       },
       "steps": [
+        -200,
+        -160,
         -120,
+        -100,
         -80,
+        -60,
         -40,
         -20,
         -10,
@@ -2076,5 +2094,5 @@
   ],
   "id": "redline",
   "autostart": true,
-  "version": "2.1.13"
+  "version": "2.1.17"
 }

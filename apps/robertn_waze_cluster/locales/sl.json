@@ -103,6 +103,12 @@
     "Own settings for this driver": "Lastne nastavitve za tega voznika",
     "Keep HUD map over BMW's pop-ups": "Ohrani zemljevid na HUD nad pojavnimi okni BMW",
     "Cluster fullscreen": "Instrumentna plošča čez cel zaslon",
-    "Driver profile can't be read": "Profila voznika ni mogoče prebrati"
+    "Driver profile can't be read": "Profila voznika ni mogoče prebrati",
+    "Turn card: {0}": "Kartica zavoja: {0}",
+    "Below the arrow": "Pod puščico",
+    "At the top": "Zgoraj",
+    "Show an example": "Prikaži primer",
+    "Example street": "Primer ulice",
+    "Instrument cluster › Central display area: Map view or Route preview": "Kombinirani zaslon › Osrednje prikazno območje: Pogled zemljevida ali Predogled poti"
   }
 }

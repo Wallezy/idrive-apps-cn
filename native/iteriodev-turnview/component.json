@@ -1,7 +1,7 @@
 {
   "id": "iteriodev-turnview",
   "kind": "tool",
-  "version": "0.11.1",
+  "version": "0.11.2",
   "title": "转向影像服务",
   "description": "为 Turn View 提供前摄像头、夜视及仪表导航画面。",
   "optional": true,

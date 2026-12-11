@@ -161,10 +161,18 @@
         "statusBattery2": "rs"
       }
     },
+    "de.bmw.infotainment.drivingexcitement.FES": {
+      "instances": "1",
+      "attributes": {
+        "statusFESVehicleDynamicSwitchHMI": "rs",
+        "fesVehicleDynamicSwitchHMI": "w"
+      }
+    },
     "de.bmw.infrastructure.VehicleCondition": {
       "instances": "1",
       "attributes": {
-        "VehicleCondition": "s"
+        "VehicleCondition": "s",
+        "vehicleConditionNoCrc": "s"
       }
     },
     "de.bmw.infotainment.climate.climatemaster.ClimateMaster": {

@@ -103,6 +103,12 @@
     "Own settings for this driver": "このドライバー専用の設定",
     "Keep HUD map over BMW's pop-ups": "HUDの地図をBMWのポップアップより優先",
     "Cluster fullscreen": "メーターパネル全画面",
-    "Driver profile can't be read": "ドライバープロファイルを読み取れません"
+    "Driver profile can't be read": "ドライバープロファイルを読み取れません",
+    "Turn card: {0}": "案内カード: {0}",
+    "Below the arrow": "矢印の下",
+    "At the top": "上部",
+    "Show an example": "例を表示",
+    "Example street": "サンプル通り",
+    "Instrument cluster › Central display area: Map view or Route preview": "メーターパネル › 中央表示領域：地図表示 または ルート情報"
   }
 }

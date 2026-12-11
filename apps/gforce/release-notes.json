@@ -9,28 +9,20 @@
   },
   {
     "version": "1.7.7",
-    "upstreamVersion": "1.7.6",
-    "cnRevision": 1,
     "changes": [
       "优化页面按钮、标签布局与点击反馈。",
       "降低未开启演示模式时的后台资源占用。"
-    ]
+    ],
+    "upstreamVersion": "1.7.6",
+    "cnRevision": 1
   },
   {
     "version": "1.7.5",
-    "upstreamVersion": "1.7.4",
-    "cnRevision": 1,
     "changes": [
       "改善渲染服务重连后的点击恢复，降低桌面小组件后台开销。",
       "时间显示支持读取车机时区设置。"
-    ]
-  },
-  {
-    "version": "1.7.2",
-    "changes": [
-      "新增最近一分钟记录与回放。"
     ],
-    "upstreamVersion": "1.7.1",
+    "upstreamVersion": "1.7.4",
     "cnRevision": 1
   },
   {

@@ -1,5 +1,13 @@
 [
   {
+    "version": "2.8.14",
+    "changes": [
+      "改善灯光秀触发、启停和旋钮操作。"
+    ],
+    "upstreamVersion": "2.8.13",
+    "cnRevision": 1
+  },
+  {
     "version": "2.8.12",
     "changes": [
       "按住远光拨杆可停止灯光秀，改善页面布局。",
@@ -10,22 +18,22 @@
   },
   {
     "version": "2.8.8",
-    "upstreamVersion": "2.8.7",
-    "cnRevision": 1,
     "changes": [
       "开门时可保留原厂脚部白光，新增脚部灯原车控制选项。",
       "灯光编排新增多种效果预设。",
       "优化页面按钮、标签布局与点击反馈。"
-    ]
+    ],
+    "upstreamVersion": "2.8.7",
+    "cnRevision": 1
   },
   {
     "version": "2.8.6",
-    "upstreamVersion": "2.8.5",
-    "cnRevision": 1,
     "changes": [
       "改善渲染服务重连后的点击恢复，降低桌面小组件后台开销。",
       "时间显示支持读取车机时区设置。"
-    ]
+    ],
+    "upstreamVersion": "2.8.5",
+    "cnRevision": 1
   },
   {
     "version": "2.8.3",

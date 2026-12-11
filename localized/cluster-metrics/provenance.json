@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "repository": "chyiz/idrive7-cluster-metrics",
-  "commit": "f61aaf1d8897710e821271c6d703dc42f268bf64",
-  "upstreamVersion": "0.9.4",
-  "releaseVersion": "0.9.8",
-  "cnRevision": 2,
+  "commit": "8427a12ec42ad442b738b90975097dec48c56c71",
+  "upstreamVersion": "0.9.14",
+  "releaseVersion": "0.9.15",
+  "cnRevision": 1,
   "channel": "beta-and-stable",
   "authorization": "Owner reports author permission; current upstream application source is GPL-3.0-only.",
   "changes": [
@@ -15,12 +15,12 @@
     "Fix upstream missing Canvas.disc calls when media art is absent; use supported filled circle"
   ],
   "releaseChanges": [
-    "新增可选的增强导航卡片与全屏车速，感谢 Benn。",
-    "默认沿用协议卡片，全屏车速默认关闭。",
-    "主机检查通过；模拟器及实车运行尚未验证。"
+    "同步仪表分页与显示校准，保留增强导航。",
+    "增强卡片感谢 Benn，全屏车速默认关闭。",
+    "主机检查通过，模拟器及实车运行待验证。"
   ],
-  "kitCommit": "83977e43f766508709404ebd0d1a20454626901b",
-  "kitScope": "Retained CN runtime with compatible background lifecycle; open bundled fonts selected",
+  "kitCommit": "8427a12ec42ad442b738b90975097dec48c56c71",
+  "kitScope": "Reviewed upstream kit with CN localization, bundled open fonts and compatible background lifecycle",
   "additionalSources": [
     {
       "repository": "Hyperionism/idrive7-cockpit-plus",

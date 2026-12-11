@@ -43,7 +43,7 @@ function caseLike(word, text) {
     if (language !== 'es' || !text) return text;
     if (/[A-Z]/.test(word) && word === word.toUpperCase()) return text.toUpperCase();
     if (/^[A-Z]/.test(word)) return text.charAt(0).toUpperCase() + text.slice(1);
-    if (/^[a-z]/.test(word) && /^.\p{Ll}/u.test(text)) return text.charAt(0).toLowerCase() + text.slice(1);
+    if (/^[a-z]/.test(word) && text.length > 1 && text.charAt(1).toLowerCase() === text.charAt(1) && text.charAt(1).toUpperCase() !== text.charAt(1)) return text.charAt(0).toLowerCase() + text.slice(1);
     return text;
 }
 const pattern = new RegExp('(^|[^A-Za-z0-9_./])(' + phrases.map(escape).join('|') + ')(?=$|[^A-Za-z0-9_./])', 'gi');

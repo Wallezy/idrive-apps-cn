@@ -9,6 +9,7 @@
  * Strict Node 8.16.2 (ES2017): no optional chaining, no ??, no dependencies.
  */
 
+const path = require('path');
 const mgu = require('./kit/mgu');
 const cnText = require('./cn_text').text;
 const fontsMod = require('./kit/fonts');
@@ -17,7 +18,26 @@ const { SignalHub } = require('./signals');
 const { EfficiencyTracker } = require('./efficiency');
 const { VehicleProfile } = require('./vehicle_profile');
 const { OverlayRenderer } = require('./overlay_renderer');
+const {
+    getWingGeometry,
+    setWingGeometry,
+    resetWingGeometry,
+    loadWingGeometryFile,
+    saveWingGeometryFile,
+} = require('./image_decode');
 const { formatTemp, formatSpeed } = require('./units');
+const { DEFAULT_WIDGET_ORDER, WIDGET_META, normalizeWidgetOrder, moveWidgetInOrder, isWidgetEnabled } = require('./media_tracker');
+
+const CAL_CURVES = ['outer', 'inner', 'top', 'handleBottom', 'bottom'];
+const CAL_CURVE_LABELS = {
+    outer: 'Outer Right',
+    inner: 'Inner Left',
+    top: 'Top & Handle Top',
+    handleBottom: 'Pan Handle Bottom',
+    bottom: 'Bottom Edge',
+};
+const CAL_STEPS = [1, 2, 5, 15];
+const CAL_MIRROR_PATH = '/tmp/cluster_metrics_backdrop.json';
 
 function asciiOnly(str) {
     return cnText(String(str == null ? '' : str));
@@ -90,7 +110,7 @@ function buildPreviewAlertByKey(key, units, seq, liveTpms) {
     }
     if (key === 'gbx_warn') {
         return {
-            id: 'gbox', severity: 'amber', seq,
+            id: 'gbox', page: 'thermals', severity: 'amber', seq,
             label: isF ? 'GBX 226\u00B0F' : 'GBX 108\u00B0C',
             hudText: 'Gearbox Hot',
             title: 'GEARBOX OIL HOT',
@@ -102,7 +122,7 @@ function buildPreviewAlertByKey(key, units, seq, liveTpms) {
     }
     if (key === 'gbx_crit') {
         return {
-            id: 'gbox', severity: 'red', seq,
+            id: 'gbox', page: 'thermals', severity: 'red', seq,
             label: isF ? 'GBX 244\u00B0F' : 'GBX 118\u00B0C',
             hudText: 'Gearbox Critical',
             title: 'GEARBOX TEMP CRITICAL',
@@ -112,9 +132,33 @@ function buildPreviewAlertByKey(key, units, seq, liveTpms) {
             desc: 'Gearbox Critical (Red)',
         };
     }
+    if (key === 'oil_hot') {
+        return {
+            id: 'oil_temp', page: 'thermals', severity: 'amber', seq,
+            label: isF ? 'OIL 262\u00B0F' : 'OIL 128\u00B0C',
+            hudText: 'Engine Oil Hot',
+            title: 'ENGINE OIL HOT',
+            heroVal: isF ? '262\u00B0F' : '128\u00B0C',
+            detail: isF ? 'Engine oil temperature > 257\u00B0F' : 'Engine oil temperature > 125\u00B0C',
+            advice: 'Reduce engine load to cool oil',
+            desc: 'Engine Oil Hot (Amber)',
+        };
+    }
+    if (key === 'hv_hot') {
+        return {
+            id: 'hv_temp', page: 'thermals', severity: 'amber', seq,
+            label: isF ? 'HV 113\u00B0F' : 'HV 45\u00B0C',
+            hudText: 'HV Battery Hot',
+            title: 'HV BATTERY HOT',
+            heroVal: isF ? '113\u00B0F' : '45\u00B0C',
+            detail: isF ? 'HV pack temperature > 108\u00B0F' : 'HV pack temperature > 42\u00B0C',
+            advice: 'EV power & regen may be reduced',
+            desc: 'HV Battery Hot (Amber)',
+        };
+    }
     if (key === 'soc12') {
         return {
-            id: 'soc12', severity: 'amber', seq,
+            id: 'soc12', page: 'electrical', severity: 'amber', seq,
             label: '12V 52%',
             hudText: '12V Battery Low',
             title: '12V BATTERY LOW',
@@ -126,7 +170,7 @@ function buildPreviewAlertByKey(key, units, seq, liveTpms) {
     }
     if (key === 'v12') {
         return {
-            id: 'v12', severity: 'red', seq,
+            id: 'v12', page: 'electrical', severity: 'red', seq,
             label: '12V 11.5V',
             hudText: '12V Battery Critical',
             title: '12V VOLTAGE CRITICAL',
@@ -136,12 +180,29 @@ function buildPreviewAlertByKey(key, units, seq, liveTpms) {
             desc: '12V Battery Critical V (Red)',
         };
     }
+    if (key === 'brake_hot') {
+        return {
+            id: 'brake_heat', page: 'brakes', severity: 'red', seq,
+            label: 'BRK 90%',
+            hudText: 'Brakes Hot - Downshift',
+            title: 'BRAKES HOT',
+            heroVal: '90%',
+            detail: 'Estimated rotor heat > 85%',
+            advice: 'Use lower gear / coast to cool',
+            desc: 'Downhill Brakes Hot (Red)',
+        };
+    }
     return null;
 }
 
 function createBackgroundRuntime(bg) {
     const { settings, log, dataDir } = bg;
     installStockBmwFonts(fontsMod, { cacheDir: dataDir, log, bundledOnly: true });
+    const calFilePath = dataDir ? path.join(dataDir, 'backdrop_calibration.json') : CAL_MIRROR_PATH;
+    const loadedCal = loadWingGeometryFile(calFilePath);
+    if (loadedCal && log && typeof log.info === 'function') {
+        log.info('Loaded custom backdrop calibration from ' + calFilePath);
+    }
 
     // Migrate legacy v0.6/v0.7.0 rightWidgetMode dropdown into widgetMedia + widgetTrip checkboxes once
     if (settings.values && settings.values.rightWidgetMode !== undefined) {
@@ -162,6 +223,19 @@ function createBackgroundRuntime(bg) {
         }
     }
 
+    // Migrate legacy single smartAlerts=false toggle into per-category alert checkboxes once
+    if (settings.values && settings.values.smartAlerts !== undefined) {
+        const legAlerts = settings.values.smartAlerts;
+        delete settings.values.smartAlerts;
+        if (legAlerts === false) {
+            settings.set('alertTires', false);
+            settings.set('alertThermals', false);
+            settings.set('alertElectrical', false);
+            settings.set('alertBrakes', false);
+            settings.set('alertColdRpm', false);
+        }
+    }
+
     const hub = new SignalHub(bg);
     const effTracker = new EfficiencyTracker();
     const profileEval = new VehicleProfile();
@@ -174,6 +248,15 @@ function createBackgroundRuntime(bg) {
         profileEval,
         renderer,
         diagVisible: false,
+        calFilePath,
+        backdropCal: {
+            active: false,
+            curve: 'outer',
+            pointIdx: 0,
+            step: 5,
+            saved: Boolean(loadedCal),
+            savedPath: loadedCal ? calFilePath : '',
+        },
         alertPreviewKey: null,
         alertPreviewSeq: 0,
         alertPreviewUntilMs: 0,
@@ -213,14 +296,17 @@ function createBackgroundRuntime(bg) {
                 state.alertPreviewKey = null;
                 state.alertPreviewUntilMs = 0;
             }
-            return { telemetry, units, profile, efficiency, previewAlert, alertPreviewRemSec };
+            return { telemetry, units, profile, efficiency, previewAlert, alertPreviewRemSec, backdropCal: state.backdropCal };
         },
         tick(nowMs, forceUi) {
             const now = typeof nowMs === 'number' ? nowMs : Date.now();
             const model = state.computeModel(now);
             renderer.render(model, settings.values, now);
             if (renderer.lastSummary.fullscreenSpeedActive) hub.refreshSpeed(now);
-            const animating = Boolean(model.telemetry && model.telemetry.hudNav && model.telemetry.hudNav.laneAnimating);
+            const animating = Boolean(
+                (model.telemetry && model.telemetry.hudNav && model.telemetry.hudNav.laneAnimating) ||
+                (typeof renderer.isPageDotsFading === 'function' && renderer.isPageDotsFading(now))
+            );
             syncLaneAnimTimer(animating);
             if (typeof state.onUiTick === 'function') {
                 state.onUiTick(model, now, Boolean(forceUi));
@@ -289,6 +375,9 @@ mgu.run({
 
         let mainVisible = true;
         let clusterVisible = false;
+        let widgetOrderVisible = false;
+        let widgetOrderSelected = -1;
+        let backdropCalVisible = false;
         let alertsVisible = false;
         let diagVisible = false;
         let lastProbeActive = false;
@@ -313,15 +402,180 @@ mgu.run({
             lastPanelModeVis = isPanel;
             const panelOnlyComps = [
                 'SET_WIDGETMEDIA',
-                'SET_WIDGETTRIP',
-                'SET_WIDGETTPMS',
+                'SET_MEDIASHOWALBUM',
+                'SET_WIDGETEFFICIENCY',
+                'SET_WIDGETPERFORMANCE',
+                'SET_WIDGETHEALTH',
                 'WIDGET_CHARGING',
+                'BTN_WIDGET_ORDER',
+                'BTN_BACKDROP_CAL',
                 'SET_CABINTEMPDISPLAY',
                 'SET_HVSOCGAUGE',
+                'SET_GAUGECALGRID',
             ];
             for (let i = 0; i < panelOnlyComps.length; i++) {
                 ui.visible(panelOnlyComps[i], isPanel);
             }
+        }
+
+        function isWidgetSettingOn(id) {
+            return isWidgetEnabled(id, settings.values);
+        }
+
+        function currentWidgetOrderSummary(includeCharging) {
+            const ord = normalizeWidgetOrder(settings.get('widgetOrder'));
+            const parts = [];
+            if (includeCharging) parts.push('Chg');
+            for (let i = 0; i < ord.length; i++) {
+                if (isWidgetSettingOn(ord[i])) parts.push(WIDGET_META[ord[i]].short);
+            }
+            return parts.length ? parts.join(' > ') : 'Off';
+        }
+
+        function syncWidgetOrderUi() {
+            const ord = normalizeWidgetOrder(settings.get('widgetOrder'));
+            setTwoRow('BTN_WIDGET_ORDER', 'Right widget order', currentWidgetOrderSummary(false));
+            if (widgetOrderSelected >= ord.length) widgetOrderSelected = -1;
+
+            const selId = widgetOrderSelected >= 0 ? ord[widgetOrderSelected] : null;
+            const selLabel = selId && WIDGET_META[selId] ? WIDGET_META[selId].label : '';
+            if (selId) {
+                setTwoRow(
+                    'WO_STATUS',
+                    'Moving #' + (widgetOrderSelected + 1) + ': ' + selLabel,
+                    'Tap Move Up / Move Down, or tap any position to place it there'
+                );
+            } else {
+                setTwoRow(
+                    'WO_STATUS',
+                    'Tap a widget below to reorder BC cycle',
+                    'Active: ' + currentWidgetOrderSummary(false)
+                );
+            }
+            ui.enabled('WO_MOVE_UP', widgetOrderSelected > 0);
+            ui.enabled('WO_MOVE_DOWN', widgetOrderSelected >= 0 && widgetOrderSelected < ord.length - 1);
+
+            for (let i = 0; i < DEFAULT_WIDGET_ORDER.length; i++) {
+                const id = ord[i];
+                const meta = WIDGET_META[id] || { label: id, short: id };
+                const on = isWidgetSettingOn(id);
+                const isSel = i === widgetOrderSelected;
+                const row1 = (isSel ? '>> ' : '') + (i + 1) + '. ' + meta.label + (isSel ? ' <<' : '');
+                let row2;
+                if (isSel) row2 = 'Selected - tap Move Up/Down or tap again to cancel';
+                else if (selId) row2 = 'Tap to move ' + selLabel + ' to position #' + (i + 1);
+                else row2 = on ? 'Enabled in BC cycle - tap to select' : 'Disabled in Cluster - tap to select';
+                setTwoRow('WO_SLOT_' + i, row1, row2);
+            }
+        }
+
+        function getCalPointWorld(wg, curve, idx) {
+            if (curve === 'top') {
+                const p = wg.top[Math.max(0, Math.min(wg.top.length - 1, idx))];
+                return p ? { x: p[0], y: p[1], count: wg.top.length } : { x: 1246, y: 92, count: 0 };
+            }
+            if (curve === 'handleBottom') {
+                const p = wg.handleBottom[Math.max(0, Math.min(wg.handleBottom.length - 1, idx))];
+                return p ? { x: p[0], y: p[1], count: wg.handleBottom.length } : { x: 1246, y: 92, count: 0 };
+            }
+            if (curve === 'outer') {
+                const p = wg.outer[Math.max(0, Math.min(wg.outer.length - 1, idx))];
+                return p ? { x: p[1], y: p[0], count: wg.outer.length } : { x: 1445, y: 108, count: 0 };
+            }
+            if (curve === 'inner') {
+                const p = wg.inner[Math.max(0, Math.min(wg.inner.length - 1, idx))];
+                return p ? { x: p[1], y: p[0], count: wg.inner.length } : { x: 1384, y: 122, count: 0 };
+            }
+            return { x: 1500, y: wg.bottomY, count: 1 };
+        }
+
+        function syncBackdropCalUi() {
+            const cal = runtime.backdropCal;
+            const wg = getWingGeometry();
+            const c = cal.curve || 'outer';
+            const pt = getCalPointWorld(wg, c, cal.pointIdx);
+            if (cal.pointIdx >= pt.count) cal.pointIdx = Math.max(0, pt.count - 1);
+            const curLabel = CAL_CURVE_LABELS[c] || 'Outer Right';
+            const step = cal.step || 5;
+            const isBottom = c === 'bottom';
+
+            setTwoRow(
+                'BTN_BACKDROP_CAL',
+                'Backdrop curve calibration',
+                wg.isCustom ? 'Custom curve active (tap to adjust)' : 'Default curve (tap to adjust live)'
+            );
+            setTwoRow(
+                'CAL_STATUS',
+                curLabel + (isBottom ? '' : ('  Point ' + (cal.pointIdx + 1) + '/' + pt.count)) + '  |  Step ' + step + ' px',
+                (isBottom ? ('Bottom Y: ' + pt.y) : ('X: ' + pt.x + '   Y: ' + pt.y)) + (cal.saved ? '   [Saved]' : '   [Unsaved]')
+            );
+            ui.text('CAL_X_MINUS', 'Move Left (X -' + step + ')');
+            ui.text('CAL_X_PLUS', 'Move Right (X +' + step + ')');
+            ui.text('CAL_Y_MINUS', 'Move Up (Y -' + step + ')');
+            ui.text('CAL_Y_PLUS', 'Move Down (Y +' + step + ')');
+            ui.text('CAL_STEP', 'Step Size: ' + step + ' px (1 / 2 / 5 / 15)');
+            ui.text('CAL_CURVE', 'Active Edge: ' + curLabel + ' (tap to switch)');
+            ui.enabled('CAL_X_MINUS', !isBottom);
+            ui.enabled('CAL_X_PLUS', !isBottom);
+            ui.enabled('CAL_PT_PREV', !isBottom && pt.count > 1);
+            ui.enabled('CAL_PT_NEXT', !isBottom && pt.count > 1);
+            ui.enabled('CAL_ADD_PT', !isBottom && pt.count < 40);
+            ui.enabled('CAL_DEL_PT', !isBottom && pt.count > 2);
+            setTwoRow(
+                'CAL_FILE_INFO',
+                cal.saved ? 'Calibration file saved' : 'Calibration file (not yet saved)',
+                cal.savedPath || runtime.calFilePath || CAL_MIRROR_PATH
+            );
+        }
+
+        function nudgeBackdropPoint(dx, dy) {
+            const cal = runtime.backdropCal;
+            const wg = getWingGeometry();
+            const c = cal.curve || 'outer';
+            if (c === 'bottom') {
+                wg.bottomY = Math.max(520, Math.min(650, wg.bottomY + dy));
+            } else if (c === 'top' || c === 'handleBottom') {
+                const arr = wg[c];
+                const i = Math.max(0, Math.min(arr.length - 1, cal.pointIdx));
+                const maxX = c === 'handleBottom' ? 1540 : 1795;
+                const minY = c === 'handleBottom' ? 80 : 76;
+                const maxY = c === 'handleBottom' ? 240 : 460;
+                const nextX = Math.max(1220, Math.min(maxX, arr[i][0] + dx));
+                const nextY = Math.max(minY, Math.min(maxY, arr[i][1] + dy));
+                arr[i] = [nextX, nextY];
+                const updated = setWingGeometry(wg, true);
+                const uArr = updated[c];
+                let found = Math.min(i, uArr.length - 1);
+                for (let k = 0; k < uArr.length; k++) {
+                    if (uArr[k][0] === nextX && uArr[k][1] === nextY) { found = k; break; }
+                }
+                cal.pointIdx = found;
+                cal.saved = false;
+                syncBackdropCalUi();
+                tick(Date.now(), true);
+                return;
+            } else if (c === 'outer' || c === 'inner') {
+                const arr = wg[c];
+                const i = Math.max(0, Math.min(arr.length - 1, cal.pointIdx));
+                const nextY = Math.max(76, Math.min(650, arr[i][0] + dy));
+                const nextX = Math.max(1220, Math.min(1795, arr[i][1] + dx));
+                arr[i] = [nextY, nextX];
+                const updated = setWingGeometry(wg, true);
+                const uArr = updated[c];
+                let found = i;
+                for (let k = 0; k < uArr.length; k++) {
+                    if (uArr[k][0] === nextY && uArr[k][1] === nextX) { found = k; break; }
+                }
+                cal.pointIdx = found;
+                cal.saved = false;
+                syncBackdropCalUi();
+                tick(Date.now(), true);
+                return;
+            }
+            setWingGeometry(wg, true);
+            cal.saved = false;
+            syncBackdropCalUi();
+            tick(Date.now(), true);
         }
 
         function syncChargingWidgetCheckbox(model, force) {
@@ -395,18 +649,12 @@ mgu.run({
                 '  |  Units: ' + units.system.toUpperCase();
             setTwoRow('TAB_GENERAL', 'General', genLine);
 
-            const rwParts = [];
-            if (settings.get('widgetMedia') !== false) rwParts.push('Media');
-            if (settings.get('widgetTrip') !== false) rwParts.push('Trip');
-            if (settings.get('widgetTpms') !== false) rwParts.push('Tires');
-            if (sum.isCharging) rwParts.push('Charging');
             const clusExtras = [];
             if (settings.get('cabinTempDisplay') !== false) clusExtras.push('Cabin');
             if (settings.get('hvSocGauge') !== false && model.profile.vehicleType === 'phev') clusExtras.push('HV%');
             const clusLine = (settings.get('clusterSlotMode') === 'map_only' ? 'Map 0x100' : 'Full Panel') +
-                '  |  Widgets: ' + (rwParts.length ? rwParts.join('+') : 'Off') +
-                (clusExtras.length ? ('  |  +' + clusExtras.join('/')) : '') +
-                '  |  Gear: ' + (settings.get('gearDisplay') || 'next_to_d');
+                '  |  Widgets: ' + currentWidgetOrderSummary(Boolean(sum.isCharging)) +
+                (clusExtras.length ? ('  |  +' + clusExtras.join('/')) : '');
             setTwoRow('TAB_CLUSTER', 'Cluster', clusLine);
 
             const hwMode = settings.get('hudHeadway') || 'full';
@@ -416,6 +664,17 @@ mgu.run({
                 '/' + (settings.get('hudLine2') || 'power') +
                 '/' + (settings.get('hudLine3') || 'brake');
             setTwoRow('TAB_HUD', 'HUD', hudLine);
+
+            const alParts = [];
+            if (settings.get('alertTires') !== false) alParts.push('Tires');
+            if (settings.get('alertThermals') !== false) alParts.push('Thermals');
+            if (settings.get('alertElectrical') !== false) alParts.push('12V');
+            if (settings.get('alertBrakes') !== false) alParts.push('Brakes');
+            if (settings.get('alertColdRpm') === true) alParts.push('Cold RPM');
+            const alLine = (alParts.length ? alParts.join(' + ') : 'All Off') +
+                (model.profile && model.profile.alerts && model.profile.alerts.length
+                    ? ('  |  Active: ' + model.profile.alerts.length) : '');
+            setTwoRow('TAB_ALERTS', 'Alerts', alLine);
         }
 
         function updateDiagRows(model) {
@@ -506,8 +765,12 @@ mgu.run({
 
             const md = t.media || {};
             const rwPage = sum.rightWidgetPage || 'off';
+            const mpTag = md.activeMpInstance ? (', mp=' + md.activeMpInstance) : '';
+            const artStatus = md.cover
+                ? (' [Art OK: ' + (md.coverDiag || md.coverSource || 'ok') + ', hmi=' + (md.hmiCoverFrames || '0/0') + mpTag + ']')
+                : (' [No Art: ' + (md.coverDiag || 'none') + ', hmi=' + (md.hmiCoverFrames || '0/0') + mpTag + ']');
             const mdTrack = md.active
-                ? (md.title + (md.artist ? (' - ' + md.artist) : '') + (md.cover ? ' [Art OK]' : ' [No Art]'))
+                ? (md.title + (md.artist ? (' - ' + md.artist) : '') + artStatus)
                 : 'No active media';
             const bcInfo = 'Page: ' + rwPage.toUpperCase() + ' (BC clicks: ' + (md.bcClicks || 0) +
                 (md.lastBcSource ? ' via ' + md.lastBcSource : '') +
@@ -565,11 +828,12 @@ mgu.run({
                 ? (' | Trip: ' + (units.distUnit === 'mi' ? (t.tripDistKm * 0.621371).toFixed(1) + ' mi' : t.tripDistKm.toFixed(1) + ' km') +
                     (typeof t.rawWayPassed === 'number' ? ' (raw=' + t.rawWayPassed + ')' : ''))
                 : '';
+            const bcDiag = t.bcRawDiag ? (' | BC: ' + t.bcRawDiag) : '';
             setTwoRow(
                 'DIAG_POWERTRAIN',
                 'Powertrain (' + profile.vehicleType.toUpperCase() + (t.demo ? ' DEMO' : ' LIVE') + ' - ' + profile.mode.toUpperCase() + ')',
                 'Efficiency: ' + hero.value + ' ' + hero.unit + ' | Secondary: ' + (sum.subText || '--') +
-                    ' | Speed: ' + spd.value + ' ' + spd.unit + ' @ ' + Math.round(t.rpm || 0) + ' rpm' + tripDiag
+                    ' | Speed: ' + spd.value + ' ' + spd.unit + ' @ ' + Math.round(t.rpm || 0) + ' rpm' + tripDiag + bcDiag
             );
 
             const socStr = (typeof t.soc === 'number' && isFinite(t.soc)) ? (t.soc.toFixed(1) + '%') : '--';
@@ -602,9 +866,14 @@ mgu.run({
                     ' | IAT: ' + fmtTempAscii(t.iatC, units)
             );
 
-            const gearDesc = sum.inNormalD
+            const gbx = t.gearbox || {};
+            const gbxExtra = gbx.clutchState
+                ? (' [' + gbx.clutchState + (gbx.shaftRpm ? (', ' + gbx.shaftRpm + ' rpm') : '') +
+                    (gbx.lastShift ? (', ' + gbx.lastShift.from + '->' + gbx.lastShift.to + (gbx.lastShift.durationMs ? (' ' + gbx.lastShift.durationMs + 'ms') : '')) : '') + ']')
+                : '';
+            const gearDesc = (sum.inNormalD
                 ? ('D' + Math.round(t.gear) + ' (white digit shown next to D)')
-                : ((t.stage || '--') + ' / prog=' + (t.program || 'D') + ' / gear=' + (t.gear !== null ? t.gear : '--') + ' (hidden)');
+                : ((t.stage || '--') + ' / prog=' + (t.program || 'D') + ' / gear=' + (t.gear !== null ? t.gear : '--') + ' (hidden)')) + gbxExtra;
             const swTag = t.driverBraking === true ? 'ON' : (t.driverBraking === false ? 'OFF' : '--');
             const barTag = (typeof t.brakeBar === 'number' && isFinite(t.brakeBar)) ? (t.brakeBar.toFixed(1) + ' bar, ') : '';
             const brakeDesc = sum.brakeMode === 'off'
@@ -649,6 +918,8 @@ mgu.run({
 
             syncChargingWidgetCheckbox(model, clusterVisible || forceUi);
             syncClusterModeVisibility(clusterVisible || forceUi);
+            if (clusterVisible || widgetOrderVisible || forceUi) syncWidgetOrderUi();
+            if (clusterVisible || backdropCalVisible || forceUi) syncBackdropCalUi();
             if (alertsVisible || forceUi) syncAlertPreviewStatus(model);
 
             if ((mainVisible || forceUi) && (forceUi || now - lastMainUpdate >= 1000)) {
@@ -665,7 +936,7 @@ mgu.run({
             ui.open('GENERAL');
         });
 
-        ui.onClick('BTN_ALERTS_MENU', () => {
+        ui.onClick('TAB_ALERTS', () => {
             alertsVisible = true;
             syncAlertPreviewStatus(computeModel(Date.now()));
             ui.open('ALERTS');
@@ -677,8 +948,11 @@ mgu.run({
             ['ALERT_TPMS_HOT', 'tpms_hot'],
             ['ALERT_GBX_WARN', 'gbx_warn'],
             ['ALERT_GBX_CRIT', 'gbx_crit'],
+            ['ALERT_OIL_HOT', 'oil_hot'],
+            ['ALERT_HV_HOT', 'hv_hot'],
             ['ALERT_12V_SOC', 'soc12'],
             ['ALERT_12V_VOLT', 'v12'],
+            ['ALERT_BRAKE_HOT', 'brake_hot'],
             ['ALERT_CLEAR', null],
         ];
         alertButtons.forEach((pair) => {
@@ -692,8 +966,160 @@ mgu.run({
             clusterVisible = true;
             syncClusterModeVisibility(true);
             syncChargingWidgetCheckbox(computeModel(Date.now()), true);
+            syncWidgetOrderUi();
+            syncBackdropCalUi();
             ui.open('CLUSTER');
         });
+
+        ui.onClick('BTN_BACKDROP_CAL', () => {
+            backdropCalVisible = true;
+            runtime.backdropCal.active = true;
+            syncBackdropCalUi();
+            tick(Date.now(), true);
+            ui.open('BACKDROP_CAL');
+        });
+
+        ui.onClick('CAL_X_MINUS', () => { nudgeBackdropPoint(-(runtime.backdropCal.step || 5), 0); });
+        ui.onClick('CAL_X_PLUS', () => { nudgeBackdropPoint(runtime.backdropCal.step || 5, 0); });
+        ui.onClick('CAL_Y_MINUS', () => { nudgeBackdropPoint(0, -(runtime.backdropCal.step || 5)); });
+        ui.onClick('CAL_Y_PLUS', () => { nudgeBackdropPoint(0, runtime.backdropCal.step || 5); });
+
+        ui.onClick('CAL_STEP', () => {
+            const idx = CAL_STEPS.indexOf(runtime.backdropCal.step || 5);
+            runtime.backdropCal.step = CAL_STEPS[(idx + 1) % CAL_STEPS.length];
+            syncBackdropCalUi();
+            tick(Date.now(), true);
+        });
+
+        ui.onClick('CAL_PT_PREV', () => {
+            const wg = getWingGeometry();
+            const pt = getCalPointWorld(wg, runtime.backdropCal.curve, runtime.backdropCal.pointIdx);
+            if (pt.count > 1) {
+                runtime.backdropCal.pointIdx = (runtime.backdropCal.pointIdx - 1 + pt.count) % pt.count;
+            }
+            syncBackdropCalUi();
+            tick(Date.now(), true);
+        });
+
+        ui.onClick('CAL_PT_NEXT', () => {
+            const wg = getWingGeometry();
+            const pt = getCalPointWorld(wg, runtime.backdropCal.curve, runtime.backdropCal.pointIdx);
+            if (pt.count > 1) {
+                runtime.backdropCal.pointIdx = (runtime.backdropCal.pointIdx + 1) % pt.count;
+            }
+            syncBackdropCalUi();
+            tick(Date.now(), true);
+        });
+
+        ui.onClick('CAL_CURVE', () => {
+            const idx = CAL_CURVES.indexOf(runtime.backdropCal.curve || 'outer');
+            runtime.backdropCal.curve = CAL_CURVES[(idx + 1) % CAL_CURVES.length];
+            runtime.backdropCal.pointIdx = 0;
+            syncBackdropCalUi();
+            tick(Date.now(), true);
+        });
+
+        ui.onClick('CAL_ADD_PT', () => {
+            const cal = runtime.backdropCal;
+            const c = cal.curve || 'outer';
+            if (c === 'bottom') return;
+            const wg = getWingGeometry();
+            const arr = wg[c];
+            if (!arr || arr.length >= 40) return;
+            const i = Math.max(0, Math.min(arr.length - 1, cal.pointIdx));
+            const j = i < arr.length - 1 ? (i + 1) : (i - 1);
+            const a = arr[Math.min(i, j)];
+            const b = arr[Math.max(i, j)];
+            const midA = Math.round((a[0] + b[0]) / 2);
+            const midB = Math.round((a[1] + b[1]) / 2);
+            const insIdx = Math.min(i, j) + 1;
+            arr.splice(insIdx, 0, [midA, midB]);
+            setWingGeometry(wg, true);
+            cal.pointIdx = insIdx;
+            cal.saved = false;
+            syncBackdropCalUi();
+            tick(Date.now(), true);
+        });
+
+        ui.onClick('CAL_DEL_PT', () => {
+            const cal = runtime.backdropCal;
+            const c = cal.curve || 'outer';
+            if (c === 'bottom') return;
+            const wg = getWingGeometry();
+            const arr = wg[c];
+            if (!arr || arr.length <= 2) return;
+            const i = Math.max(0, Math.min(arr.length - 1, cal.pointIdx));
+            arr.splice(i, 1);
+            setWingGeometry(wg, true);
+            cal.pointIdx = Math.max(0, Math.min(arr.length - 1, i));
+            cal.saved = false;
+            syncBackdropCalUi();
+            tick(Date.now(), true);
+        });
+
+        ui.onClick('CAL_SAVE', () => {
+            const res = saveWingGeometryFile(runtime.calFilePath, CAL_MIRROR_PATH);
+            runtime.backdropCal.saved = Boolean(res.ok);
+            runtime.backdropCal.savedPath = res.paths.length ? res.paths.join(' | ') : (runtime.calFilePath || CAL_MIRROR_PATH);
+            syncBackdropCalUi();
+            tick(Date.now(), true);
+        });
+
+        ui.onClick('CAL_RESET', () => {
+            resetWingGeometry();
+            runtime.backdropCal.pointIdx = 0;
+            runtime.backdropCal.saved = false;
+            syncBackdropCalUi();
+            tick(Date.now(), true);
+        });
+
+        ui.onClick('BTN_WIDGET_ORDER', () => {
+            widgetOrderVisible = true;
+            widgetOrderSelected = -1;
+            syncWidgetOrderUi();
+            ui.open('WIDGET_ORDER');
+        });
+
+        ui.onClick('WO_MOVE_UP', () => {
+            if (widgetOrderSelected <= 0) return;
+            const next = moveWidgetInOrder(settings.get('widgetOrder'), widgetOrderSelected, widgetOrderSelected - 1);
+            widgetOrderSelected -= 1;
+            settings.set('widgetOrder', next.join(','), 'user');
+            syncWidgetOrderUi();
+        });
+
+        ui.onClick('WO_MOVE_DOWN', () => {
+            const cur = normalizeWidgetOrder(settings.get('widgetOrder'));
+            if (widgetOrderSelected < 0 || widgetOrderSelected >= cur.length - 1) return;
+            const next = moveWidgetInOrder(cur, widgetOrderSelected, widgetOrderSelected + 1);
+            widgetOrderSelected += 1;
+            settings.set('widgetOrder', next.join(','), 'user');
+            syncWidgetOrderUi();
+        });
+
+        ui.onClick('WO_RESET', () => {
+            widgetOrderSelected = -1;
+            settings.set('widgetOrder', DEFAULT_WIDGET_ORDER.join(','), 'user');
+            syncWidgetOrderUi();
+        });
+
+        for (let slotIdx = 0; slotIdx < DEFAULT_WIDGET_ORDER.length; slotIdx++) {
+            const idxCopy = slotIdx;
+            ui.onClick('WO_SLOT_' + idxCopy, () => {
+                if (widgetOrderSelected < 0) {
+                    widgetOrderSelected = idxCopy;
+                    syncWidgetOrderUi();
+                } else if (widgetOrderSelected === idxCopy) {
+                    widgetOrderSelected = -1;
+                    syncWidgetOrderUi();
+                } else {
+                    const next = moveWidgetInOrder(settings.get('widgetOrder'), widgetOrderSelected, idxCopy);
+                    widgetOrderSelected = -1;
+                    settings.set('widgetOrder', next.join(','), 'user');
+                    syncWidgetOrderUi();
+                }
+            });
+        }
 
         ui.onClick('TAB_HUD', () => {
             ui.open('HUD');
@@ -740,6 +1166,19 @@ mgu.run({
                 if (shown) {
                     syncClusterModeVisibility(true);
                     syncChargingWidgetCheckbox(computeModel(Date.now()), true);
+                    syncWidgetOrderUi();
+                    syncBackdropCalUi();
+                }
+            } else if (name === 'BACKDROP_CAL') {
+                backdropCalVisible = shown;
+                runtime.backdropCal.active = shown;
+                if (shown) syncBackdropCalUi();
+                tick(Date.now(), true);
+            } else if (name === 'WIDGET_ORDER') {
+                widgetOrderVisible = shown;
+                if (shown) {
+                    widgetOrderSelected = -1;
+                    syncWidgetOrderUi();
                 }
             } else if (name === 'ALERTS') {
                 alertsVisible = shown;

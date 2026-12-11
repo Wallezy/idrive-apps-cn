@@ -1,6 +1,6 @@
 {
   "repository": "IterioDev/car-apps",
-  "commit": "50e21382200d1732a38916168b9c864cf599fb33",
+  "commit": "ffc5569c7306a6e218fe1eedf6ae58d9bdc5bdd6",
   "authorization": {
     "date": "2026-11-23",
     "basis": "Owner confirms author permission for the Chinese port and redistribution.",
@@ -12,8 +12,8 @@
   },
   "runtimeValidation": "pending; no car connected or changed",
   "nativeBinaryRebuild": false,
-  "upstreamVersion": "2.5.3",
-  "releaseVersion": "2.5.5",
-  "sourcePackageSha256": "d970f92c226fb50980d9a93561b8672d99c6f5ecc1c26d5c5a3d11157d54c72d",
+  "upstreamVersion": "2.5.4",
+  "releaseVersion": "2.5.6",
+  "sourcePackageSha256": "ee916b99ff53f44be443d629e1c247159055c79a381532804daae3561cd15738",
   "cnRevision": 1
 }

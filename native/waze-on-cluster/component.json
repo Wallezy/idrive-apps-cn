@@ -1,13 +1,13 @@
 {
   "id": "waze-on-cluster",
   "kind": "tool",
-  "version": "0.14.30",
+  "version": "0.16.2",
   "license": "GPL-3.0-or-later",
   "title": "Maps on cluster",
   "description": "Runs the cluster map in the background. It is installed with the Maps on cluster app, which you use to control it.",
   "requires": {
-    "mgu-deploy": "0.8.39",
-    "cluster-render": "0.8.25"
+    "mgu-deploy": "0.8.43",
+    "cluster-render": "0.9.5"
   },
   "uninstallable": true,
   "mguHmi": [
@@ -34,6 +34,26 @@
       "mode": "0755"
     },
     {
+      "path": "woc-aa-relays",
+      "from": "build/target/woc-aa-relays",
+      "mode": "0755"
+    },
+    {
+      "path": "woc-recovery",
+      "from": "build/target/woc-recovery",
+      "mode": "0755"
+    },
+    {
+      "path": "woc-journal",
+      "from": "build/target/woc-journal",
+      "mode": "0755"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES",
+      "from": "daemon/THIRD_PARTY_NOTICES",
+      "mode": "0644"
+    },
+    {
       "path": "waze-on-cluster.conf",
       "from": "waze-on-cluster.conf",
       "mode": "0644"
@@ -46,6 +66,11 @@
     {
       "path": "carplay_locate.js",
       "from": "patch/carplay_locate.js",
+      "mode": "0644"
+    },
+    {
+      "path": "safe_area.js",
+      "from": "patch/safe_area.js",
       "mode": "0644"
     },
     {
@@ -69,6 +94,11 @@
       "mode": "0644"
     },
     {
+      "path": "coding.js",
+      "from": "patch/coding.js",
+      "mode": "0644"
+    },
+    {
       "path": "patchd.js",
       "from": "patch/patchd.js",
       "mode": "0644"
@@ -76,6 +106,16 @@
     {
       "path": "recovery.js",
       "from": "patch/recovery.js",
+      "mode": "0644"
+    },
+    {
+      "path": "inmem.js",
+      "from": "patch/inmem.js",
+      "mode": "0644"
+    },
+    {
+      "path": "libwocpatch.so",
+      "from": "build/target/libwocpatch.so",
       "mode": "0644"
     },
     {
@@ -164,18 +204,58 @@
       "mode": "0644"
     },
     {
-      "path": "inmem.js",
-      "from": "patch/inmem.js",
+      "path": "LICENSE-Apache-2.0.txt",
+      "from": "LICENSES/Apache-2.0.txt",
       "mode": "0644"
     },
     {
-      "path": "libwocpatch.so",
-      "from": "build/target/libwocpatch.so",
+      "path": "LICENSE-OFL-1.1.txt",
+      "from": "LICENSES/OFL-1.1.txt",
       "mode": "0644"
     },
     {
-      "path": "coding.js",
-      "from": "patch/coding.js",
+      "path": "fonts/card-ko.font",
+      "from": "fonts/card-ko.font",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/card-ja.font",
+      "from": "fonts/card-ja.font",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/card-zh-hans.font",
+      "from": "fonts/card-zh-hans.font",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/card-zh-hant.font",
+      "from": "fonts/card-zh-hant.font",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/card-he.font",
+      "from": "fonts/card-he.font",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/card-ar.font",
+      "from": "fonts/card-ar.font",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/card-th.font",
+      "from": "fonts/card-th.font",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/card-ka.font",
+      "from": "fonts/card-ka.font",
+      "mode": "0644"
+    },
+    {
+      "path": "fonts/card-hy.font",
+      "from": "fonts/card-hy.font",
       "mode": "0644"
     }
   ],

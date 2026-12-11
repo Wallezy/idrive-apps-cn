@@ -103,6 +103,12 @@
     "Own settings for this driver": "إعدادات خاصة لهذا السائق",
     "Keep HUD map over BMW's pop-ups": "إبقاء خريطة HUD فوق النوافذ المنبثقة من BMW",
     "Cluster fullscreen": "ملء شاشة لوحة العدادات",
-    "Driver profile can't be read": "تعذّرت قراءة ملف السائق"
+    "Driver profile can't be read": "تعذّرت قراءة ملف السائق",
+    "Turn card: {0}": "بطاقة المنعطف: {0}",
+    "Below the arrow": "أسفل السهم",
+    "At the top": "في الأعلى",
+    "Show an example": "عرض مثال",
+    "Example street": "شارع تجريبي",
+    "Instrument cluster › Central display area: Map view or Route preview": "شاشة العدادات والبيانات › مجال البيان المركزي: عرض الخريطة أو عرض مسبق للطريق"
   }
 }

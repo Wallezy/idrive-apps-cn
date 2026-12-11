@@ -138,6 +138,13 @@
         "UnRegisterShutdownClient"
       ]
     },
+    "de.bmw.infrastructure.VehicleCondition": {
+      "instances": "1",
+      "attributes": {
+        "VehicleCondition": "s",
+        "vehicleConditionNoCrc": "s"
+      }
+    },
     "de.bmw.infotainment.vehicle.CDS": {
       "instances": "1",
       "attributes": {

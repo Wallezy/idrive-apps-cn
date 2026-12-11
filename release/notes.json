@@ -1,6 +1,15 @@
 {
   "cluster-render": [
     {
+      "version": "0.9.5",
+      "changes": [
+        "改善显示服务恢复、上传节奏与故障隔离。",
+        "保留全屏仪表与原厂提示让位。"
+      ],
+      "upstreamVersion": "0.9.4",
+      "cnRevision": 1
+    },
+    {
       "version": "0.8.25",
       "changes": [
         "自动识别部分 F 系列抬头显示的尺寸。",
@@ -132,18 +141,19 @@
       ],
       "upstreamVersion": "0.5.9",
       "cnRevision": 3
-    },
-    {
-      "version": "0.5.12",
-      "changes": [
-        "支持压缩图像资源，减少仪表和 HUD 图像占用。",
-        "保留停车校准功能。"
-      ],
-      "upstreamVersion": "0.5.9",
-      "cnRevision": 1
     }
   ],
   "waze-on-cluster": [
+    {
+      "version": "0.16.2",
+      "changes": [
+        "改善导航数据、重启恢复与日志存储。",
+        "支持可选转向卡片，中文版默认关闭。",
+        "车机运行与更新顺序待验证。"
+      ],
+      "upstreamVersion": "0.16.1",
+      "cnRevision": 1
+    },
     {
       "version": "0.14.30",
       "changes": [
@@ -277,32 +287,24 @@
       ],
       "upstreamVersion": "0.10.0",
       "cnRevision": 1
-    },
-    {
-      "version": "0.9.16",
-      "changes": [
-        "支持保留原厂表盘的扩展地图目标，并向应用报告配套能力。"
-      ],
-      "upstreamVersion": "0.9.14",
-      "cnRevision": 2
     }
   ],
   "robertn_waze_cluster": [
+    {
+      "version": "0.7.2",
+      "changes": [
+        "新增可选转向卡片设置与示例。",
+        "保留全屏仪表、中文操作及原厂提示让位。"
+      ],
+      "upstreamVersion": "0.7.1",
+      "cnRevision": 1
+    },
     {
       "version": "0.6.27",
       "changes": [
         "优化地图应用启动，保留中文状态、全屏与导航设置。"
       ],
       "upstreamVersion": "0.6.21",
-      "cnRevision": 1
-    },
-    {
-      "version": "0.6.26",
-      "changes": [
-        "改善地图设置同步与异常状态处理。",
-        "保留中文提示、全屏和显示位置设置。"
-      ],
-      "upstreamVersion": "0.6.20",
       "cnRevision": 1
     },
     {
@@ -388,14 +390,14 @@
   ],
   "cluster_metrics": [
     {
-      "version": "0.9.8",
-      "upstreamVersion": "0.9.4",
-      "cnRevision": 2,
+      "version": "0.9.15",
       "changes": [
-        "新增可选的增强导航卡片与全屏车速，感谢 Benn。",
-        "默认沿用协议卡片，全屏车速默认关闭。",
-        "主机检查通过；模拟器及实车运行尚未验证。"
-      ]
+        "同步仪表分页与显示校准，保留增强导航。",
+        "增强卡片感谢 Benn，全屏车速默认关闭。",
+        "主机检查通过，模拟器及实车运行待验证。"
+      ],
+      "upstreamVersion": "0.9.14",
+      "cnRevision": 1
     },
     {
       "version": "0.9.7",
@@ -654,6 +656,14 @@
   ],
   "ambient_config": [
     {
+      "version": "2.8.14",
+      "changes": [
+        "改善灯光秀触发、启停和旋钮操作。"
+      ],
+      "upstreamVersion": "2.8.13",
+      "cnRevision": 1
+    },
+    {
       "version": "2.8.12",
       "changes": [
         "按住远光拨杆可停止灯光秀，改善页面布局。",
@@ -679,6 +689,15 @@
         "时间显示支持读取车机时区设置。"
       ],
       "upstreamVersion": "2.8.5",
+      "cnRevision": 1
+    },
+    {
+      "version": "2.8.3",
+      "changes": [
+        "新增灯光序列编辑与驻车灯光预览，完善异常退出恢复。",
+        "修复灯带续期时短暂串色，改善分区颜色显示。"
+      ],
+      "upstreamVersion": "2.8.2",
       "cnRevision": 1
     },
     {
@@ -859,6 +878,14 @@
   ],
   "car_vitals": [
     {
+      "version": "2.28.8",
+      "changes": [
+        "改善车辆状态读取、休眠判断及信号恢复。"
+      ],
+      "upstreamVersion": "2.28.7",
+      "cnRevision": 1
+    },
+    {
       "version": "2.28.7",
       "changes": [
         "改善旋钮操作和输入焦点，减少重复输入。"
@@ -882,6 +909,14 @@
         "时间显示支持读取车机时区设置。"
       ],
       "upstreamVersion": "2.28.3",
+      "cnRevision": 1
+    },
+    {
+      "version": "2.28.1",
+      "changes": [
+        "新增自选混合仪表，支持组合常用车辆数据。"
+      ],
+      "upstreamVersion": "2.28.0",
       "cnRevision": 1
     },
     {
@@ -1022,6 +1057,14 @@
   ],
   "draggy": [
     {
+      "version": "2.7.15",
+      "changes": [
+        "改善车辆状态读取、休眠判断及信号恢复。"
+      ],
+      "upstreamVersion": "2.7.14",
+      "cnRevision": 1
+    },
+    {
       "version": "2.7.14",
       "changes": [
         "新增可选平路修正，默认关闭。",
@@ -1046,6 +1089,14 @@
         "时间显示支持读取车机时区设置。"
       ],
       "upstreamVersion": "2.7.8",
+      "cnRevision": 1
+    },
+    {
+      "version": "2.7.6",
+      "changes": [
+        "完善设置历史、异常启动保护与停止功能。"
+      ],
+      "upstreamVersion": "2.7.5",
       "cnRevision": 1
     },
     {
@@ -1109,6 +1160,14 @@
   ],
   "dtc_scanner": [
     {
+      "version": "2.15.10",
+      "changes": [
+        "改善车辆休眠判断及诊断读取恢复。"
+      ],
+      "upstreamVersion": "2.15.9",
+      "cnRevision": 1
+    },
+    {
       "version": "2.15.9",
       "changes": [
         "改善旋钮操作和输入焦点，减少重复输入。"
@@ -1132,6 +1191,14 @@
         "时间显示支持读取车机时区设置。"
       ],
       "upstreamVersion": "2.15.4",
+      "cnRevision": 1
+    },
+    {
+      "version": "2.15.2",
+      "changes": [
+        "新增故障上下文、诊断报告与信号合理性检查。"
+      ],
+      "upstreamVersion": "2.15.1",
       "cnRevision": 1
     },
     {
@@ -1272,6 +1339,15 @@
   ],
   "edrive": [
     {
+      "version": "2.11.24",
+      "changes": [
+        "改善车辆休眠判断及电池读取时机。",
+        "新增启动电量控制和低电量运动模式，默认关闭。"
+      ],
+      "upstreamVersion": "2.11.23",
+      "cnRevision": 1
+    },
+    {
       "version": "2.11.20",
       "changes": [
         "过滤不合理的电池功率读数，改善停车等灯时的数据显示。",
@@ -1298,6 +1374,14 @@
         "时间显示支持读取车机时区设置。"
       ],
       "upstreamVersion": "2.11.12",
+      "cnRevision": 1
+    },
+    {
+      "version": "2.11.8",
+      "changes": [
+        "完善设置历史、异常启动保护与停止功能。"
+      ],
+      "upstreamVersion": "2.11.7",
       "cnRevision": 1
     },
     {
@@ -1439,6 +1523,14 @@
   ],
   "live_adjustments": [
     {
+      "version": "0.9.26",
+      "changes": [
+        "改善车辆状态读取、休眠判断及信号恢复。"
+      ],
+      "upstreamVersion": "0.9.25",
+      "cnRevision": 1
+    },
+    {
       "version": "0.9.25",
       "changes": [
         "完善车辆状态读取，保留驻车操作限制。",
@@ -1463,6 +1555,14 @@
         "时间显示支持读取车机时区设置。"
       ],
       "upstreamVersion": "0.9.19",
+      "cnRevision": 1
+    },
+    {
+      "version": "0.9.17",
+      "changes": [
+        "完善设置恢复、异常启动保护与停止功能。"
+      ],
+      "upstreamVersion": "0.9.16",
       "cnRevision": 1
     },
     {
@@ -1509,6 +1609,14 @@
   ],
   "live_data": [
     {
+      "version": "1.2.18",
+      "changes": [
+        "完善车辆休眠状态与信号恢复，行程时间使用北京时间。"
+      ],
+      "upstreamVersion": "1.2.17",
+      "cnRevision": 1
+    },
+    {
       "version": "1.2.14",
       "changes": [
         "新增单位选择和多缸失火汇总，改善无响应信号重试。",
@@ -1534,6 +1642,15 @@
         "行程时间继续按北京时间（UTC+8）显示。"
       ],
       "upstreamVersion": "1.2.5",
+      "cnRevision": 1
+    },
+    {
+      "version": "1.2.2",
+      "changes": [
+        "新增信号变化记录、标记与回放，便于排查车辆状态。",
+        "行程时间继续按北京时间（UTC+8）显示。"
+      ],
+      "upstreamVersion": "1.2.1",
       "cnRevision": 1
     },
     {
@@ -1581,6 +1698,14 @@
   ],
   "redline": [
     {
+      "version": "2.1.18",
+      "changes": [
+        "改善车辆状态读取、休眠判断及信号恢复。"
+      ],
+      "upstreamVersion": "2.1.17",
+      "cnRevision": 1
+    },
+    {
       "version": "2.1.14",
       "changes": [
         "新增进气温度显示与可选暖机转速提示，改善文字布局。",
@@ -1606,6 +1731,14 @@
         "时间显示支持读取车机时区设置。"
       ],
       "upstreamVersion": "2.1.5",
+      "cnRevision": 1
+    },
+    {
+      "version": "2.1.2",
+      "changes": [
+        "新增换挡统计与降挡状态显示。"
+      ],
+      "upstreamVersion": "2.1.1",
       "cnRevision": 1
     },
     {
@@ -1671,6 +1804,14 @@
   ],
   "service": [
     {
+      "version": "1.7.9",
+      "changes": [
+        "改善车辆状态读取、休眠判断及信号恢复。"
+      ],
+      "upstreamVersion": "1.7.8",
+      "cnRevision": 1
+    },
+    {
       "version": "1.7.8",
       "changes": [
         "改善旋钮操作和输入焦点，减少重复输入。"
@@ -1694,6 +1835,14 @@
         "时间显示支持读取车机时区设置。"
       ],
       "upstreamVersion": "1.7.4",
+      "cnRevision": 1
+    },
+    {
+      "version": "1.7.2",
+      "changes": [
+        "新增自定义保养周期、轮胎、电瓶及加油记录。"
+      ],
+      "upstreamVersion": "1.7.1",
       "cnRevision": 1
     },
     {
@@ -1748,6 +1897,14 @@
   ],
   "warmup": [
     {
+      "version": "1.12.13",
+      "changes": [
+        "改善车辆状态读取、休眠判断及信号恢复。"
+      ],
+      "upstreamVersion": "1.12.12",
+      "cnRevision": 1
+    },
+    {
       "version": "1.12.12",
       "changes": [
         "改善旋钮操作和输入焦点，减少重复输入。"
@@ -1772,6 +1929,14 @@
         "时间显示支持读取车机时区设置。"
       ],
       "upstreamVersion": "1.12.6",
+      "cnRevision": 1
+    },
+    {
+      "version": "1.12.2",
+      "changes": [
+        "新增行程对比与暖机就绪状态。"
+      ],
+      "upstreamVersion": "1.12.1",
       "cnRevision": 1
     },
     {
@@ -1826,6 +1991,14 @@
   ],
   "zf8hp": [
     {
+      "version": "1.5.21",
+      "changes": [
+        "改善车辆状态读取、休眠判断及信号恢复。"
+      ],
+      "upstreamVersion": "1.5.20",
+      "cnRevision": 1
+    },
+    {
       "version": "1.5.20",
       "changes": [
         "改善旋钮操作和输入焦点，减少重复输入。"
@@ -1849,6 +2022,14 @@
         "时间显示支持读取车机时区设置。"
       ],
       "upstreamVersion": "1.5.16",
+      "cnRevision": 1
+    },
+    {
+      "version": "1.5.14",
+      "changes": [
+        "完善设置历史、异常启动保护与停止功能。"
+      ],
+      "upstreamVersion": "1.5.13",
       "cnRevision": 1
     },
     {
@@ -1923,40 +2104,33 @@
   ],
   "iteriodev_turnview": [
     {
+      "version": "1.7.5",
+      "changes": [
+        "改善前摄像头画面请求与备用获取。",
+        "保留中文操作，实车摄像头兼容性待验证。"
+      ],
+      "upstreamVersion": "1.7.3",
+      "cnRevision": 1
+    },
+    {
       "version": "1.7.4",
       "changes": [
         "支持保存为 iDrive 7 收藏快捷键，保留中文界面。"
       ],
       "upstreamVersion": "1.7.2",
       "cnRevision": 1
-    },
-    {
-      "version": "1.7.3",
-      "changes": [
-        "完善原作者和来源信息，贡献记录随安装包提供。"
-      ],
-      "upstreamVersion": "1.7.1",
-      "cnRevision": 2
-    },
-    {
-      "version": "1.7.2",
-      "changes": [
-        "更新应用菜单图标，保留中文界面与原有功能。"
-      ],
-      "upstreamVersion": "1.7.1",
-      "cnRevision": 1
-    },
-    {
-      "version": "1.7.1",
-      "changes": [
-        "新增转向影像，提供中文界面与状态提示。",
-        "支持前摄像头与导航提示，每次随车启动后默认关闭。"
-      ],
-      "upstreamVersion": "1.7.0",
-      "cnRevision": 1
     }
   ],
   "oap-driverecorder-next": [
+    {
+      "version": "2.5.6",
+      "changes": [
+        "改善摄像头授权与录制状态恢复。",
+        "保留静止播放限制及中文操作。"
+      ],
+      "upstreamVersion": "2.5.4",
+      "cnRevision": 1
+    },
     {
       "version": "2.5.5",
       "changes": [
@@ -1964,34 +2138,18 @@
       ],
       "upstreamVersion": "2.5.3",
       "cnRevision": 1
-    },
-    {
-      "version": "2.5.4",
-      "changes": [
-        "完善原作者和来源信息，贡献记录随安装包提供。"
-      ],
-      "upstreamVersion": "2.5.2",
-      "cnRevision": 2
-    },
-    {
-      "version": "2.5.3",
-      "changes": [
-        "更新应用菜单图标，保留中文界面与原有功能。"
-      ],
-      "upstreamVersion": "2.5.2",
-      "cnRevision": 1
-    },
-    {
-      "version": "2.5.2",
-      "changes": [
-        "新增行车记录，支持录像、锁定片段与 USB 导出。",
-        "提供中文界面与状态提示，仅停车时播放视频。"
-      ],
-      "upstreamVersion": "2.5.1",
-      "cnRevision": 1
     }
   ],
   "iteriodev-turnview": [
+    {
+      "version": "0.11.2",
+      "changes": [
+        "支持备用摄像头画面与新版转向影像应用。",
+        "原生程序沿用作者发布文件，未从源码重建。"
+      ],
+      "upstreamVersion": "0.11.1",
+      "cnRevision": 1
+    },
     {
       "version": "0.11.1",
       "changes": [

@@ -1,6 +1,6 @@
 {
   "name": "warmup",
-  "version": "1.12.12",
+  "version": "1.12.13",
   "description": "Oil and coolant warm-up calculator (time to ready), ready for harder driving, safe rev limit, turbo cool-down, a cold start counter, and each drive summed up, compared and before / after a change",
   "main": "javascript/localized-entry.js",
   "private": false,

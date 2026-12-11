@@ -103,6 +103,12 @@
     "Own settings for this driver": "Власні налаштування для цього водія",
     "Keep HUD map over BMW's pop-ups": "Залишати карту на HUD поверх спливних вікон BMW",
     "Cluster fullscreen": "Панель приладів на весь екран",
-    "Driver profile can't be read": "Не вдається прочитати профіль водія"
+    "Driver profile can't be read": "Не вдається прочитати профіль водія",
+    "Turn card: {0}": "Картка маневру: {0}",
+    "Below the arrow": "Під стрілкою",
+    "At the top": "Угорі",
+    "Show an example": "Показати приклад",
+    "Example street": "Вулиця для прикладу",
+    "Instrument cluster › Central display area: Map view or Route preview": "Панель приладів › Центральна зона індикації: Вигляд мапи або Передпоказ маршр."
   }
 }

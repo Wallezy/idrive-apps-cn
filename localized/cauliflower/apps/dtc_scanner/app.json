@@ -12,6 +12,11 @@
     "ID7"
   ],
   "signals": {
+    "de.bmw.infrastructure.VehicleCondition": {
+      "_optional": "the car locked and left: the diagnostic link sends nothing, so it can sleep (kit/runtime/condition.js)",
+      "VehicleCondition": "s",
+      "vehicleConditionNoCrc": "s"
+    },
     "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
       "_instances": "SystemFunctionsInternalTasuInst1",
       "_methods": [
@@ -190,5 +195,5 @@
     }
   ],
   "id": "dtc_scanner",
-  "version": "2.15.8"
+  "version": "2.15.9"
 }

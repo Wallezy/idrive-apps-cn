@@ -87,8 +87,17 @@
       "statusTyreTemperature": "rs",
       "statusTargetTyrePressure": "rs"
     },
+    "de.bmw.infotainment.displaydataserver.DisplayDataServer": {
+      "_optional": "the cluster's display data: its gear (a G8x manual's, issue #301)",
+      "functionalLibraryData": "rs"
+    },
+    "de.bmw.infotainment.displaydata.DisplayDataServer2": {
+      "_optional": "the cluster's display data: its gear, raw (issue #301)",
+      "functionalLibraryData": "rs"
+    },
     "de.bmw.powertrain.Powertrain": {
-      "ActualValueRPMWheel": "s"
+      "ActualValueRPMWheel": "s",
+      "dataDisplayGearboxSecure": "s"
     },
     "de.bmw.chassis.VehicleModel": {
       "LaneSlope": "s",
@@ -750,5 +759,5 @@
       ]
     }
   },
-  "version": "1.2.13"
+  "version": "1.2.17"
 }

@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/cauliflowermossgrape/idrive7-apps",
-  "commit": "fa3889af1030acb8815f093da8415757c0aafe51",
+  "commit": "3fed1429b8f77b0b46d3aec0aec455f03296d4e8",
   "language": "zh-CN",
   "sdk": "Excluded; donor-linked by mgu-deploy",
   "adaptations": [
@@ -9,11 +9,11 @@
     "Numeric three-part CN versions"
   ],
   "component": "draggy",
-  "upstreamVersion": "2.7.13",
-  "releaseVersion": "2.7.14",
+  "upstreamVersion": "2.7.14",
+  "releaseVersion": "2.7.15",
   "cnRevision": 1,
   "adaptedSourceFilesSha256": {
-    "apps/draggy/app.json": "fce358402b3802f6c780236049a66a2512aa0783f2e97ec0277439d59618a9a6",
+    "apps/draggy/app.json": "2f3dffd62c9fa7ab6ba9830d4900ed403986c19479179051616ec907d9238ff2",
     "apps/draggy/demo.js": "bdecde9b2d2d4af9cf1411d99520640bbfcefe0cd7b30a83c8468d8b6a6aa42a",
     "apps/draggy/icon.png": "d02bcf36a0a77c538d31f2ecad0ad25fe028da50df33b641bbfda31cb2a4b104",
     "apps/draggy/main.js": "c02b6769a07474ceca1b6c94ec1dcf06af76caf3155f99ce4be29bbcb22e8e16",

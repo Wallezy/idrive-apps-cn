@@ -103,6 +103,12 @@
     "Own settings for this driver": "Pengaturan sendiri untuk pengemudi ini",
     "Keep HUD map over BMW's pop-ups": "Pertahankan peta di HUD di atas pop-up BMW",
     "Cluster fullscreen": "Panel instrumen layar penuh",
-    "Driver profile can't be read": "Profil pengemudi tidak dapat dibaca"
+    "Driver profile can't be read": "Profil pengemudi tidak dapat dibaca",
+    "Turn card: {0}": "Kartu belokan: {0}",
+    "Below the arrow": "Di bawah panah",
+    "At the top": "Di atas",
+    "Show an example": "Tampilkan contoh",
+    "Example street": "Jalan contoh",
+    "Instrument cluster › Central display area: Map view or Route preview": "Instrument cluster › Area tampilan sentral: Tampilan peta atau Prediksi rute"
   }
 }

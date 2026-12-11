@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.9.26",
+    "changes": [
+      "改善车辆状态读取、休眠判断及信号恢复。"
+    ],
+    "upstreamVersion": "0.9.25",
+    "cnRevision": 1
+  },
+  {
     "version": "0.9.25",
     "changes": [
       "完善车辆状态读取，保留驻车操作限制。",
@@ -10,21 +18,21 @@
   },
   {
     "version": "0.9.22",
-    "upstreamVersion": "0.9.21",
-    "cnRevision": 1,
     "changes": [
       "优化页面按钮、标签布局与点击反馈。",
       "降低未开启演示模式时的后台资源占用。"
-    ]
+    ],
+    "upstreamVersion": "0.9.21",
+    "cnRevision": 1
   },
   {
     "version": "0.9.20",
-    "upstreamVersion": "0.9.19",
-    "cnRevision": 1,
     "changes": [
       "改善渲染服务重连后的点击恢复，降低桌面小组件后台开销。",
       "时间显示支持读取车机时区设置。"
-    ]
+    ],
+    "upstreamVersion": "0.9.19",
+    "cnRevision": 1
   },
   {
     "version": "0.9.17",

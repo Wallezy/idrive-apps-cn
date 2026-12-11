@@ -103,6 +103,12 @@
     "Own settings for this driver": "Setări proprii pentru acest șofer",
     "Keep HUD map over BMW's pop-ups": "Păstrare hartă pe HUD peste ferestrele pop-up BMW",
     "Cluster fullscreen": "Panou de instrumente pe tot ecranul",
-    "Driver profile can't be read": "Profilul șoferului nu poate fi citit"
+    "Driver profile can't be read": "Profilul șoferului nu poate fi citit",
+    "Turn card: {0}": "Card de viraj: {0}",
+    "Below the arrow": "Sub săgeată",
+    "At the top": "Sus",
+    "Show an example": "Arată un exemplu",
+    "Example street": "Stradă exemplu",
+    "Instrument cluster › Central display area: Map view or Route preview": "Panou de bord › Zonă de afișare centrală: Orientare hartă sau Previzualizare rută"
   }
 }

@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/cauliflowermossgrape/idrive7-apps",
-  "commit": "fa3889af1030acb8815f093da8415757c0aafe51",
+  "commit": "3fed1429b8f77b0b46d3aec0aec455f03296d4e8",
   "language": "zh-CN",
   "sdk": "Excluded; donor-linked by mgu-deploy",
   "adaptations": [
@@ -9,17 +9,19 @@
     "Numeric three-part CN versions"
   ],
   "component": "edrive",
-  "upstreamVersion": "2.11.19",
-  "releaseVersion": "2.11.20",
+  "upstreamVersion": "2.11.23",
+  "releaseVersion": "2.11.24",
   "cnRevision": 1,
   "adaptedSourceFilesSha256": {
-    "apps/edrive/app.json": "d0aafa8af51b47bc82b656825989015c871031f975cd2b8cfa613a4aa3e49e11",
-    "apps/edrive/battery12.js": "1eef06286b9fb3913c4f2993a5aff0daed9052383f37492c76acdd9e640e44db",
-    "apps/edrive/fastkw.js": "b4bbc9759f0033b216bbb864f138a5d14962ec693230eafd03cdadbbd07f0cd2",
+    "apps/edrive/app.json": "24478b30b6cc9ecc770825844f30c9f66f51dff5478a9dbea7e9171c34aa13e4",
+    "apps/edrive/battery12.js": "5f125eba19af7c6bdcec0e09222025649a48b0a5b47740603ac78b3e2821078b",
+    "apps/edrive/batterycontrol.js": "23dc92a09e94c385964d5514c37630dbcc0f88d85429ca039f553c042e9eda41",
+    "apps/edrive/fastkw.js": "e14095019b219bc4fbef8fd81b000dc0872ff141c24da1ca1861c50d672490f5",
     "apps/edrive/icon.png": "10d717626ce9138b365f289a367c76dcd2c611979a75fc43cdf81ece4f0c3d0a",
     "apps/edrive/linkqueue.js": "ccf468a51dbeddaf79cf50ca792c3a44df5db71b33867b6d3410a98d33948a28",
-    "apps/edrive/live.js": "1936a65099fe3a937fad27ae7c159d94aa4c27dfd473378a0e02c8c41cbad57e",
-    "apps/edrive/main.js": "b0ce0dc9dc205052a86ee79bf54bfa217256ed873251560feb528f78b02d4461",
+    "apps/edrive/live.js": "9c4b2b7437ccca480e453a153a7552478ea0bd5a4306287265a815df777579f6",
+    "apps/edrive/lowsoc.js": "b6d865501d7fcaa1a7620788ecb444dda2b44940a6f44b21157a84404b7edfcf",
+    "apps/edrive/main.js": "d08e0ab4824edf4145b132ce31543f5d10c91275e394cf9deeb7e81d09cd2d5b",
     "apps/edrive/range.js": "edaca4038b40dc7b7ac3f6ff64136614226f591431abfb7cf444038628c8ad00"
   }
 }

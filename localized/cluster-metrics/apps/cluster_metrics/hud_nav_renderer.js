@@ -230,6 +230,61 @@ function drawHovDiamond(cv, cx, cy, s, col) {
     cv.polyline(pts, Math.max(2.0, 4.2 * s), col);
 }
 
+function windowLanes(L) {
+    if (!L || !Array.isArray(L.lanes)) {
+        return { lanes: [], rec: null, carPos: null, markers: [], cutL: false, cutR: false };
+    }
+    const n = L.lanes.length;
+    const validIdx = (idx) => (isNum(idx) && idx >= 0 && idx < n) ? Math.floor(idx) : null;
+    const carPos = validIdx(L.carPos);
+    const rec = validIdx(L.rec);
+    if (n <= LANES_MAX) {
+        return { lanes: L.lanes, rec, carPos, markers: L.markers || [], cutL: false, cutR: false };
+    }
+    const hi = [];
+    for (let i = 0; i < n; i++) if (L.lanes[i] && L.lanes[i].hi) hi.push(i);
+    let mid;
+    if (hi.length && hi[hi.length - 1] - hi[0] < LANES_MAX) {
+        if (carPos !== null) {
+            const lo = Math.min(hi[0], carPos);
+            const hiMax = Math.max(hi[hi.length - 1], carPos);
+            mid = (hiMax - lo < LANES_MAX) ? ((lo + hiMax) / 2) : ((hi[0] + hi[hi.length - 1]) / 2);
+        } else {
+            mid = (hi[0] + hi[hi.length - 1]) / 2;
+        }
+    } else if (carPos !== null) {
+        mid = carPos;
+    } else if (rec !== null) {
+        mid = hi.length ? hi.reduce((b, i) => (Math.abs(i - rec) < Math.abs(b - rec) ? i : b), hi[0]) : rec;
+    } else {
+        mid = hi.length ? hi[0] : (n - 1) / 2;
+    }
+    const from = Math.max(0, Math.min(n - LANES_MAX, Math.round(mid - (LANES_MAX - 1) / 2)));
+    const winCar = (carPos !== null && carPos >= from && carPos < from + LANES_MAX) ? (carPos - from) : null;
+    const winRec = (rec !== null && rec >= from && rec < from + LANES_MAX) ? (rec - from) : null;
+    return {
+        lanes: L.lanes.slice(from, from + LANES_MAX),
+        rec: winRec,
+        carPos: winCar,
+        markers: (L.markers || []).slice(from, from + LANES_MAX + 1),
+        cutL: from > 0,
+        cutR: from + LANES_MAX < n,
+    };
+}
+
+function drawEgoLaneChevron(cv, cx, topY, cellW, col, alpha) {
+    const hw = Math.max(5.5, Math.min(9.5, cellW * 0.27));
+    const h = 9;
+    const notchY = topY + h - 2.6;
+    const botY = topY + h;
+    const outCol = scaleAlpha(OUTLINE, alpha);
+    const fillCol = scaleAlpha(col, alpha);
+    cv.triangle([[cx, topY - 1.5], [cx + hw + 1.5, botY + 1], [cx, notchY + 1.2]], outCol);
+    cv.triangle([[cx, topY - 1.5], [cx, notchY + 1.2], [cx - hw - 1.5, botY + 1]], outCol);
+    cv.triangle([[cx, topY], [cx + hw, botY], [cx, notchY]], fillCol);
+    cv.triangle([[cx, topY], [cx, notchY], [cx - hw, botY]], fillCol);
+}
+
 /**
  * Flexible single-tier lane row renderer supporting both foreground primary rows,
  * compact tucked upper rows (`isBack`), and continuous promotion animation interpolation.
@@ -237,7 +292,7 @@ function drawHovDiamond(cv, cx, cy, s, col) {
 function drawLaneRow(cv, L, cx, cy, col, dim, accent, opts) {
     if (!L || !L.lanes || !L.lanes.length) return 0;
     const o = opts || {};
-    const win = laneWindow(L);
+    const win = windowLanes(L);
     const n = Math.min(win.lanes.length, LANES_MAX);
     const maxW = typeof o.maxW === 'number' ? o.maxW : (cv.w - 16);
     const cellMaxW = typeof o.cellMaxW === 'number' ? o.cellMaxW : LANE_W;
@@ -253,8 +308,7 @@ function drawLaneRow(cv, L, cx, cy, col, dim, accent, opts) {
 
     const cCol = scaleAlpha(col, alpha);
     const cDim = scaleAlpha(dim, alpha * (o.isBack ? 0.82 : 1));
-    const ulAlpha = typeof o.underlineAlpha === 'number' ? o.underlineAlpha : (o.isBack ? 0 : 1);
-    const cAcc = scaleAlpha(accent || col, alpha * ulAlpha);
+    const carAlpha = typeof o.underlineAlpha === 'number' ? o.underlineAlpha : (o.isBack ? 0 : 1);
 
     // Subtle top framing hairline on tucked upper tier (mirrors BMW's rear stacked lane card)
     if (o.isBack) {
@@ -286,9 +340,12 @@ function drawLaneRow(cv, L, cx, cy, col, dim, accent, opts) {
         } else {
             drawBoldLaneArrows(cv, ln, lcx, cy, w, h, cCol, cDim);
         }
-        if (ulAlpha > 0.05 && ln.hi && ln.info !== 'BLOCKED') {
-            cv.fillRect(Math.round(x + i * w + 4), Math.round(y0 + h + 3), Math.max(4, Math.round(w - 8)), 3, cAcc);
-        }
+    }
+
+    // Stock BMW ego-lane indicator: solid blue upward chevron beneath the lane currently occupied by the vehicle
+    if (!o.isBack && carAlpha > 0.05 && isNum(win.carPos) && win.carPos >= 0 && win.carPos < n) {
+        const egoCx = x + (win.carPos + 0.5) * w;
+        drawEgoLaneChevron(cv, egoCx, Math.round(y0 + h + 2), w, accent || ACCENT_BLUE, alpha * carAlpha);
     }
 
     const dotR = o.isBack ? 1.5 : 2;
@@ -562,6 +619,10 @@ function drawHudNav(cv, m, opts) {
     const thGap = (th && isNum(th.gap)) ? gapText(th.gap, unit, m.uk) : '';
 
     const coAlert = o.alert || null;
+    const isCoTraffic = Boolean(coAlert && coAlert.icon === 'traffic');
+    const coTrafficH = isCoTraffic ? measureHudTrafficPillHeight(coAlert) : 0;
+    const tallCoTraffic = coTrafficH >= 50;
+    const medCoTraffic = isCoTraffic && coTrafficH >= 40 && coTrafficH < 50;
     const hideRoad = Boolean(o.hideRoad || coAlert);
     const badge = !hideRoad && m.exitBadge ? foldAscii(m.exitBadge) : '';
     const roadS = !hideRoad && m.road ? foldAscii(m.road) : '';
@@ -574,9 +635,15 @@ function drawHudNav(cv, m, opts) {
     const hasInlineHeader = Boolean(coAlert || badge || roadLines.length > 0);
     if (coAlert) {
         const pillMaxW = cv.w - 12;
-        const pw = measureHudAlertPill(cv, coAlert, pillMaxW);
-        const px = Math.max(6, Math.round((cv.w - pw) / 2));
-        drawHudAlertPill(cv, coAlert, px, 2, { pulseDim: Boolean(o.pulseDim), maxW: pillMaxW });
+        if (isCoTraffic) {
+            const pw = measureHudTrafficPillWidth(cv, coAlert, pillMaxW);
+            const px = Math.max(6, Math.round((cv.w - pw) / 2));
+            drawHudTrafficPill(cv, coAlert, px, 2, { pulseDim: Boolean(o.pulseDim), maxW: pillMaxW, width: pw });
+        } else {
+            const pw = measureHudAlertPill(cv, coAlert, pillMaxW);
+            const px = Math.max(6, Math.round((cv.w - pw) / 2));
+            drawHudAlertPill(cv, coAlert, px, 2, { pulseDim: Boolean(o.pulseDim), maxW: pillMaxW });
+        }
     } else if (hasInlineHeader) {
         if (roadLines.length <= 1) {
             const txt = roadLines[0] || '';
@@ -600,12 +667,12 @@ function drawHudNav(cv, m, opts) {
             ? m.lanes.anim : null;
         const stackedLayout = Boolean(nextRow || anim);
 
-        const topLaneCy = coAlert ? 156 : 152;
-        const botLaneCy = stackedLayout ? (coAlert ? (cv.h - 32) : (cv.h - 34)) : (cv.h - 38);
+        const topLaneCy = coAlert ? (tallCoTraffic ? 160 : (medCoTraffic ? 156 : 154)) : 151;
+        const botLaneCy = stackedLayout ? (coAlert ? (cv.h - 32) : (cv.h - 35)) : (cv.h - 38);
         const animSingleBlend = (anim && !nextRow)
             ? (1 - Math.pow(1 - Math.max(0, Math.min(1, (anim.t - 0.15) / 0.85)), 3))
             : 0;
-        const heroTop = coAlert ? 40 : (hasInlineHeader ? 48 : 6);
+        const heroTop = coAlert ? (tallCoTraffic ? 60 : (medCoTraffic ? 48 : 40)) : (hasInlineHeader ? 48 : 6);
         const stackedHeroBot = topLaneCy - 18;
         const singleHeroBot = (cv.h - 38) - 30;
         const heroBot = stackedLayout
@@ -613,8 +680,8 @@ function drawHudNav(cv, m, opts) {
             : singleHeroBot;
         const arrowCx = coAlert ? 56 : 62;
         const arrowCy = Math.round((heroTop + heroBot) / 2);
-        const stackedScale = coAlert ? 0.94 : (hasInlineHeader ? 1.06 : 1.22);
-        const singleScale = coAlert ? 1.16 : (hasInlineHeader ? 1.28 : 1.48);
+        const stackedScale = coAlert ? (tallCoTraffic ? 0.80 : (medCoTraffic ? 0.88 : 0.94)) : (hasInlineHeader ? 1.06 : 1.22);
+        const singleScale = coAlert ? (tallCoTraffic ? 1.02 : (medCoTraffic ? 1.10 : 1.16)) : (hasInlineHeader ? 1.28 : 1.48);
         const arrowScale = stackedLayout
             ? (stackedScale + (singleScale - stackedScale) * animSingleBlend)
             : singleScale;
@@ -731,11 +798,11 @@ function drawHudNav(cv, m, opts) {
             drawLanes(cv, m.lanes, lx, botLaneCy, lw, col, dim, ACCENT_BLUE);
         }
     } else {
-        const heroTop = coAlert ? 42 : (hasInlineHeader ? 50 : 8);
+        const heroTop = coAlert ? (tallCoTraffic ? 60 : (medCoTraffic ? 48 : 42)) : (hasInlineHeader ? 50 : 8);
         const heroBot = botY - 46;
         const heroCy = Math.round((heroTop + heroBot) / 2);
         if (th) {
-            drawArrow(cv, m, 82, heroCy, coAlert ? 1.24 : (hasInlineHeader ? 1.38 : 1.56), col, dim);
+            drawArrow(cv, m, 82, heroCy, coAlert ? (tallCoTraffic ? 1.10 : (medCoTraffic ? 1.18 : 1.24)) : (hasInlineHeader ? 1.38 : 1.56), col, dim);
             const tCx = 198;
             textOutline(cv, 'then', tCx, heroCy - 34, 20, unitCol, COPTS);
             drawArrow(cv, th, tCx, heroCy + 2, 0.62, col, dim);
@@ -744,7 +811,7 @@ function drawHudNav(cv, m, opts) {
                 if (gFit) textOutline(cv, gFit, tCx, heroCy + 46, 20, col, COPTS);
             }
         } else {
-            drawArrow(cv, m, midX, heroCy, coAlert ? 1.32 : (hasInlineHeader ? 1.48 : 1.72), col, dim);
+            drawArrow(cv, m, midX, heroCy, coAlert ? (tallCoTraffic ? 1.22 : (medCoTraffic ? 1.28 : 1.32)) : (hasInlineHeader ? 1.48 : 1.72), col, dim);
         }
 
         if (rawDist) {
@@ -781,7 +848,7 @@ function hudRoadKey(m) {
 function laneKeyPart(row) {
     if (!row || !Array.isArray(row.lanes) || !row.lanes.length) return '';
     return row.lanes.map((l) => (l.hi ? '*' : '') + (l.follows || [l.follow]).join('+') + '/' + (l.others || []).join('+') + '/' + l.info).join(',') +
-        '|' + (row.markers || []).join(',') + '|' + row.rec;
+        '|' + (row.markers || []).join(',') + '|' + row.rec + '|c' + (isNum(row.carPos) ? row.carPos : '');
 }
 
 function hudNavKey(m) {
@@ -981,20 +1048,37 @@ function shortAlertLabel(alert) {
     if (/AVG\s+SPEED/.test(raw)) return 'AVG SPD';
     if (/UNEVEN/.test(raw)) return 'UNEVEN';
     if (/SPEED\s+BUMP|BUMP/.test(raw)) return 'BUMP';
+    if (/OBJECT|DEBRIS|OBSTACLE/.test(raw)) return 'OBJECT';
+    if (/BROKEN.?DOWN|STALLED|STOPPED\s+VEH/.test(raw)) return 'VEHICLE';
+    if (/WRONG.?WAY|GHOST/.test(raw)) return 'WRONG WAY';
+    if (/ANIMAL|WILDLIFE|DEER/.test(raw)) return 'ANIMAL';
     if (/SCHOOL/.test(raw)) return 'SCHOOL';
     if (/RAIL/.test(raw)) return 'RAIL';
     if (/CROSSWALK/.test(raw)) return 'CROSSWALK';
+    if (/BLACK\s+ICE|\bICE\b|ICY|FROST/.test(raw)) return 'ICE';
+    if (/SNOW|SLUSH/.test(raw)) return 'SNOW';
     if (/SLIPPERY/.test(raw)) return 'SLIPPERY';
-    if (/ACCIDENT|CRASH/.test(raw)) return 'ACCIDENT';
+    if (/FOG|MIST|VISIBILITY/.test(raw)) return 'FOG';
+    if (/FLOOD|AQUAPLAN/.test(raw)) return 'FLOOD';
+    if (/WIND|STORM|GALE/.test(raw)) return 'WIND';
+    if (/FIRE|SMOKE/.test(raw)) return 'FIRE';
+    if (/ACCIDENT|CRASH|COLLISION/.test(raw)) return 'ACCIDENT';
     if (/ROADWORK|CONSTRUCTION/.test(raw)) return 'WORK';
+    if (/LANE\s+CLOS|ROAD\s+CLOS|BLOCKED/.test(raw)) return 'CLOSED';
     if (/SHARP\s+LEFT/.test(raw)) return 'LEFT';
     if (/SHARP\s+RIGHT/.test(raw)) return 'RIGHT';
     if (/WINDING|CURVE/.test(raw)) return 'CURVE';
     if (/TRAFFIC/.test(raw)) return 'TRAFFIC';
+    if (/HAZARD|DANGER/.test(raw)) return 'HAZARD';
     if (/TOLL/.test(raw)) return 'TOLL';
     if (/STOP/.test(raw)) return 'STOP';
     if (/YIELD/.test(raw)) return 'YIELD';
-    if (raw) return raw.length > 9 ? raw.slice(0, 9).trim() : raw;
+    if (raw) {
+        if (raw.length <= 9) return raw;
+        const firstWord = raw.split(/\s+/)[0];
+        if (firstWord && firstWord.length >= 3 && firstWord.length <= 9) return firstWord;
+        return raw.slice(0, 9).trim();
+    }
     return ic ? ic.toUpperCase().slice(0, 8) : 'ALERT';
 }
 
@@ -1063,6 +1147,320 @@ function drawHudAlertPill(cv, alert, x, y, opts) {
         textOutline(cv, distFull, Math.round(tx), y + 22, szDist, white, ROPTS);
     }
     return pw;
+}
+
+const TRAFFIC_SEG_COLORS = {
+    green: [52, 211, 153, 255],
+    yellow: [251, 191, 36, 255],
+    orange: [251, 146, 60, 255],
+    red: [239, 68, 68, 255],
+    dark_red: [198, 28, 52, 255],
+    passed: [86, 102, 122, 175],
+};
+
+function normalizePillSegments(tr) {
+    if (!tr || !Array.isArray(tr.segments) || tr.segments.length < 2) return null;
+    const out = [];
+    for (let i = 0; i < tr.segments.length; i++) {
+        const s = tr.segments[i];
+        let flow = '';
+        let weight = 1;
+        if (s && typeof s === 'object') {
+            flow = String(s.flow || '').toLowerCase();
+            if (isNum(s.weight) && s.weight > 0) weight = s.weight;
+        } else {
+            flow = String(s || '').toLowerCase();
+        }
+        if (TRAFFIC_SEG_COLORS[flow] && flow !== 'passed') {
+            out.push({ flow, weight });
+        }
+    }
+    return out.length >= 2 ? out : null;
+}
+
+function extractTrafficCopy(alert) {
+    const tr = (alert && alert.traffic && typeof alert.traffic === 'object') ? alert.traffic : {};
+    const lenStr = foldAscii(tr.lengthDist || '');
+    const lenUnit = foldAscii(tr.lengthUnit || '');
+    const lenFull = lenStr ? (lenUnit ? (lenStr + ' ' + lenUnit) : lenStr) : '';
+    const distStr = foldAscii((alert && alert.dist) || '');
+    const distUnit = foldAscii((alert && alert.unit) || '');
+    const distFull = distStr ? (distUnit ? (distStr + ' ' + distUnit) : distStr) : '';
+    let delayRaw = foldAscii(tr.delayText || '').replace(/^\+/, '').trim();
+    if (/^\d+m$/.test(delayRaw)) delayRaw = delayRaw.slice(0, -1) + ' min';
+
+    const titleClean = foldAscii((alert && alert.title) || '').trim();
+    const genericTitle = !titleClean || /^traffic(?:\s+(?:ahead|jam|warning))?$/i.test(titleClean);
+    const detailFallback = !genericTitle ? titleClean : '';
+    const segs = normalizePillSegments(tr);
+
+    return { tr, segs, lenFull, distFull, delayRaw, detailFallback };
+}
+
+function measureHudTrafficPillHeight(alert) {
+    if (!alert) return 0;
+    const info = extractTrafficCopy(alert);
+    if (info.segs) return 54;
+    if (info.lenFull || info.delayRaw || info.detailFallback) return 42;
+    return 30;
+}
+
+function measureTrafficHeaderParts(cv, alert, info, withDot) {
+    const sz = 15;
+    const dotPad = withDot ? 12 : 0;
+    if (alert.inside) {
+        const w = cv.textWidth('In traffic', sz, ROPTS);
+        return { mode: 'inside', p1: 'In traffic', p2: '', w1: w, w2: 0, gap: 0, totalW: dotPad + w, dotPad };
+    }
+    if (info.distFull) {
+        const p1 = 'Traffic';
+        const p2 = 'in ' + info.distFull;
+        const w1 = cv.textWidth(p1, sz, ROPTS);
+        const w2 = cv.textWidth(p2, sz, ROPTS);
+        const gap = 5;
+        return { mode: 'approach', p1, p2, w1, w2, gap, totalW: dotPad + w1 + gap + w2, dotPad };
+    }
+    const p1 = 'Traffic';
+    const p2 = 'ahead';
+    const w1 = cv.textWidth(p1, sz, ROPTS);
+    const w2 = cv.textWidth(p2, sz, ROPTS);
+    const gap = 5;
+    return { mode: 'ahead', p1, p2, w1, w2, gap, totalW: dotPad + w1 + gap + w2, dotPad };
+}
+
+function measureTrafficBottomParts(cv, alert, info, maxTextW) {
+    const sz = 14;
+    const len = info.lenFull;
+    const delay = info.delayRaw;
+    if (len && delay) {
+        const p1 = len;
+        const p2 = delay;
+        const suffix = alert.inside ? 'left' : '';
+        const w1 = cv.textWidth(p1, sz, ROPTS);
+        const w2 = cv.textWidth(p2, sz, ROPTS);
+        const wS = suffix ? cv.textWidth(suffix, sz, ROPTS) : 0;
+        const sepW = 14; // space + crisp circular dot + space
+        const sGap = suffix ? 5 : 0;
+        return { kind: 'pair', p1, p2, suffix, w1, w2, wS, sepW, sGap, totalW: w1 + sepW + w2 + sGap + wS };
+    }
+    if (len) {
+        const txt = alert.inside ? (len + ' left') : (len + ' jam');
+        const fit = fitAscii(cv, txt, sz, maxTextW, ROPTS);
+        return { kind: 'single', txt: fit, isTime: false, totalW: cv.textWidth(fit, sz, ROPTS) };
+    }
+    if (delay) {
+        const txt = alert.inside ? (delay + ' left') : delay;
+        const fit = fitAscii(cv, txt, sz, maxTextW, ROPTS);
+        return { kind: 'single', txt: fit, isTime: true, totalW: cv.textWidth(fit, sz, ROPTS) };
+    }
+    const fallback = info.detailFallback || (alert.inside ? 'Slow traffic' : 'Congestion');
+    const fit = fitAscii(cv, fallback, sz, maxTextW, ROPTS);
+    return { kind: 'single', txt: fit, isTime: false, totalW: cv.textWidth(fit, sz, ROPTS) };
+}
+
+function measureHudTrafficPillWidth(cv, alert, maxW) {
+    const lim = isNum(maxW) ? Math.min(maxW, 252) : 252;
+    if (!alert) return 0;
+    const info = extractTrafficCopy(alert);
+    if (info.segs) return lim;
+    const hdr = measureTrafficHeaderParts(cv, alert, info, true);
+    const hasBot = measureHudTrafficPillHeight(alert) > 32;
+    const bot = hasBot ? measureTrafficBottomParts(cv, alert, info, lim - 24) : { totalW: 0 };
+    const need = Math.ceil(Math.max(hdr.totalW, bot.totalW)) + 26;
+    return Math.max(136, Math.min(lim, need));
+}
+
+function drawTrafficHeaderCentered(cv, hdr, cx, baseY, lblCol, white, dotCol) {
+    const sz = 15;
+    let sx = Math.round(cx - hdr.totalW / 2);
+    if (hdr.dotPad > 0 && dotCol) {
+        const dotCy = baseY - 5;
+        cv.circle(sx + 3, dotCy, 4.2, OUTLINE);
+        cv.circle(sx + 3, dotCy, 3.0, dotCol);
+        sx += hdr.dotPad;
+    }
+    if (hdr.mode === 'inside') {
+        textOutline(cv, hdr.p1, sx, baseY, sz, white, ROPTS);
+        return;
+    }
+    textOutline(cv, hdr.p1, sx, baseY, sz, lblCol, ROPTS);
+    textOutline(cv, hdr.p2, sx + hdr.w1 + hdr.gap, baseY, sz, hdr.mode === 'approach' ? white : lblCol, ROPTS);
+}
+
+function drawTrafficBottomCentered(cv, bot, cx, baseY, subWhite, timeCol, lblCol) {
+    const sz = 14;
+    const sx = Math.round(cx - bot.totalW / 2);
+    if (bot.kind === 'pair') {
+        textOutline(cv, bot.p1, sx, baseY, sz, subWhite, ROPTS);
+        const dotCx = sx + bot.w1 + Math.round(bot.sepW / 2);
+        const dotCy = baseY - 4.5;
+        cv.circle(dotCx, dotCy, 2.6, OUTLINE);
+        cv.circle(dotCx, dotCy, 1.7, lblCol);
+        const p2X = sx + bot.w1 + bot.sepW;
+        textOutline(cv, bot.p2, p2X, baseY, sz, timeCol, ROPTS);
+        if (bot.suffix) {
+            textOutline(cv, bot.suffix, p2X + bot.w2 + bot.sGap, baseY, sz, lblCol, ROPTS);
+        }
+        return;
+    }
+    if (bot.txt) {
+        textOutline(cv, bot.txt, sx, baseY, sz, bot.isTime ? timeCol : subWhite, ROPTS);
+    }
+}
+
+/**
+ * Informational HUD Traffic Pill (neutral dark glass, zero border, zero warning triangle):
+ *   - Ribbon mode (252x54): used ONLY when BMW provides real per-section flow data (TrafficFlowItem,
+ *     TrafficWidget.trafficLineForActiveGuidedRoute, or trafficSegmentsInfo). Renders one continuous,
+ *     length-proportional rounded ribbon (zero artificial 1px divider seams) with proportional GREEN
+ *     approach lead-in when approaching with advance distance.
+ *   - Compact text-only pill (auto-fit width x 42, or 30 if only distance is known): used whenever BMW
+ *     sends a summary alert without per-section flow items — clean, centered, and leaves extra room for nav.
+ */
+function drawHudTrafficPill(cv, alert, x, y, opts) {
+    if (!alert) return 0;
+    const o = opts || {};
+    const maxW = isNum(o.maxW) ? o.maxW : 252;
+    const info = extractTrafficCopy(alert);
+    const tr = info.tr;
+    const segs = info.segs;
+    const pw = isNum(o.width) ? o.width : measureHudTrafficPillWidth(cv, alert, maxW);
+    const h = measureHudTrafficPillHeight(alert);
+    const cx = x + pw / 2;
+
+    // Neutral dark glass backdrop — zero colored rim, zero warning icon (purely informational)
+    const fillCol = [12, 16, 24, 196];
+    const white = [244, 247, 252, 255];
+    const lblCol = [174, 194, 218, 255];
+    const subWhite = [232, 238, 248, 255];
+    const timeCol = [246, 196, 108, 255];
+
+    cv.roundRect(x, y, pw, h, 9, fillCol);
+
+    const hasAdvanceDist = Boolean(!alert.inside && ((isNum(alert.metres) && alert.metres > 30) || info.distFull));
+    const padX = 11;
+
+    // Mode B: Snug centered text-only neutral pill when BMW did NOT provide per-section flow data
+    if (!segs) {
+        const sevKey = (tr.severityLevel && TRAFFIC_SEG_COLORS[tr.severityLevel])
+            ? tr.severityLevel
+            : (alert.severity === 'red' ? 'red' : 'orange');
+        const dotCol = TRAFFIC_SEG_COLORS[sevKey] || TRAFFIC_SEG_COLORS.orange;
+        const singleRow = h <= 32;
+        const topBaseY = singleRow ? (y + 20) : (y + 17);
+        const hdr = measureTrafficHeaderParts(cv, alert, info, true);
+        drawTrafficHeaderCentered(cv, hdr, cx, topBaseY, lblCol, white, dotCol);
+
+        if (!singleRow) {
+            const bot = measureTrafficBottomParts(cv, alert, info, pw - padX * 2);
+            drawTrafficBottomCentered(cv, bot, cx, y + 36, subWhite, timeCol, lblCol);
+        }
+        return pw;
+    }
+
+    // Mode A (252x54): Real per-section flow data -> continuous, length-proportional Waze-style ribbon
+    const hdr = measureTrafficHeaderParts(cv, alert, info, false);
+    drawTrafficHeaderCentered(cv, hdr, cx, y + 17, lblCol, white, null);
+
+    const barX = x + padX;
+    const barY = y + 24;
+    const barW = pw - padX * 2;
+    const barH = 8;
+    const innerX = barX + 1;
+    const innerW = barW - 2;
+    const innerEnd = innerX + innerW;
+    const stripY = barY + 1;
+    const stripH = barH - 2;
+
+    cv.roundRect(barX - 1, barY - 1, barW + 2, barH + 2, 5, OUTLINE);
+    cv.roundRect(barX, barY, barW, barH, 4, [24, 30, 40, 230]);
+
+    // Helper: fill a horizontal ribbon slice seamlessly with rounded 1px pill caps at outer bar ends only
+    const fillRibbonSpan = (x0, x1, col) => {
+        const a = Math.max(innerX, Math.round(x0));
+        const b = Math.min(innerEnd, Math.round(x1));
+        if (b <= a) return;
+        let mid0 = a;
+        let mid1 = b;
+        if (mid0 === innerX) {
+            cv.fillRect(innerX, stripY + 1, 1, stripH - 2, col);
+            mid0 += 1;
+        }
+        if (mid1 === innerEnd && mid1 > mid0) {
+            cv.fillRect(innerEnd - 1, stripY + 1, 1, stripH - 2, col);
+            mid1 -= 1;
+        }
+        if (mid1 > mid0) {
+            cv.fillRect(mid0, stripY, mid1 - mid0, stripH, col);
+        }
+    };
+
+    let greenW = 0;
+    if (hasAdvanceDist) {
+        const dM = isNum(alert.metres) && alert.metres > 0 ? alert.metres : 400;
+        const lM = isNum(tr.lengthM) && tr.lengthM > 0 ? tr.lengthM : 1600;
+        const rawFrac = dM / (dM + lM);
+        const greenFrac = Math.max(0.16, Math.min(0.36, rawFrac));
+        greenW = Math.round(innerW * greenFrac);
+        fillRibbonSpan(innerX, innerX + greenW, TRAFFIC_SEG_COLORS.green);
+    }
+
+    const jamX = innerX + greenW;
+    const jamW = Math.max(24, innerEnd - jamX);
+    const prog = alert.inside && isNum(tr.progressFrac) ? Math.max(0.05, Math.min(0.95, tr.progressFrac)) : 0;
+    const markerX = alert.inside ? (jamX + Math.round(jamW * prog)) : (innerX + 2);
+
+    let totalWeight = 0;
+    for (let i = 0; i < segs.length; i++) totalWeight += segs[i].weight;
+    if (totalWeight <= 0) totalWeight = segs.length;
+
+    let accW = 0;
+    for (let i = 0; i < segs.length; i++) {
+        const sx0 = jamX + Math.round((accW / totalWeight) * jamW);
+        accW += segs[i].weight;
+        const sx1 = (i === segs.length - 1) ? innerEnd : (jamX + Math.round((accW / totalWeight) * jamW));
+        if (sx1 <= sx0) continue;
+        const segCol = TRAFFIC_SEG_COLORS[segs[i].flow] || TRAFFIC_SEG_COLORS.orange;
+        if (alert.inside && markerX > sx0) {
+            const passedEnd = Math.min(sx1, markerX);
+            if (passedEnd > sx0) fillRibbonSpan(sx0, passedEnd, TRAFFIC_SEG_COLORS.passed);
+            if (sx1 > passedEnd) fillRibbonSpan(passedEnd, sx1, segCol);
+        } else {
+            fillRibbonSpan(sx0, sx1, segCol);
+        }
+    }
+
+    // Crisp live car-position marker (dot at start of green when approaching, or sliding along jam inside)
+    const cy = barY + barH / 2;
+    cv.circle(markerX, cy, 5.4, OUTLINE);
+    cv.circle(markerX, cy, 4.0, [248, 250, 252, 255]);
+    cv.circle(markerX, cy, 1.8, hasAdvanceDist ? TRAFFIC_SEG_COLORS.green : ACCENT_BLUE);
+
+    // Combined bottom row (y + 48): "1.8 mi • 7 min" approaching, "1.1 mi • 5 min left" inside
+    const bot = measureTrafficBottomParts(cv, alert, info, barW);
+    drawTrafficBottomCentered(cv, bot, cx, y + 48, subWhite, timeCol, lblCol);
+    return pw;
+}
+
+/**
+ * Standalone compact pill seated cleanly at the top of hud_nav (264x232) when cruising without an active turn
+ * or after a critical alert's brief 2.5s attention flash collapses.
+ */
+function drawHudAlertStandalonePill(cv, alert, opts) {
+    cv.clear([0, 0, 0, 0]);
+    if (!alert) return false;
+    const o = opts || {};
+    const pillMaxW = cv.w - 12;
+    if (alert.icon === 'traffic') {
+        const pw = measureHudTrafficPillWidth(cv, alert, pillMaxW);
+        const px = Math.max(6, Math.round((cv.w - pw) / 2));
+        drawHudTrafficPill(cv, alert, px, 2, { pulseDim: Boolean(o.pulseDim), maxW: pillMaxW, width: pw });
+    } else {
+        const pw = measureHudAlertPill(cv, alert, pillMaxW);
+        const px = Math.max(6, Math.round((cv.w - pw) / 2));
+        drawHudAlertPill(cv, alert, px, 2, { pulseDim: Boolean(o.pulseDim), maxW: pillMaxW });
+    }
+    return true;
 }
 
 /**
@@ -1180,7 +1578,19 @@ function drawHudAlertBanner(cv, alert, opts) {
 
 function hudAlertKey(alert) {
     if (!alert) return '';
-    return [alert.icon || '', alert.title || '', alert.subtitle || '', alert.dist || '', alert.unit || '', alert.severity || '', alert.inside ? '1' : '0'].join('|');
+    const tr = alert.traffic;
+    const segKey = tr && Array.isArray(tr.segments)
+        ? tr.segments.map((s) => (s && typeof s === 'object') ? ((s.flow || '') + ':' + Math.round(s.weight || 1)) : String(s || '')).join(',')
+        : '';
+    const trKey = tr
+        ? [
+            tr.lengthDist || '', tr.lengthUnit || '', tr.delayText || '',
+            tr.severityLevel || '',
+            segKey,
+            isNum(tr.progressFrac) ? Math.round(tr.progressFrac * 20) : 0,
+        ].join('/')
+        : '';
+    return [alert.icon || '', alert.title || '', alert.subtitle || '', alert.dist || '', alert.unit || '', alert.severity || '', alert.inside ? '1' : '0', alert.presentation || '', trKey].join('|');
 }
 
 module.exports = {
@@ -1191,6 +1601,10 @@ module.exports = {
     drawHudRoadBanner,
     drawHudAlertIcon,
     drawHudAlertPill,
+    drawHudTrafficPill,
+    measureHudTrafficPillHeight,
+    measureHudTrafficPillWidth,
+    drawHudAlertStandalonePill,
     measureHudAlertPill,
     drawHudAlertCard,
     drawHudAlertBanner,
@@ -1199,6 +1613,7 @@ module.exports = {
     drawRoadShield,
     measureRoadShield,
     drawHudNav,
+    windowLanes,
     hudRoadKey,
     hudNavKey,
     hudAlertKey,

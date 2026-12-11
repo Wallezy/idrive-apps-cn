@@ -103,6 +103,12 @@
     "Own settings for this driver": "Vlastní nastavení pro tohoto řidiče",
     "Keep HUD map over BMW's pop-ups": "Ponechat mapu na HUD přes vyskakovací okna BMW",
     "Cluster fullscreen": "Přístrojový panel na celou obrazovku",
-    "Driver profile can't be read": "Profil řidiče nelze načíst"
+    "Driver profile can't be read": "Profil řidiče nelze načíst",
+    "Turn card: {0}": "Karta odbočení: {0}",
+    "Below the arrow": "Pod šipkou",
+    "At the top": "Nahoře",
+    "Show an example": "Zobrazit příklad",
+    "Example street": "Ukázková ulice",
+    "Instrument cluster › Central display area: Map view or Route preview": "Přístrojová deska › Střední část displeje: Režim mapy nebo Prohlídka trasy"
   }
 }

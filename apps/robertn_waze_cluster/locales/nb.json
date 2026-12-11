@@ -103,6 +103,12 @@
     "Own settings for this driver": "Egne innstillinger for denne føreren",
     "Keep HUD map over BMW's pop-ups": "Behold kart i HUD over BMWs popup-vinduer",
     "Cluster fullscreen": "Instrumentpanel i fullskjerm",
-    "Driver profile can't be read": "Førerprofilen kan ikke leses"
+    "Driver profile can't be read": "Førerprofilen kan ikke leses",
+    "Turn card: {0}": "Svingkort: {0}",
+    "Below the arrow": "Under pilen",
+    "At the top": "Øverst",
+    "Show an example": "Vis et eksempel",
+    "Example street": "Eksempelgate",
+    "Instrument cluster › Central display area: Map view or Route preview": "Kombiinstrument › Midtre visningsområde: Kartvisning eller Forhåndsvisning av rute"
   }
 }

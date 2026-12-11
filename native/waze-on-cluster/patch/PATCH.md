@@ -319,8 +319,8 @@ change:
 |---|---|---|---|
 | mm (→ `+0x10`) | `0x20ca32` | `ea000000 6e000000` (234x110) | `8a000000 3d000000` (138x61) |
 | px (→ `+0x08`, `+0x18`) | `0x20ca54` | `80070000 84030000` (1920x900) | `40040000 e0010000` (1088x480) |
-| view x,y (u16) + safe width | `0x20ca66` | `00000000 64020000` | `00000000 f8010000` |
-| safe height + safe x,y (u16) | `0x20ca74` | `0e020000 0202c000` | `70010000 1e014800` |
+| view x,y (u16) + safe width | `0x20ca66` | `00000000 64020000` | `00000000 08000000` |
+| safe height + safe x,y (u16) | `0x20ca74` | `0e020000 0202c000` | `70010000 16024800` |
 
 The getters at `0x20ce00`–`0x20cf40` read these fields; the config built from
 them (`0x2078f1`) is what `SetVideoParams` and the view-area report carry.
@@ -347,10 +347,12 @@ through one-field getters: `+0x18` (pixel size), `+0x20`, `+0x22` (view x,
 y), `+0x24` (safe width and height), `+0x2c`, `+0x2e` (safe x, y).
 
 This tool's geometry has its 138x61 mm physical size, the view area at (0,0)
-and a safe area inside the frame, so the safe area 0.10.6 wrote (476x306
-at (306, 72): `dc010000` and `32010000 32014800`) reads as patched and an
-apply rewrites it. A stock geometry has another physical size and a
-safe area inside the frame; any other geometry is not recognised.
+and a safe area inside the frame, so the safe areas earlier releases wrote
+(504x368 at (286, 72): `f8010000` and `70010000 1e014800`; 0.10.6's 476x306
+at (306, 72): `dc010000` and `32010000 32014800`) read as patched, and a
+plan writes the build's default ("Safe area") in their place. A stock
+geometry has another physical size and a safe area inside the frame; any
+other geometry is not recognised.
 `--res stock` and `--panel mid` write the backup's stock immediates back.
 
 ### Safe area
@@ -360,22 +362,43 @@ and keeps its UI, such as the manoeuvre banner, inside the safe area; a car
 capture of the stock geometry shows exactly that. With a full-frame safe area
 the banner lands in the top-left corner, under the cluster's gauge mask.
 
-The default safe area is **504x368 at (286, 72)** (x 286–790, y 72–440):
+The phone also places its car arrow by the safe area. Apple Maps, Google
+Maps and Waze centre it there; Yandex Maps puts it (safe width − 452) / 2
+px right of the safe area's left edge, and at that edge in a safe area
+narrower than 452 px. The default safe area is **8x368 at (534, 72)** (x
+534–542, y 72–440): a strip down the middle of the map the cluster shows,
+whose centre is x 538, so every one of them puts the arrow there, within
+5 px of it (iOS 27.0.1: Yandex Maps 3191, Apple Maps, Google Maps 26.46.1,
+Waze 5.27.5). Google Maps, Waze and Yandex Maps draw the same UI at any
+safe area width. Apple Maps' arrival-time pill would be empty in one this
+narrow; the phone is asked for the map alone (Edit 6), and the turn card
+shows the next manoeuvre and the arrival time (README, "Turn card"). y
+starts below the native model badge, which covers the top of the area to
+y ≈ 64. The physical size does not change where the arrow goes.
+
+**On a build without Edit 6** the phone is asked for its full cluster page
+(ShowUI sends `maps:/car/instrumentcluster`), and the default safe area is
+**504x368 at (286, 72)** (x 286–790, y 72–440), the part of the map the
+gauges and native readouts leave visible:
 
 - x: BMW's own IC_MID safe area (504x456 at (708, 153) on the panel) lies
   inside the map area at (422, 134); in map-area coordinates it spans
   x 286–790, between the native speed readout (to x ≈ 170) and consumption
   readout (from x ≈ 800).
-- y: below the native model badge, which covers the top of the area to
-  y ≈ 64.
+- y: below the native model badge.
 
-A smaller safe area, such as 476x306 at (306, 72), makes Apple Maps show a
-black cluster map or its turn card alone.
+With the full cluster page, a smaller safe area, such as 476x306 at (306,
+72), makes Apple Maps show a black cluster map or its turn card alone. The
+plan chooses the default once it has located Edit 6 in the build.
 
-`--safe WxH+X+Y` writes another (at least 16x16, inside the frame), `--safe
-full` the whole frame; `--res` scales the default. `patchd` reports `res` and
-`safe`, and the app offers CarPlay's Patch button when either differs from the default.
-A high-panel binary with stock geometry reads as partially patched.
+`--safe WxH+X+Y` writes another (at least 8x16, inside the frame) on any
+build, `--safe full` the whole frame; `--res` scales the default, at least
+2 px wide. `patchd` reports `res`, and `safe` as `null` while it is the
+default for that size on that build, the area itself otherwise (patchd.js,
+the protocol): the app offers CarPlay's Patch button when `res` is not
+1088x480 or `safe` is not `null`, and apps up to 0.6.21, which compare
+`safe` with 504x368+286+72, find nothing to update either. A high-panel
+binary with stock geometry reads as partially patched.
 
 ## Edit 5 — map URL
 
@@ -385,8 +408,7 @@ and until then the app shows `Cluster map: Waiting for the phone's map`.
 Edit 5 makes the initial URL `maps:/car/instrumentcluster/map`: the phone
 streams the map from its connection, with no route and no app open. The phone reads
 no options from this URL: on the car (CarPlay 22.28.3), an initial URL with
-`?showETA=yes` brought no arrival-time card in any app. The card is asked
-for in the URL ShowUI sends (Edit 6).
+`?showETA=yes` brought no arrival-time card in any app.
 
 The cluster display's initial URL is a global `std::string` (`0x556e00`),
 which a static initializer builds from `""` (`0x294793`) at `0x7b533`. The
@@ -408,7 +430,7 @@ string `No AltDisp\0maps:/car/instrumentcluster/map?showETA=yes\0` (URL at
 `0x257843`) and the `lea` `48 8d 35 09 c3 1d 00`. The locator recognises
 that form too. `status` shows it as `mapurl: PATCHED WITH ETA (…)`,
 `verify` as `map URL on with ETA`, and `patchd` reports `mapurl:
-"no-eta"`, for which the app shows `Status: Update needed`. An apply, an
+"outdated"`, for which the app shows `Status: Update needed`. An apply, an
 update's `activate` among them, writes this URL over it at both sites, and
 a revert restores the stock bytes from either form.
 
@@ -465,13 +487,13 @@ sites is on that build's `stock` list.
 
 When CarPlay starts the cluster stream, `requestStream` (Edit 3) sends the
 phone `ShowUI(url, uuid)` with the cluster display's URL,
-`maps:/car/instrumentcluster`. Edit 6 sends
-`maps:/car/instrumentcluster?showETA=yes`: the root path, so the phone keeps
-its full cluster page, and `showETA=yes`, which asks for the arrival-time
-card during a route: Google Maps draws an ETA line on the cluster map and
-Apple Maps an arrival pill; Waze ignores it. No other option is set:
-`showSpeedLimit` would draw a second speed-limit sign beside BMW's. Newer
-BMW CarPlay builds send the same option themselves: carplay 23.12.3's
+`maps:/car/instrumentcluster`, the phone's full cluster page: with it Apple
+Maps draws its own manoeuvre card on the cluster map, which the narrow safe
+area (Edit 4) would crush, and an arrival-time pill. Edit 6 sends
+`maps:/car/instrumentcluster/map`, the map alone (the URL Edit 5 gives the
+display), so the phone draws no card of its own; the turn card shows the
+next manoeuvre and the arrival time over the map (README, "Turn card").
+Newer BMW CarPlay builds build the URL themselves: carplay 23.12.3's
 `AlternateDisplays::setShowUiUrl()` appends `?` and carplay.conf's
 `SHOW_UI_OPTIONS` (`showCompass=user&showETA=yes&showSpeedLimit=no`) to the
 URL ShowUI sends.
@@ -482,7 +504,7 @@ getter `CarPlayConstantsRepository::alternateDisplayUrl()` (`0x1fe5e0`).
 The getter has two callers: `requestStream`, which hands its `c_str()` to
 ShowUI, and the display configuration CarPlay builds at start (`0x2073d0`,
 in ConfigCollector), which keeps the URL as built. Only the ShowUI call is
-changed. Its URL needs 40 bytes in the file. ShowUI's result is checked
+changed. Its URL needs 32 bytes in the file. ShowUI's result is checked
 with the call's own log text, `mCinemoCarPlay->ShowUI(
 ::carplay::CarPlayConstantsRepository::alternateDisplayUrl().c_str(),
 …alternateDisplayUuid().c_str())` (`0x2908a0`, 165 bytes), read only by
@@ -492,7 +514,7 @@ loads the URL in place of calling the getter:
 
 | | offset | stock | patched |
 |---|---|---|---|
-| log text | `0x2908a0` (first 64 B) | `mCinemoCarPlay->ShowUI( ::carplay::CarPlayConstantsRepository::a` | `mCinemoCarPlay->ShowUI(\0maps:/car/instrumentcluster?showETA=yes\0` (URL at `0x2908b8`) |
+| log text | `0x2908a0` (first 64 B) | `mCinemoCarPlay->ShowUI( ::carplay::CarPlayConstantsRepository::a` | `mCinemoCarPlay->ShowUI(\0maps:/car/instrumentcluster/map\0` and 8 NULs (URL at `0x2908b8`) |
 | ShowUI's URL | `0x18188a` (11 B) | `e8 51 cd 07 00 4c 89 e7 48 8b 30` → `call 0x1fe5e0 ; mov rdi,r12 ; mov rsi,[rax]` | `4c 89 e7 48 8d 35 24 f0 10 00 90` → `mov rdi,r12 ; lea rsi,[0x2908b8] ; nop` |
 
 The rest of the log text (`lternateDisplayUrl().c_str(), …`) stays in place,
@@ -503,16 +525,24 @@ string and posts it to the phone as a command without waiting for the
 phone's reply, so its result, and the check that throws on an error (Edit 3,
 "Exception risk"), does not depend on the URL.
 
+**The URL with ETA.** Releases 0.10.4 to 0.14.31 sent
+`maps:/car/instrumentcluster?showETA=yes` from the same sites: the log
+text `mCinemoCarPlay->ShowUI(\0maps:/car/instrumentcluster?showETA=yes\0`,
+the same call site. The locator recognises that form too. `status` shows
+it as `showui: PATCHED WITH ETA (…)`, `verify` as `ShowUI URL with ETA`,
+and `patchd` reports `mapurl: "outdated"`, for which the app shows
+`Status: Update needed`. A plan, an update's among them, writes the map
+URL there, and a revert restores the stock bytes from either form.
+
 **Found by** requestStream (Edit 3's "Found by"). Not applicable to a build
 whose name strings include `AlternateDisplays::setShowUiUrl()`: it adds
 carplay.conf's options to the ShowUI URL itself, and `status` shows
 `showui: NOT APPLIED (ShowUI URL: not applicable (…))`; there,
-`SHOW_UI_OPTIONS` in `/etc/carplay.conf` is what to change, and its default
-already asks for the card.
+`SHOW_UI_OPTIONS` in `/etc/carplay.conf` is what to change.
 
 - The log text: the one string starting `mCinemoCarPlay->ShowUI(`, reading
   as `mCinemoCarPlay->ShowUI( ::…CarPlayConstantsRepository::alternateDisplayUrl().c_str(), `
-  and more (stock) or as the patched 64 bytes. One `lea`, in requestStream,
+  and more (stock) or as either patched form's 64 bytes. One `lea`, in requestStream,
   loads it; nothing else loads any byte of its first 64 but, patched, the
   call site's `lea` at the URL; no RELA addend points into them.
 - The URL getter: `maps:/car/instrumentcluster` found once as its own
@@ -533,25 +563,26 @@ already asks for the card.
   the site, and no rel32 branch or call anywhere lands inside the 11 bytes.
 
 A dynamic relocation over either site refuses the edit. Like Edit 5, a
-build where it is not found gets the other edits without it, `status` and
-`probe` show `showui: NOT APPLIED (ShowUI URL: <reason>)`, and `patchd`
-reports `mapurl: "map"` for a patch holding Edit 5 alone.
+build where it is not found gets the other edits without it, and `status`
+and `probe` show `showui: NOT APPLIED (ShowUI URL: <reason>)`.
 
 One site patched and the other not, or a site holding the patched bytes up
 to some byte and the stock bytes after it, or the reverse (a write cut
-short; in the log text, a NUL at either of the patched form's NULs, where
-the stock text has none), reads as unrecognised (`ShowUI URL: partly
-patched`): `apply` refuses it and `revert` writes the whole backup. A
-region-wise `revert` also restores the backup's ShowUI URL sites wherever
-the target holds the patched bytes there. Every mode and both panels apply
-it. An apply over a patch without it adds its sites, and Edit 5's where
-they are stock or hold the URL with ETA. `status` shows `showui: ORIGINAL
-(…)` or `PATCHED (…)`, and `verify` `ShowUI URL stock` or `with ETA`.
-`patchd` reports `mapurl: "eta"` when it is in place; `"no-eta"`, for which
-the app shows `Status: Update needed`, when Edit 5 holds the URL with ETA,
-or one of Edits 5 and 6 is in place and the other stock; `"off"` when both
-are stock, as in a patch of a release without Edit 5, which an update's `activate`
-brings up to date.
+short; in the log text, a NUL where both patched forms have one, after
+`ShowUI(` or at the 64th byte, where the stock text has none), reads as
+unrecognised (`ShowUI URL: partly patched`): `apply` refuses it and
+`revert` writes the whole backup. A region-wise `revert` also restores the
+backup's ShowUI URL sites wherever the target holds either form's bytes
+there. Every mode and both panels apply it. An apply over a patch without
+it adds its sites, and Edit 5's where they are stock or hold the URL with
+ETA. `status` shows `showui: ORIGINAL (…)`, `PATCHED (…)` or `PATCHED
+WITH ETA (…)`, and `verify` `ShowUI URL stock`, `map` or `with ETA`.
+`patchd` reports `mapurl: "map"` when Edits 5 and 6 are in place, or the
+one of them a build has; `"outdated"`, for which the app shows
+`Status: Update needed`, when either holds the URL with ETA, or one of
+Edits 5 and 6 is in place and the other stock; `"off"` when both are
+stock, as in a patch of a release without Edit 5, which an update's
+`activate` brings up to date.
 
 carplay 23.12.3 has `setShowUiUrl`, so the edit does not apply there (nor
 do Edits 2–4, whose sites it lacks). On carplay 21.27.4 `probe` says
@@ -781,7 +812,8 @@ for the file it turned off, and the next install plans another build
 again, on trial.
 
 **The library.** `libwocpatch.so` (C, libc and libdl only, exporting only
-the open functions its redirects take, below) runs as
+the open functions its redirects take and the two its guidance hooks take,
+below) runs as
 a constructor of a preloaded library, after the libraries' own
 constructors and before carplay's: its static initialisers (Edit 5's site
 is one) and `main` have not run. It reads the plan and applies every edit
@@ -827,6 +859,87 @@ Auto's plan redirects `/etc/aapd.conf` ("Android Auto in memory"); carplay's
 has none. A library of an earlier release refuses a plan with a redirect
 whole (a kind of line it does not know), so the program runs as it ships.
 
+**The phone's guidance.** Once every edit is applied, and only then, the
+library also passes the phone's route guidance to waze-on-cluster's socket
+(`WOC_GUIDANCE_SOCKET`, `/run/waze-on-cluster/guidance.sock`, the tool's
+`guidance_socket`), by the hook `WOC_GUIDANCE_HOOK` names: arming writes
+`cinemo` for carplay and `someip` for aapd. A start armed by an earlier
+release's env file, without these lines, takes no hook; arming writes the
+env file again (the run's result kept), so the next start does. Each hook
+sends one datagram without waiting (dropped while nobody listens or the
+socket's queue is full) and then calls the program's own function with the
+same arguments, returning its result; nothing is changed on the way, and a
+hook that finds anything it does not expect sends nothing
+(`preload/wocpatch.c`, "The phone's guidance"; the datagrams:
+`src/guidance_hook.h`).
+
+- **carplay** makes its iAP2 session with the Cinemo SDK's
+  `CinemoCreateIAP(ICinemoIAP **)`, bound by name, which the library
+  exports: it calls the SDK's and, when the session is what it expects,
+  points the session object at a copy of its vtable whose `Open` (slot 5)
+  is the library's. `Open`'s fourth argument is carplay's configuration,
+  whose pointer at 0x78 is carplay's route guidance; when that object is
+  what it expects, the library points it at a copy of its 5-slot vtable
+  whose `RouteGuidanceUpdate` (slot 0) and `RouteGuidanceManeuverInformation`
+  (slot 1) are its own, then calls the SDK's `Open`.
+  `LaneGuidanceInformation` (slot 2) and the destructors stay carplay's.
+  Both objects' vtables are copied whole (every entry from slot 0 that
+  points into a loaded program's code, the session's at most 256, the route
+  guidance's exactly 5) and only the objects' own vtable pointers are
+  written: the SDK's and carplay's vtables stay as they are.
+
+  Each object is identified at run time by its C++ RTTI, the way the aapd
+  hook identifies its own, each vtable once with the answer kept: the
+  session's class implements Cinemo's `ICinemoIAP` (a public base at offset
+  0, as the SDK's `CinemoIAP` has it, beside `NmeUnknown`), and slot 5 is a
+  function of the library that defines that class (the SDK exports no name
+  for `Open`); the route guidance's class implements Cinemo's
+  `ICinemoIAPRouteGuidance` (as carplay's
+  `IapSessionWrapper::RouteGuidanceEvents` does) and its vtable is that
+  interface's 5 slots. The interfaces are checked, not carplay's or the
+  SDK's class names, so any build with these objects is hooked and no list
+  of builds is kept. An object that does not check is left alone: carplay
+  runs as it ships and the card uses the route box.
+
+  Every read of the SDK's or carplay's memory (the configuration's pointer,
+  the vtables and typeinfo, the callbacks' structs, their strings and lists)
+  is a copy through a pipe of the library's own: `write` returns `EFAULT`
+  for an address that cannot be read, so a layout other than the expected
+  one is an error, not a crash. (The head unit's Linux 4.14 kernels are
+  built without `process_vm_readv`.) Each callback's struct is copied
+  once, up to the last field carplay's own handlers read (at the same
+  offsets in carplay 22.28.3 and 23.12.3), and read from the copy. A
+  message goes out only when what it holds could be the SDK's: each "sent"
+  byte 0 or 1; each small enum that was sent within iAP2's range
+  (`routeGuidanceState` 0–6, `maneuverState` 0–3, display units 0–4,
+  `drivingSide` and `junctionType` 0–1); a list's entries readable where it
+  has any; each string readable and valid UTF-8 in its first 255 bytes (cut
+  before a character that does not fit there). One that does not is not
+  sent, and the next is looked at the same way. `maneuverType` and the
+  manoeuvre indices are not range-checked: they go out as the phone sent
+  them (the tool keeps at most 256 manoeuvres, and draws a type it has no
+  arrow for as the plain mark). A list goes out with its first 64 indices
+  (junction angles 16).
+- **aapd** sends Android Auto's guidance to the navigation through vsomeip,
+  whose `vsomeip_v3::application_impl::send(std::shared_ptr<message>)`
+  libvsomeip3 3.1.34 and 3.1.37 call through their vtable, bound by name;
+  the library exports it. For each message it asks the service (one call,
+  as `send` itself does); a ProjectedModeGuiding (0xFB35) request
+  `setGuidanceState` (9), `addEventsOnRoute` (11) or `updateEventsOnRoute`
+  (13) goes out with its payload as vsomeip sends it. The first message of
+  each type is checked once: vsomeip's `message_impl` with
+  `message_base_impl`'s `get_service`, `get_method` and
+  `get_interface_version` in its vtable, and the payload a `payload_impl`
+  with its `get_data` and `get_length`. Another type is passed on untouched.
+
+Each costs one datagram per call of the phone's guidance (about 1 to 2 a
+second while guiding); in carplay each call also makes 4 or 5 copies
+through the pipe (8 to 10 system calls), about 10 µs a call with the
+datagram on a desktop CPU (`make test-preload`'s programs; the datagram
+alone about 4 µs); every other vsomeip message in aapd, one comparison
+and one virtual call (about 10 ns on a desktop CPU, `make test-preload`'s
+programs). A crash of an armed start is boot recovery's as for the edits.
+
 **Arming.** The tool's drop-in for `carplay.service` has
 `EnvironmentFile=-/run/woc-preload/carplay.env`. Without that file carplay
 starts as it ships. Boot recovery writes it, only for a start it arms
@@ -834,7 +947,8 @@ starts as it ships. Boot recovery writes it, only for a start it arms
 `LD_PRELOAD` holds the unit's own preload (`carplay.service` has
 `Environment=LD_PRELOAD=/usr/lib/libschedconfig.so.1`; an `EnvironmentFile`
 setting replaces it, so it is read from the unit and kept first), then
-this version's library, and `WOC_PATCH_PLAN` and `WOC_PATCH_RESULT`. `/run`
+this version's library, `WOC_PATCH_PLAN`, `WOC_PATCH_RESULT`, and the
+guidance hook's `WOC_GUIDANCE_SOCKET` and `WOC_GUIDANCE_HOOK`. `/run`
 starts empty at every head-unit start, so a start is armed only by that
 boot's decision. carplay runs as `cia_13002` and is not setuid, so the
 loader honours the preload; the library and plan are world-readable.
@@ -1419,9 +1533,9 @@ original is unknown. The edit:
 
 - a 1280x720 stream with the UI in its top 1280x564 (margins 0x156 at
   0,0), the map slot's 2.27:1;
-- the safe area 592x432 at (336, 84): the CarPlay safe area of the map
-  slot, 504x368 at (286, 72), at the stream's scale, so the turn card stays
-  where the gauges leave the slot clear;
+- the safe area 592x432 at (336, 84): 504x368 at (286, 72) of the map
+  slot at the stream's scale, the part the gauges leave clear, so the
+  turn card stays there;
 - the density chosen (150–400 dpi in steps of 10, 180 by default; kept in
   `/var/opt/waze-on-cluster/aa-density`). A lower one makes the phone take
   the screen for a larger one: more map, smaller text.
@@ -1641,7 +1755,7 @@ Android Auto has the same recovery, with a counter of its own, and the
 sections below apply to aapd as to CarPlay, with `aapd.service`,
 `/var/opt/waze-on-cluster/aa-boot-recovery.json`, the shutdown record
 `shutdown-aapd` and the boot step `waze-on-cluster-aa-boot.service`
-(`recovery.js boot aapd`, `Before=aapd.service`). For the patch in memory
+(`woc-recovery boot aapd`, `Before=aapd.service`). For the patch in memory
 the restore turns it off as carplay's ("In memory"); for an earlier
 release's patch in the files it puts back aapd and aapd.conf. A SIGKILL of aapd ends it failed with `Result=signal`,
 `ExecMainCode=2`, `ExecMainStatus=9`; that is no crash, and the watcher
@@ -1702,7 +1816,7 @@ and a failing patch is not tried again:
   URL; earlier releases wrote `mapurl: true` for Edit 5's URL, the URL
   with ETA as a string, and no `showui`), and in `res` the geometry Edit 4
   advertised (pixel size, size in mm and safe area, as
-  `1088x480/138x61/504x368+286+72`; `false` for the stock one; releases
+  `1088x480/138x61/8x368+534+72`; `false` for the stock one; releases
   before 0.10.6 wrote none).
 - `/var/opt/waze-on-cluster/boot-recovery.json`, written whole: a
   temporary file, fsync'd, renamed over it, the folder fsync'd. A write
@@ -1748,7 +1862,7 @@ and a failing patch is not tried again:
   `/var/opt/mgu-deploy/restart-requested` (mgu-store deploy/README.md,
   "Safe mode"); boot recovery reads both.
 
-**The boot step** (`recovery.js boot`, `waze-on-cluster-boot.service`, a
+**The boot step** (`woc-recovery boot carplay`, `waze-on-cluster-boot.service`, a
 oneshot wanted by `multi-user.target`, `Before=carplay.service`, which
 `late.target` starts after `multi-user.target`). It reads the state, the
 previous start's shutdown record, `restart-requested`, the other service's
@@ -1757,7 +1871,16 @@ binary and, with no shutdown record, a `stat` of the two restart records
 and the boot's start time, and recmgr's newest crash key: when it arms a
 start, and when it counts a start whose CarPlay ran healthy and that ended
 with no record (below). It reads nothing else, and the binary only to
-restore it.
+restore it. The step is native (Rust, `../daemon/`), `recovery.js`'s
+`boot` rule for rule. A boot that needs more than counting, arming or
+turning the patch in memory off it hands whole to `recovery.js boot`
+before it reads anything else: a head unit that refuses our parts, a file
+that lacks its user's access, our backup beside the service's files,
+restart records to keep, a plan to make or adopt, or a cluster coding not
+published, other than high_4_1 or other than the plan was made for. Where
+`current/` holds no `woc-recovery` that runs and knows the step
+(`woc-recovery --check boot`; a rollback to an earlier release keeps the
+newer unit), the unit runs `recovery.js boot`.
 
 A start counts as failed only on evidence of a crash. The evidence is the
 restart record recmgr or crashhandler writes when it asks for a head-unit
@@ -1963,8 +2086,17 @@ patch again. A restore on a head unit that refuses our parts is recorded
 `by: "refused"`, not as `recovered`, and the app says `Not supported on
 this head unit` there.
 
-**The watcher** (`recovery.js`, `waze-on-cluster-recovery.service`, after
-the boot step) follows CarPlay by run (systemd's `InvocationID`). While a
+**The watcher** (`waze-on-cluster-recovery.service`, after the boot step)
+is native, `woc-recovery` (Rust, `../daemon/`): `recovery.js`'s watcher rule
+for rule, on the same files and locks. Its boot decision for each service
+as it starts (the same as the boot step's, plus a plan still to make and the
+cluster coding's check) and a restore of a patch written to a file run as
+`recovery.js` (`watcher-start`, `restore`), in a Node process that ends
+once they are done; a patch in memory it turns off itself. Where `current/`
+holds no `woc-recovery` that runs and knows the watcher (`woc-recovery
+--check watch`; a rollback to an earlier release keeps the newer unit), the
+unit runs `recovery.js`'s own watcher. It follows CarPlay by run
+(systemd's `InvocationID`). While a
 run is active it checks every second that its main PID is in `/proc` and
 asks systemd every 60 s, or at once when the PID is gone; while CarPlay is
 down it asks every 5 s. A run that ended `failed` (a `Result` other than
@@ -2040,5 +2172,8 @@ tool in the Store, or over SSH with `woc-patch.sh` as above.
 `CARPLAY_BIN` (carplay 22.28.3, the SHA above), `CARPLAY_BINS` (other
 carplay builds, separated by `:`), `AAPD_BIN` (aapd 22.39.3),
 `AAPD_CONF` and `AAPD_BINS` (other aapd builds, separated by `:`).
-`TEST_ONLY=<part of a name>` runs only the `recovery_test.js` tests it
-names.
+`TEST_ONLY=<part of a name>` runs only the `recovery_test.js` and
+`recovery_watcher_test.js` tests it names. The tests that run the watcher as
+a process run the native one, built for the host (`WOC_WATCHER`);
+`recovery_watcher_test.js` runs each of its cases on both watchers and
+requires the same files, starts and log from each.

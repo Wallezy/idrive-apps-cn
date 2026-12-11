@@ -170,18 +170,26 @@
         "AngleAcceleratorPedal": "s"
       }
     },
+    "de.bmw.powertrain.Powertrain": {
+      "instances": "1",
+      "attributes": {
+        "WheelMomentDrive4": "s"
+      }
+    },
     "de.bmw.infotainment.drivingexcitement.FES": {
       "instances": "1",
       "attributes": {
         "statusFESVehicleDynamicSwitchHMI": "rs",
         "statusSwitchDriveDynamicSport2": "rs",
-        "statusActualValueTorque2": "rs"
+        "statusActualValueTorque2": "rs",
+        "displaySportPowertrain": "s"
       }
     },
     "de.bmw.infotainment.drivingexcitement.Efficiencytainment": {
       "instances": "1",
       "attributes": {
-        "statusReasonPowerUpCombustionEngine": "rs"
+        "statusReasonPowerUpCombustionEngine": "rs",
+        "statusPowerTrainSailing": "rs"
       }
     },
     "de.bmw.infotainment.drivingexcitement.Efficiencytainment2": {
@@ -283,11 +291,31 @@
         "statusBordcomputerAverage": "rs",
         "statusBordcomputerTravelData": "rs",
         "statusBordcomputerElectricData": "rs",
+        "statusConsumptionAverageElectricVehicle": "rs",
         "statusKombiSelection": "rs",
         "statusDisplayElectricalPowerDistribution": "rs",
         "statusShowTimeDate": "rs",
         "timeDateUTC": "rs",
         "statusActiveCCMessage": "rs"
+      }
+    },
+    "de.bmw.infotainment.resetlogic.ResetLogic3": {
+      "instances": "1",
+      "attributes": {
+        "bcDataAll": "rs"
+      }
+    },
+    "de.bmw.infotainment.resetlogic.ResetLogic": {
+      "instances": "1",
+      "attributes": {
+        "bcDataAll": "rs",
+        "averageConsumption": "rs"
+      }
+    },
+    "de.bmw.infotainment.ConsumptionHistory3": {
+      "instances": "1",
+      "attributes": {
+        "resetOption": "rs"
       }
     },
     "com.harman.infotainment.systeminfrastructure.autotime.autotime.AutoTime": {
@@ -305,14 +333,22 @@
     "de.bmw.infotainment.hmi.hmimediastate.HmiMediaState": {
       "instances": "HMI_CID",
       "attributes": {
+        "menu": "rs",
         "playerMetadata": "rs",
         "mainMenuMetadata": "rs",
         "trackProgress": "rs",
         "coverArt": "rs"
       }
     },
+    "de.bmw.infotainment.entertainment.mediasource.MediaSource": {
+      "instances": "1",
+      "attributes": {
+        "activeSourceId": "rs",
+        "sources": "rs"
+      }
+    },
     "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
-      "instances": "CarPlayMedia",
+      "instances": "*",
       "attributes": {
         "currentItemMetadata": "rs",
         "currentItemTime": "rs",
@@ -385,6 +421,12 @@
       "broadcasts": [
         "popupMessage"
       ]
+    },
+    "de.bmw.infotainment.navigation.trafficwidget.TrafficWidget": {
+      "instances": "Main_Instance",
+      "attributes": {
+        "trafficLineForActiveGuidedRoute": "rs"
+      }
     },
     "de.bmw.infotainment.navigation.foresight.connected.ConnectedForesight": {
       "instances": "1",

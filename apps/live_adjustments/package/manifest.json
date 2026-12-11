@@ -169,7 +169,8 @@
     "de.bmw.infrastructure.VehicleCondition": {
       "instances": "1",
       "attributes": {
-        "VehicleCondition": "s"
+        "VehicleCondition": "s",
+        "vehicleConditionNoCrc": "s"
       }
     },
     "de.bmw.infotainment.drivingexcitement.FES": {

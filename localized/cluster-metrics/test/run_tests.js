@@ -853,7 +853,8 @@ function inBox(x, y, box) {
             const appVer = JSON.parse(fs.readFileSync(path.join(ROOT, 'apps', 'cluster_metrics', 'app.json'), 'utf8')).version;
             assert(cellsUpdated.STATUS_SUMMARY.Text1stRow.indexOf('v' + appVer) >= 0,
                 'STATUS_SUMMARY must display running app version v' + appVer + ', got: ' + cellsUpdated.STATUS_SUMMARY.Text1stRow);
-            assert(cellsUpdated.TAB_GENERAL && cellsUpdated.TAB_CLUSTER && cellsUpdated.TAB_HUD, 'MAIN 3 setting category tabs must populate');
+            assert(cellsUpdated.TAB_GENERAL && cellsUpdated.TAB_CLUSTER && cellsUpdated.TAB_HUD && cellsUpdated.TAB_ALERTS,
+                'MAIN 4 setting category tabs (General/Cluster/HUD/Alerts) must populate');
 
             // Navigate across General, Cluster, and HUD screens and exercise switches/checkboxes/dropdowns
             hu.ui.comp('TAB_GENERAL').emit('action', {});
@@ -882,12 +883,12 @@ function inBox(x, y, box) {
             hu.ui.comp('SET_CLUSTERSLOTMODE').emit('action', { row: 0 }); // 'panel_only'
             await wait(15);
             assert.strictEqual(hu.settings.get('clusterSlotMode'), 'panel_only');
-            hu.ui.comp('SET_WIDGETTRIP').emit('action', {});
+            hu.ui.comp('SET_WIDGETEFFICIENCY').emit('action', {});
             await wait(15);
-            assert.strictEqual(hu.settings.get('widgetTrip'), false);
-            hu.ui.comp('SET_WIDGETTRIP').emit('action', {});
+            assert.strictEqual(hu.settings.get('widgetEfficiency'), false);
+            hu.ui.comp('SET_WIDGETEFFICIENCY').emit('action', {});
             await wait(15);
-            assert.strictEqual(hu.settings.get('widgetTrip'), true);
+            assert.strictEqual(hu.settings.get('widgetEfficiency'), true);
             hu.ui.comp('SET_WIDGETMEDIA').emit('action', {});
             await wait(15);
             assert.strictEqual(hu.settings.get('widgetMedia'), false);
@@ -910,6 +911,18 @@ function inBox(x, y, box) {
             hu.ui.comp('SET_HUDLINE3').emit('action', { row: 1 }); // 'soc'
             await wait(15);
             assert.strictEqual(hu.settings.get('hudLine3'), 'soc');
+
+            hu.ui.comp('TAB_ALERTS').emit('action', {});
+            await wait(20);
+            assert(hu.stack.includes('ALERTS'), 'TAB_ALERTS must open ALERTS page');
+            assert.strictEqual(hu.settings.get('alertTires'), true);
+            assert.strictEqual(hu.settings.get('alertThermals'), true);
+            assert.strictEqual(hu.settings.get('alertElectrical'), true);
+            assert.strictEqual(hu.settings.get('alertBrakes'), true);
+            assert.strictEqual(hu.settings.get('alertColdRpm'), false);
+            assert.strictEqual(hu.settings.get('widgetEfficiency'), true);
+            assert.strictEqual(hu.settings.get('widgetPerformance'), true);
+            assert.strictEqual(hu.settings.get('widgetHealth'), true);
 
             // Open native DIAG screen via BTN_DIAG and verify all diagnostic rows populate including DIAG_HEADWAY & DIAG_CHARGING
             hu.ui.comp('BTN_DIAG').emit('action', {});
@@ -998,7 +1011,14 @@ function inBox(x, y, box) {
                 const spec = sigs[iname];
                 const wantInst = spec._instances || '1';
                 const availInsts = instMap[iname] || {};
-                assert(wantInst in availInsts, iname + ' instance "' + wantInst + '" missing in G30 catalog: ' + JSON.stringify(availInsts));
+                if (wantInst !== '*') {
+                    const wantList = Array.isArray(wantInst) ? wantInst : [wantInst];
+                    wantList.forEach((wi) => {
+                        if (wi !== '*') assert(wi in availInsts, iname + ' instance "' + wi + '" missing in G30 catalog: ' + JSON.stringify(availInsts));
+                    });
+                } else {
+                    assert(Object.keys(availInsts).length > 0, iname + ' has no instances in G30 catalog');
+                }
                 const catFields = inf.fields || {};
                 const catMethods = inf.methods || {};
                 const catEvents = inf.events || {};
@@ -1570,24 +1590,25 @@ function inBox(x, y, box) {
         model.telemetry.stage = 'D';
         model.telemetry.gear = 5;
 
-        // Cycle 1: KombiIF.statusKombiSelection change -> flips page 'media' -> 'trip'
+        // Cycle 1: KombiIF.statusKombiSelection change -> flips page 'media' -> 'efficiency'
         mt.feedKombiSelection({ statusActivationInstrumentPackContent: 1, statusActivationInstrumentPackBC: 10 }, 12000); // baseline
         assert.strictEqual(mt.feedKombiSelection({ statusActivationInstrumentPackContent: 2, statusActivationInstrumentPackBC: 11 }, 12500), true);
         mSnap = mt.snapshot(12500, false);
-        assert.strictEqual(mSnap.page, 'trip');
+        assert.strictEqual(mSnap.page, 'efficiency');
         model.telemetry.media = mSnap;
-        r.render(model, { enabled: true, rightWidgetMode: 'cycle' }, 12500);
-        assert.strictEqual(r.lastSummary.rightWidgetPage, 'trip');
+        const twoPageSet = { enabled: true, widgetMedia: true, widgetEfficiency: true, widgetPerformance: false, widgetHealth: false };
+        r.render(model, twoPageSet, 12500);
+        assert.strictEqual(r.lastSummary.rightWidgetPage, 'efficiency');
         assert.strictEqual(r.layers.right_widget.visible, true);
 
-        // Cycle 2: Left-stalk momentary button pulse (operationColumnStalks 0 -> 4 -> 0) -> flips 'trip' -> 'off' (when widgetTpms not enabled)
+        // Cycle 2: Left-stalk momentary button pulse (operationColumnStalks 0 -> 4 -> 0) -> flips 'efficiency' -> 'off'
         mt.feedStalk({ operationColumnStalks: 0 }, 13000); // baseline rest
         mt.feedStalk({ operationColumnStalks: 4 }, 13100); // press
         assert.strictEqual(mt.feedStalk({ operationColumnStalks: 0 }, 13220), true); // release
         mSnap = mt.snapshot(13220, false);
-        assert.strictEqual(mSnap.page, 'tpms');
+        assert.strictEqual(mSnap.page, 'performance');
         model.telemetry.media = mSnap;
-        r.render(model, { enabled: true, rightWidgetMode: 'cycle' }, 13220);
+        r.render(model, twoPageSet, 13220);
         assert.strictEqual(r.lastSummary.rightWidgetPage, 'off');
         assert.strictEqual(r.layers.right_widget.visible, false);
 
@@ -1602,8 +1623,45 @@ function inBox(x, y, box) {
         assert.strictEqual(mt.feedKombiSelection({ statusActivationInstrumentPackContent: 3, statusActivationInstrumentPackBC: 12 }, 15150), true);
         mSnap = mt.snapshot(15150, false);
         model.telemetry.media = mSnap;
-        r.render(model, { enabled: true, rightWidgetMode: 'cycle' }, 15150);
+        r.render(model, twoPageSet, 15150);
         assert.strictEqual(r.lastSummary.rightWidgetPage, 'media', '3rd genuine BC click must cycle right_widget back to media');
+
+        // Cycle 4: BC button reliability regression checks (zero polling, no dropped taps, no double-firing):
+        const mtRel = new MediaTracker();
+        mtRel.feedStalk({ operationColumnStalks: 0 }, 1000, 'stalk');
+        // 4a. Cyclic StatusFunctionsIndicators with BLINKEN_AUS (0) must NOT suppress a BC press!
+        mtRel.feedTurnSignal({ controlIndicateDirection: 'BLINKEN_AUS', activeFunctionIndicateDirection: 'BLINKEN_AUS' }, 1050);
+        mtRel.feedStalk({ operationColumnStalks: 4 }, 1100, 'stalk');
+        mtRel.feedTurnSignal({ controlIndicateDirection: 0, activeFunctionIndicateDirection: 0 }, 1130);
+        // Staggered older 0 frame from IndicatorSteeringColumnComplete must NOT cancel the active press!
+        assert.strictEqual(mtRel.feedStalk({ operationColumnStalks: 0 }, 1140, 'stalk_complete'), false);
+        assert.strictEqual(mtRel.feedStalk({ operationColumnStalks: 0 }, 1180, 'stalk'), true,
+            'BC press during BLINKEN_AUS heartbeat & staggered Complete frame must still register');
+        assert.strictEqual(mtRel.bcClicks, 1);
+
+        // 4b. Cross-source delayed KombiIF status update within 450ms must NOT double-count the same press!
+        mtRel.feedKombiSelection({ statusActivationInstrumentPackContent: 1, statusActivationInstrumentPackBC: 1 }, 1000);
+        assert.strictEqual(mtRel.feedKombiSelection({ statusActivationInstrumentPackContent: 2, statusActivationInstrumentPackBC: 2 }, 1450), false,
+            'delayed KombiIF update 270ms after stalk_bc must not double-count');
+        assert.strictEqual(mtRel.bcClicks, 1);
+
+        // 4c. Long hold (>= 160ms..1500ms) confirms ONCE while held and NEVER double-fires on release!
+        mtRel.feedStalk({ operationColumnStalks: 4 }, 2000, 'stalk');
+        assert.strictEqual(mtRel.feedStalk({ operationColumnStalks: 4 }, 2200, 'stalk'), true, 'hold >= 160ms fires once while held');
+        assert.strictEqual(mtRel.feedStalk({ operationColumnStalks: 4 }, 2600, 'stalk'), false, 'continued hold must not repeat');
+        assert.strictEqual(mtRel.feedStalk({ operationColumnStalks: 4 }, 3400, 'stalk'), false, 'long hold must not repeat');
+        assert.strictEqual(mtRel.feedStalk({ operationColumnStalks: 0 }, 3500, 'stalk'), false, 'release after hold-confirm must not double-fire');
+        assert.strictEqual(mtRel.bcClicks, 2);
+
+        // 4d. Actual turn signal (TIPP_BLINKEN_LINKS_EIN) DOES suppress stalk click without corrupting _stalkRest
+        mtRel.feedTurnSignal({ controlIndicateDirection: 'TIPP_BLINKEN_LINKS_EIN', activeFunctionIndicateDirection: 'TIPPBLINKEN_LINKS' }, 4000);
+        mtRel.feedStalk({ operationColumnStalks: 1 }, 4020, 'stalk');
+        assert.strictEqual(mtRel.feedStalk({ operationColumnStalks: 0 }, 4120, 'stalk'), false, 'active turn signal must suppress stalk click');
+        mtRel.feedTurnSignal({ controlIndicateDirection: 'BLINKEN_AUS', activeFunctionIndicateDirection: 'BLINKEN_AUS' }, 4200);
+        // After turn signal clears (>250ms), next BC press works immediately (rest was NOT corrupted!)
+        mtRel.feedStalk({ operationColumnStalks: 4 }, 4600, 'stalk');
+        assert.strictEqual(mtRel.feedStalk({ operationColumnStalks: 0 }, 4680, 'stalk'), true, 'BC press after turn signal clears must work cleanly');
+        assert.strictEqual(mtRel.bcClicks, 3);
 
         // Fallback rendering when audio source has no cover art or is inactive
         model.telemetry.media = { active: true, title: 'FM 88.5 KQED', artist: 'Live Radio', cover: null, playing: true, page: 'media', bcStep: 0 };
@@ -1616,7 +1674,7 @@ function inBox(x, y, box) {
     });
 
     /* 16. v0.7.1: Int64 CoverArt Update (Never Stuck), CJK Title/Artist Rendering, Widget Checkboxes & Charging Finish Time + Power Meter */
-    await test('v0.7.1: Int64 coverArt updates across tracks, Chinese/Japanese titles render cleanly, and Charging locks finish-time + kW meter', () => {
+    await test('v0.7.1: Int64 coverArt updates across tracks, mid-track cover recovery, Chinese/Japanese titles & Charging power meter', async () => {
         // A. Cover art must NEVER stick when BMW sends Int64 object coverArtId ({ high: 0, low: 1 }) or reuses IDs!
         const mt = new MediaTracker();
         const cvBlue = new Canvas(64, 64);
@@ -1636,6 +1694,48 @@ function inBox(x, y, box) {
         let snap2 = mt.snapshot(2050, false);
         assert(snap2.coverRev > snap1.coverRev && snap2.cover.id !== snap1.cover.id, 'second track cover must invalidate Int64 collision cache');
         assert(snap2.cover.d[0] > snap2.cover.d[2], 'second cover must update to red artwork');
+
+        // A2. Mid-track initial connect recovery: initial empty totalSize=0 frame must NOT poison refetch,
+        //     and bounded retry must pull coverArt automatically when already playing mid-track on connect!
+        const mtMid = new MediaTracker();
+        let coverQueries = 0;
+        mtMid.start({
+            signals: {
+                watch(iface, _inst, handlers) {
+                    if (iface === 'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState') {
+                        // Simulate mid-track connect where metadata arrives before coverArt is ready
+                        handlers.playerMetadata({ firstLineText: 'Mid-Track Song', firstLineType: 3, secondLineText: 'Mid Artist', secondLineType: 1 });
+                        handlers.coverArt({ coverArtId: 0, totalSize: 0, offset: 0, coverArt: [] });
+                        return Promise.resolve({
+                            proxy: {
+                                getValue(field) {
+                                    if (field === 'coverArt') {
+                                        coverQueries++;
+                                        if (coverQueries === 1) return Promise.resolve({ coverArtId: 0, totalSize: 0, offset: 0, coverArt: [] });
+                                        return Promise.resolve({ coverArtId: 9, totalSize: pngBlue.length, offset: 0, coverArt: pngBlue });
+                                    }
+                                    return Promise.resolve(null);
+                                },
+                            },
+                            shutdown() {},
+                        });
+                    }
+                    return Promise.resolve({ proxy: { getValue: () => Promise.resolve(null) }, shutdown() {} });
+                },
+            },
+        }, { info() {}, warn() {} }, { skipStalk: true, coverRetryDelaysMs: [60, 120, 240] });
+        await new Promise((res) => setTimeout(res, 450));
+        assert(coverQueries >= 2, 'mid-track connect must retry coverArt automatically after initial empty frame, got queries=' + coverQueries);
+        assert(mtMid.cover && mtMid.cover.d[2] > mtMid.cover.d[0], 'mid-track connect must decode recovered album art without skipping tracks');
+        assert.strictEqual(mtMid._coverRefetchTimer, null, 'cover retry timer must stop immediately once album art loads');
+
+        // A3. Failing CarPlay COVER_FILE path must NEVER cancel an in-flight SOME/IP coverArt decode
+        mtMid.feedHmiMetadata({ firstLineText: 'Race Track', firstLineType: 3, secondLineText: 'Race Artist', secondLineType: 1 }, 5000);
+        mtMid.feedHmiCoverArt({ coverArtId: 10, totalSize: pngRed.length, offset: 0, coverArt: pngRed }, false);
+        mtMid._loadCoverFile('/nonexistent/cluster-metrics-missing-cover.jpg');
+        await new Promise((res) => setTimeout(res, 110));
+        assert(mtMid.cover && mtMid.cover.d[0] > mtMid.cover.d[2], 'failed COVER_FILE lookup must never cancel in-flight SOME/IP coverArt decode');
+        mtMid.stop();
 
         // B. Chinese & Japanese title/artist preservation (never "[Track]") + Canvas glyph rendering + CJK pagination
         const jpTitle = '\u591c\u306b\u99c6\u3051\u308b'; // "Yoru ni Kakeru"
@@ -1691,8 +1791,9 @@ function inBox(x, y, box) {
             'Chinese & Japanese glyphs must draw crisp bright pixels (title=' + titleGlyphPixels + ', artist=' + artistGlyphPixels + ')');
 
         // C. Checkbox cycling + Charge detection + Charging widget lock + Charging speed hero meter
-        r.render(model, { enabled: true, widgetMedia: false, widgetTrip: false }, 4200);
-        assert.strictEqual(r.lastSummary.rightWidgetPage, 'off', 'both checkboxes unchecked -> right_widget off when not charging');
+        const allWidgetsOff = { enabled: true, widgetMedia: false, widgetEfficiency: false, widgetPerformance: false, widgetHealth: false };
+        r.render(model, allWidgetsOff, 4200);
+        assert.strictEqual(r.lastSummary.rightWidgetPage, 'off', 'all widget checkboxes unchecked -> right_widget off when not charging');
         assert.strictEqual(r.layers.right_widget.visible, false);
 
         const chgRaw = {
@@ -1707,8 +1808,8 @@ function inBox(x, y, box) {
 
         model.telemetry.hvKw = -3.5;
         model.telemetry.charging = chgOn;
-        // Even with BOTH widgetMedia=false and widgetTrip=false, charging forces rightWidgetPage='charging'!
-        r.render(model, { enabled: true, widgetMedia: false, widgetTrip: false }, 5100);
+        // Even with all normal widgets off, charging forces rightWidgetPage='charging'!
+        r.render(model, allWidgetsOff, 5100);
         assert.strictEqual(r.lastSummary.isCharging, true);
         assert.strictEqual(r.lastSummary.rightWidgetPage, 'charging', 'charging widget must auto-activate and cannot be turned off while charging');
         assert.strictEqual(r.layers.right_widget.visible, true);
@@ -1722,7 +1823,7 @@ function inBox(x, y, box) {
         assert.strictEqual(chgOff.active, false);
         model.telemetry.charging = chgOff;
         model.telemetry.hvKw = 0.2;
-        r.render(model, { enabled: true, widgetMedia: false, widgetTrip: false }, 6100);
+        r.render(model, allWidgetsOff, 6100);
         assert.strictEqual(r.lastSummary.isCharging, false);
         assert.strictEqual(r.lastSummary.rightWidgetPage, 'off', 'charging widget must disable automatically when not charging');
         mt.stop();
@@ -2155,7 +2256,7 @@ function inBox(x, y, box) {
                 charging: tzState,
             },
         };
-        const opts = { enabled: true, widgetMedia: true, widgetTrip: true };
+        const opts = { enabled: true, widgetMedia: true, widgetEfficiency: true, widgetPerformance: false, widgetHealth: false };
         r.render(model, opts, 1000);
         assert.strictEqual(r.lastSummary.rightWidgetPage, 'charging', 'charging must auto-open on charging widget');
         model.telemetry.media.bcStep = 6;
@@ -2163,7 +2264,7 @@ function inBox(x, y, box) {
         assert.strictEqual(r.lastSummary.rightWidgetPage, 'media', '1st BC click while charging must switch to media');
         model.telemetry.media.bcStep = 7;
         r.render(model, opts, 1400);
-        assert.strictEqual(r.lastSummary.rightWidgetPage, 'trip', '2nd BC click while charging must switch to trip');
+        assert.strictEqual(r.lastSummary.rightWidgetPage, 'efficiency', '2nd BC click while charging must switch to efficiency');
         model.telemetry.media.bcStep = 8;
         r.render(model, opts, 1600);
         assert.strictEqual(r.lastSummary.rightWidgetPage, 'off', '3rd BC click while charging must hide right widget');
@@ -2171,14 +2272,14 @@ function inBox(x, y, box) {
         r.render(model, opts, 1800);
         assert.strictEqual(r.lastSummary.rightWidgetPage, 'charging', '4th BC click must cycle back to charging');
 
-        // D. Smart alert preview auto-switches right_widget to 'tpms' & HUD (and NEVER draws tiny text on brake_rail)
+        // D. Smart alert preview auto-switches right_widget to temporary 'alert:tpms' pin & HUD (and NEVER draws tiny text on brake_rail)
         model.previewAlert = {
             id: 'tpms', severity: 'red', corner: 'FL', seq: 1,
             label: 'FL 21psi', hudText: 'Tire Pressure Critical', title: 'TIRE FLAT - CRITICAL',
             detail: 'Front Left: 21 psi (Target 35 psi)',
         };
         r.render(model, opts, 2000);
-        assert.strictEqual(r.lastSummary.rightWidgetPage, 'tpms', 'previewAlert must auto-switch right_widget to tpms alert view');
+        assert.strictEqual(r.lastSummary.rightWidgetPage, 'alert:tpms', 'previewAlert must auto-switch right_widget to alert:tpms pin');
         assert.strictEqual(r.layers.brake_rail.visible, false, 'brake_rail must stay hidden in Park without tiny alert text');
     });
 
@@ -2252,6 +2353,29 @@ function inBox(x, y, box) {
         assert.strictEqual(alphaAt(1400, 600), 0, 'backdrop must NOT spill onto bottom-left map at (1400, 600)');
         assert(alphaAt(1560, 592) > 20, 'backdrop must reach bottom-right gauge curve at (1560, 592)');
         assert.strictEqual(alphaAt(1560, 606), 0, 'backdrop must stop cleanly above Power % / 100% strip at y>=604');
+
+        // Verify gaugeCalGrid renders transparent coordinate grid + magenta/yellow boundary contour without widget clutter
+        const rCal = new OverlayRenderer({ allowPanel: true });
+        const calModel = {
+            units: unitsMod.US_PRESET,
+            profile: { vehicleType: 'phev', engineOn: false, mode: 'ev_drive', isEv: true, isCold: false, coldCeilingRpm: null, alert: null },
+            efficiency: { evKmPerKwh: 5.5, fuelLPer100km: null, isDfco: false },
+            telemetry: { speedKmh: 0, rpm: 0, hvKw: 0, soc: 70, stage: 'P', program: 'D', gear: null, frictionG: 0, media: { active: true, title: 'Song', artist: 'Art', page: 'media', bcStep: 0 } },
+        };
+        rCal.render(calModel, { enabled: true, gaugeCalGrid: true, widgetMedia: false, widgetTrip: false, widgetTpms: false }, 20000);
+        assert.strictEqual(rCal.lastSummary.rightWidgetPage, 'cal_grid', 'gaugeCalGrid must switch right_widget into cal_grid mode');
+        assert.strictEqual(rCal.layers.right_widget.visible, true);
+        const gcv = rCal.layers.right_widget.cv;
+        let magPx = 0, yelPx = 0, transPx = 0;
+        for (let i = 0; i < gcv.d.length; i += 4) {
+            const r0 = gcv.d[i], g0 = gcv.d[i + 1], b0 = gcv.d[i + 2], a0 = gcv.d[i + 3];
+            if (a0 === 0) transPx++;
+            else if (a0 > 200 && r0 > 220 && b0 > 180 && g0 < 120) magPx++;
+            else if (a0 > 200 && r0 > 220 && g0 > 190 && b0 < 100) yelPx++;
+        }
+        assert(magPx > 400, 'calibration grid must draw magenta outer gauge contour, got ' + magPx);
+        assert(yelPx > 250, 'calibration grid must draw yellow left seam contour, got ' + yelPx);
+        assert(transPx > gcv.w * gcv.h * 0.75, 'calibration grid must stay mostly transparent so stock gauge shows through');
     });
 
     /* 22. v0.8.6: Two-Level Stacked HUD Lane Guidance & Promotion Slide-Down Animation */
@@ -2285,10 +2409,64 @@ function inBox(x, y, box) {
             recommendedCarPositionLaneIndex: 3,
         };
 
-        // A. Multi-row decoding self-orders by distanceToDestination (larger dtd = immediate lower row)
-        const decReversed = decodeLanes({ rows: [rowUpcoming, rowImmediate] });
+        // A. Multi-row decoding self-orders by distanceToDestination (larger dtd = immediate lower row) & decodes carPositionLaneIndex
+        const decReversed = decodeLanes({ rows: [rowUpcoming, rowImmediate], carPositionLaneIndex: 2 });
         assert(decReversed && decReversed.uid === '10' && decReversed.next && decReversed.next.uid === '11',
             'decodeLanes must place larger dtd row in primary lower slot and smaller dtd row in upper next slot');
+        assert.strictEqual(decReversed.carPos, 2, 'carPositionLaneIndex=2 must decode to carPos=2');
+        const decUnknownCarPos = decodeLanes({ rows: [rowImmediate], carPositionLaneIndex: 255 });
+        assert.strictEqual(decUnknownCarPos.carPos, null, 'carPositionLaneIndex=255 (unavailable) must decode to carPos=null');
+
+        // A2. Ego-lane blue chevron draws ONLY under carPos (no redundant blue bar under highlighted lanes)
+        const { windowLanes } = require(path.join(APP_DIR, 'hud_nav_renderer'));
+        const laneTestCv = new Canvas(NW, NH);
+        const countBlueUnder = (cv, x0, x1) => {
+            let n = 0;
+            for (let y = 219; y < NH; y++) {
+                for (let x = x0; x < x1; x++) {
+                    const o = (y * NW + x) * 4;
+                    if (cv.d[o + 3] > 180 && cv.d[o + 2] > 200 && cv.d[o + 2] > cv.d[o] + 100) n++;
+                }
+            }
+            return n;
+        };
+        const baseTurnNoCar = {
+            kind: 'turn', dir: 'RIGHT', dist: '500', unit: 'ft',
+            lanes: {
+                lanes: [
+                    { follow: 'NONE', follows: [], others: ['STRAIGHT_ON'], hi: false, info: 'NONE' },
+                    { follow: 'STRAIGHT_ON', follows: ['STRAIGHT_ON'], others: [], hi: true, info: 'NONE' },
+                    { follow: 'RIGHT', follows: ['RIGHT'], others: [], hi: true, info: 'NONE' },
+                ],
+                rec: 2,
+                carPos: null,
+                markers: ['SOLID', 'DASHED', 'DASHED', 'SOLID'],
+            },
+        };
+        drawHudNav(laneTestCv, baseTurnNoCar, { hideRoad: true });
+        assert.strictEqual(countBlueUnder(laneTestCv, 0, NW), 0,
+            'when carPos is null, NO redundant blue underline bar may appear under highlighted lanes');
+
+        const baseTurnWithCar = Object.assign({}, baseTurnNoCar, {
+            lanes: Object.assign({}, baseTurnNoCar.lanes, { carPos: 1 }),
+        });
+        assert.notStrictEqual(hudNavKey(baseTurnNoCar), hudNavKey(baseTurnWithCar), 'hudNavKey must change when carPos changes');
+        drawHudNav(laneTestCv, baseTurnWithCar, { hideRoad: true });
+        // 3 lanes of width 40 centered at x=132 -> x = 72..192: lane 0 [72..112], lane 1 [112..152], lane 2 [152..192]
+        assert(countBlueUnder(laneTestCv, 112, 152) > 35, 'ego-lane blue chevron must draw centered beneath lane 1 (carPos=1)');
+        assert.strictEqual(countBlueUnder(laneTestCv, 72, 112), 0, 'no blue chevron under unoccupied lane 0');
+        assert.strictEqual(countBlueUnder(laneTestCv, 152, 192), 0, 'no blue chevron under unoccupied highlighted lane 2');
+
+        // A3. 8-lane windowing preserves and offsets carPos cleanly
+        const eightLanes = {
+            lanes: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ follow: i >= 5 ? 'RIGHT' : 'NONE', follows: i >= 5 ? ['RIGHT'] : [], others: ['STRAIGHT_ON'], hi: i >= 5, info: 'NONE' })),
+            rec: 6,
+            carPos: 4,
+            markers: ['SOLID', 'DASHED', 'DASHED', 'DASHED', 'DASHED', 'DASHED', 'DASHED', 'DASHED', 'SOLID'],
+        };
+        const w8 = windowLanes(eightLanes);
+        assert.strictEqual(w8.lanes.length, 6);
+        assert.strictEqual(w8.carPos, 2, '8-lane window [2..7] must remap carPos=4 -> 2');
 
         // B. NavTracker tracks 2 stacked rows and fires promotion animation when upper row promotes into lower row
         const nt = new NavTracker({ crStatusPath: '/nonexistent/cr', wazeStatusPath: '/nonexistent/woc' });
@@ -2418,16 +2596,16 @@ function inBox(x, y, box) {
         const aV12 = detectAnomaly({ v12: 11.5 }, unitsMod.US_PRESET, aState, 6500);
         assert.strictEqual(aV12.hudText, '12V Battery Critical');
 
-        // Verify normal 4-wheel TPMS widget + alert auto-switch + BC dismiss (even when bcStep starts at 1!)
+        // Verify normal Vehicle Health (4-wheel Tires + Vitals) + temporary alert pin auto-switch + BC dismiss!
         const r = new OverlayRenderer({ allowPanel: true });
-        const settingsObj = { enabled: true, widgetMedia: true, widgetTrip: true, widgetTpms: true };
+        const settingsObj = { enabled: true, widgetMedia: true, widgetEfficiency: true, widgetPerformance: false, widgetHealth: true };
         const m = {
             units: unitsMod.US_PRESET,
             profile: { vehicleType: 'phev', engineOn: false, mode: 'ev_drive', isEv: true, isCold: false, coldCeilingRpm: null, alert: null },
             efficiency: { evKmPerKwh: 6.2, fuelLPer100km: null, isDfco: false },
             telemetry: {
                 speedKmh: 72, rpm: 0, hvKw: 12.0, soc: 74, stage: 'D', program: 'D', gear: 5, frictionG: 0,
-                oilTempC: 90, coolantTempC: 88, v12: 14.1, soc12: 88,
+                oilTempC: 90, coolantTempC: 88, gearboxOilC: 82, battTempC: 27, hvVolts: 364, v12: 14.1, soc12: 88,
                 tpms: {
                     FL: { pressureBar: 2.41, targetBar: 2.41, tempC: 26 },
                     FR: { pressureBar: 2.41, targetBar: 2.41, tempC: 27 },
@@ -2437,25 +2615,25 @@ function inBox(x, y, box) {
                 media: { active: true, playing: true, title: 'The Daily', artist: 'NYT', bcStep: 2 },
             },
         };
-        // Step 2 in ['media', 'trip', 'tpms', 'off'] -> normal 4-wheel 'tpms' view!
+        // Step 2 in ['media', 'efficiency', 'health', 'off'] -> frameless Vehicle Health view!
         r.render(m, settingsObj, 3000);
-        assert.strictEqual(r.lastSummary.rightWidgetPage, 'tpms');
+        assert.strictEqual(r.lastSummary.rightWidgetPage, 'health');
         let belowSafe = 0;
-        for (let y = 428; y < r.layers.right_widget.cv.h; y++) {
+        for (let y = 456; y < r.layers.right_widget.cv.h; y++) {
             for (let x = 0; x < r.layers.right_widget.cv.w; x++) {
                 if (r.layers.right_widget.cv.d[(y * r.layers.right_widget.cv.w + x) * 4 + 3] > 0) belowSafe++;
             }
         }
-        assert.strictEqual(belowSafe, 0, 'normal 4-wheel TPMS widget must keep ry >= 428 clear');
+        assert.strictEqual(belowSafe, 0, 'frameless Vehicle Health widget must keep ry >= 456 clear above locked page dots');
 
-        // Driver is on 'trip' (bcStep = 1), then TPMS Low Alert fires -> auto-switches to 'tpms' + shows HUD alert!
+        // Driver is on 'efficiency' (bcStep = 1), then TPMS Low Alert fires -> auto-switches to 'alert:tpms' pin + shows HUD alert!
         m.telemetry.media.bcStep = 1;
         r.render(m, settingsObj, 3200);
-        assert.strictEqual(r.lastSummary.rightWidgetPage, 'trip');
+        assert.strictEqual(r.lastSummary.rightWidgetPage, 'efficiency');
 
         m.profile.alert = aTpms;
         r.render(m, settingsObj, 3400);
-        assert.strictEqual(r.lastSummary.rightWidgetPage, 'tpms', 'alert must auto-switch right_widget to tpms alert view');
+        assert.strictEqual(r.lastSummary.rightWidgetPage, 'alert:tpms', 'alert must auto-switch right_widget to temporary alert:tpms pin');
         assert(r.lastSummary.activeAlert && r.lastSummary.activeAlert.hudText === 'Tire Pressure Low');
         let hudRow3Lit = 0;
         for (let y = 74; y < 99; y++) {
@@ -2465,7 +2643,7 @@ function inBox(x, y, box) {
         }
         assert(hudRow3Lit > 120, 'HUD Row 3 must render readable "Tire Pressure Low" message');
 
-        // Driver presses BC once (bcStep 1 -> 2): HUD alert MUST dismiss AND right_widget MUST switch to 'media' (NOT stay on 'tpms'!)
+        // Driver presses BC once (bcStep 1 -> 2): HUD alert MUST dismiss AND right_widget MUST switch to 'media' (NOT stay on alert!)
         m.telemetry.media.bcStep = 2;
         r.render(m, settingsObj, 3600);
         assert.strictEqual(r.lastSummary.alertDismissed, true, 'BC press must dismiss active alert');
@@ -2669,10 +2847,12 @@ function inBox(x, y, box) {
                 return Promise.resolve({ shutdown() { closed = true; }, get closed() { return closed; } });
             },
         };
-        hub.syncDemand({ enabled: true, vehicle: 'phev', iceChargeBar: true }, {});
+        hub.syncDemand({ enabled: true, vehicle: 'phev', iceChargeBar: true, widgetConsumption: false }, {});
         assert.strictEqual(hub.activeWatchers().effReason, true, 'effReason must watch when iceChargeBar is enabled on PHEV');
-        hub.syncDemand({ enabled: true, vehicle: 'phev', iceChargeBar: false }, {});
-        assert.strictEqual(hub.activeWatchers().effReason, false, 'effReason must tear down when iceChargeBar is disabled');
+        hub.syncDemand({ enabled: true, vehicle: 'phev', iceChargeBar: false, widgetConsumption: true }, {});
+        assert.strictEqual(hub.activeWatchers().effReason, true, 'effReason must stay active while Efficiency widget is enabled on PHEV');
+        hub.syncDemand({ enabled: true, vehicle: 'phev', iceChargeBar: false, widgetConsumption: false }, {});
+        assert.strictEqual(hub.activeWatchers().effReason, false, 'effReason must tear down when iceChargeBar and Efficiency widget are both disabled');
         hub.stop();
 
         // 4. OverlayRenderer Option D visual rendering, layout isolation & 0ms brake priority
@@ -2951,14 +3131,23 @@ function inBox(x, y, box) {
         assert.strictEqual(snapTrip.tripMinutes, 85);
         hub.stop();
 
-        // 3. Media wing backdrop calibration (top inset y>=91, bottom inset y<=599, middle-right reaches x=1768 at y=358)
+        // 3. Media wing backdrop calibration (direct 112-intersection grid homography against live 530e KOMBI4)
         const { buildStockBackdrop } = require(path.join(APP_DIR, 'image_decode'));
         const cov = { w: 176, h: 176, d: Buffer.alloc(176 * 176 * 4, 210) };
         const bg = buildStockBackdrop(cov, 536, 520, { ox: 1244, oy: 88, vx: 220, vy: 274 });
         const alphaAt = (wx, wy) => bg[((wy - 88) * 536 + (wx - 1244)) * 4 + 3];
+        const redAt = (wx, wy) => bg[((wy - 88) * 536 + (wx - 1244)) * 4];
         assert.strictEqual(alphaAt(1300, 90), 0, 'top edge must stay inset cleanly below y=90');
         assert.strictEqual(alphaAt(1520, 600), 0, 'bottom edge must stay inset cleanly above y=600');
-        assert(alphaAt(1768, 358) > 35, 'middle-right backdrop must reach cyan arc around x=1768 at y=358, got alpha=' + alphaAt(1768, 358));
+        assert(alphaAt(1766, 356) > 35, 'middle-right backdrop must reach inner cyan arc at (1766, 356), got alpha=' + alphaAt(1766, 356));
+        assert(alphaAt(1650, 200) > 35, 'upper-right backdrop must reach cyan arc at (1650, 200), got alpha=' + alphaAt(1650, 200));
+        assert.strictEqual(alphaAt(1736, 455), 0, 'lower-right backdrop must NOT extrude past cyan rim at (1736, 455)');
+        assert.strictEqual(alphaAt(1698, 515), 0, 'lower-right backdrop must NOT extrude past cyan rim at (1698, 515)');
+        assert.strictEqual(alphaAt(1602, 598), 0, 'bottom-right corner must round inside cyan rim at (1602, 598)');
+        assert.strictEqual(alphaAt(1380, 160), 0, 'upper-left backdrop must NOT extrude left of faint gray boomerang at (1380, 160)');
+        assert(redAt(1440, 250) < 15, 'mid-left album art must NOT extrude left of faint gray boomerang at (1440, 250), got r=' + redAt(1440, 250));
+        assert(redAt(1505, 355) < 15, 'inner elbow album art must stay inside faint gray boomerang vertex at (1505, 355), got r=' + redAt(1505, 355));
+        assert(redAt(1555, 355) > 120, 'inside boomerang right of elbow at (1555, 355) must render album art, got r=' + redAt(1555, 355));
 
         // 4. Cluster below_speed & map_speed per-line Off settings
         const r = new OverlayRenderer({ allowPanel: true });
@@ -3022,7 +3211,7 @@ function inBox(x, y, box) {
         } = require(path.join(APP_DIR, 'nav_tracker'));
         const {
             NW: HUD_NAV_W, NH: HUD_NAV_H, ROAD_W: HUD_ROAD_W, ROAD_H: HUD_ROAD_H,
-            drawHudAlertCard, drawHudAlertBanner,
+            drawHudAlertCard, drawHudAlertBanner, shortAlertLabel,
         } = require(path.join(APP_DIR, 'hud_nav_renderer'));
 
         const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-hud-alerts-'));
@@ -3138,6 +3327,32 @@ function inBox(x, y, box) {
         assert.strictEqual(sUnkFs.yieldHud, true);
         assert.strictEqual(sUnkFs.yieldReason, 'unseen_foresight_num_99');
         tracker.feedDisplayForesight({ dispForesightEvent: 'KEINE_ANZEIGE', dispSpeedForesightDistance: 65535 }, tNow + 200);
+
+        // 5b. BMW NaviCommonTypes.Distance struct & DelayTime struct on "Object detected" popup -> preserves distance & clean "OBJECT" pill label
+        const decObjPopup = decodeTrafficPopupArgs([true, 'CID_RECO_POPUP_WITH_SPEECH', {
+            eventName: 'Object detected',
+            eventTextCause: '',
+            distanceToEvent: { unit: 'FEET', displayLength: 500, rawLengthMeter: 152.4 },
+            eventDelay: { valid: true, timebase: 'MINUTES', duration: 4 },
+        }], 'traffic_popup2');
+        assert.strictEqual(decObjPopup.action, 'render');
+        assert.strictEqual(decObjPopup.alert.icon, 'hazard');
+        assert.strictEqual(decObjPopup.alert.dist, '500', 'NaviCommonTypes.Distance displayLength must populate dist');
+        assert.strictEqual(decObjPopup.alert.unit, 'ft', 'NaviCommonTypes.Distance unit FEET must map to ft');
+        assert(Math.abs(decObjPopup.alert.metres - 152.4) < 0.1, 'NaviCommonTypes.Distance rawLengthMeter must populate metres');
+        assert.strictEqual(decObjPopup.alert.subtitle, '+4 min', 'DelayTime struct (MINUTES=4) must decode to +4 min');
+        assert.strictEqual(shortAlertLabel(decObjPopup.alert), 'OBJECT', 'Object detected must shorten cleanly to OBJECT (never Object d)');
+        assert.strictEqual(shortAlertLabel({ title: 'Pothole ahead' }), 'POTHOLE', 'unmapped multi-word alert must prefer first whole word');
+
+        // Fallback when rawLengthMeter is 0 but displayLength + unit are valid
+        const decObjNoRawM = decodeTrafficPopupArgs([true, 'INFO', {
+            eventName: 'Object detected',
+            distanceToEvent: { unit: 'MILE_US', displayLength: 0.4, rawLengthMeter: 0 },
+        }], 'traffic_popup2');
+        assert.strictEqual(decObjNoRawM.alert.dist, '0.4');
+        assert.strictEqual(decObjNoRawM.alert.unit, 'mi');
+        assert.strictEqual(decObjNoRawM.alert.inside, false, '0.4 mi with rawLengthMeter=0 must not be treated as inside');
+        assert(decObjNoRawM.alert.metres > 600 && decObjNoRawM.alert.metres < 660);
 
         // 5. TrafficInformation2.warningPopup with text -> recreated as HUD alert card; DETOUR -> yields
         const decPopup = decodeTrafficPopupArgs([true, 'INFO', {
@@ -3352,7 +3567,1807 @@ function inBox(x, y, box) {
         assert.strictEqual(rHud.layers.hud_road.visible, false);
         assert.strictEqual(rHud.layers.hud_nav.visible, false);
 
+        // 11. CarPlay Google Maps stub TrafficEvent regression: empty zero-struct must NEVER fabricate "TRAFFIC AHEAD 50 ft" or yield HUD
+        const { formatDistanceFromMetres } = require(path.join(APP_DIR, 'hud_alert_tracker'));
+        assert.deepStrictEqual(formatDistanceFromMetres(0, unitsUs), { dist: null, unit: null },
+            'formatDistanceFromMetres(0) must return null (never fabricate 50 ft)');
+
+        const stubReply = {
+            GuidanceEventListError: 'NO_ERROR',
+            viewContent: [{
+                eventsInView: [
+                    {
+                        intersection: {
+                            uid: 1,
+                            formattedDistance: { distance: '0.2', unit: 'MILE_US', rawDistance: 320 },
+                            description: { elements: [{ text: 'Stevens Creek Blvd' }] },
+                            direction: 'LEFT',
+                        },
+                    },
+                    {
+                        trafficEvent: {
+                            uid: 0,
+                            formattedDistance: { distance: '', unit: 'NONE', rawDistance: 0 },
+                            description: { elements: [] },
+                            delay: 0,
+                            isInsideEvent: false,
+                        },
+                    },
+                ],
+            }],
+        };
+        const decStub = decodeEvents(stubReply);
+        assert.strictEqual(decStub.ok, true);
+        assert.strictEqual(decStub.events.length, 1);
+        assert.strictEqual(decStub.alerts.length, 0, 'empty zero-struct trafficEvent must not create a false TRAFFIC AHEAD alert');
+        assert.strictEqual(decStub.unknownEvents.length, 0, 'filtered trafficEvent stub must never fall through to unknownEvents / yield HUD');
+        assert(decStub.ignoredTraffic && decStub.ignoredTraffic.source === 'guidance_event_list', 'ignored stub should be recorded for passive observation');
+
+        // Projected CarPlay route ignores BMW Guidance.currentTrafficSituation background traffic
+        const ntCp = new NavTracker({ crStatusPath: path.join(tmpDir, 'cr-cp.txt') });
+        ntCp.feedField('carplay', 'projectedGuidanceActive', true, 1000);
+        ntCp.feedField('guidance', 'guidingProvider', 'CAR_PLAY', 1000);
+        ntCp.feedField('guidance', 'currentTrafficSituation', {
+            trafficFlow: 'YELLOW',
+            numberOfTrafficMessages: 3,
+            trafficEvent: {
+                uid: 0,
+                formattedDistance: { distance: '', unit: 0, rawDistance: 0 },
+                description: { elements: [] },
+                delay: 0,
+            },
+        }, 1100);
+        ntCp.feedEvents(stubReply, 1150, 1100);
+        const cpSnap = ntCp.snapshot(tNow + 6000, 1200);
+        assert.strictEqual(cpSnap.guide, 'CAR_PLAY');
+        assert.strictEqual(cpSnap.navAlerts.length, 0, 'CarPlay Google Maps must have zero spurious TRAFFIC AHEAD alerts');
+        const cpAlertSnap = tracker.snapshot(tNow + 6000, { mode: 'show_and_yield', units: unitsUs, hudNav: cpSnap });
+        assert.strictEqual(cpAlertSnap.yieldHud, false);
+        assert.strictEqual(cpAlertSnap.activeAlert, null);
+
+        // Genuine BMW built-in traffic alert with description + distance + delay still renders cleanly
+        const ntBmw = new NavTracker({ crStatusPath: path.join(tmpDir, 'cr-bmw.txt') });
+        ntBmw.feedField('guidance', 'guidanceState', 'ACTIVE', 1000);
+        ntBmw.feedField('guidance', 'guidingProvider', 'BMW', 1000);
+        ntBmw.feedField('guidance', 'currentTrafficSituation', {
+            trafficFlow: 'RED',
+            numberOfTrafficMessages: 1,
+            trafficEvent: {
+                uid: 77,
+                formattedDistance: { distance: '0.5', unit: 'MILE_US', rawDistance: 804 },
+                description: { elements: [{ text: 'Congestion on I-280' }] },
+                delay: 420,
+            },
+        }, 1100);
+        const bmwSnap = ntBmw.snapshot(tNow + 6500, 1200);
+        assert.strictEqual(bmwSnap.navAlerts.length, 1);
+        assert.strictEqual(bmwSnap.navAlerts[0].title, 'Congestion on I-280');
+        assert.strictEqual(bmwSnap.navAlerts[0].subtitle, '+7 min');
+        assert.strictEqual(bmwSnap.navAlerts[0].dist, '0.5');
+
         fs.rmSync(tmpDir, { recursive: true, force: true });
+    });
+
+    /* 29. Per-Domain Right-Wing Alert Widgets, Force-Enable on Active Alert & Tier-1 Zero-Cost Alerts */
+    await test('Per-domain alert widgets (Tires/Thermals/Electrical/Brakes), force-enable on alert & Tier-1 zero-cost alerts', () => {
+        const { VehicleProfile, detectAnomalies, createAlertState } = require(path.join(APP_DIR, 'vehicle_profile'));
+        const { OverlayRenderer, formatEfficiencyStatus } = require(path.join(APP_DIR, 'overlay_renderer'));
+        const { resolveRightWidgetPage } = require(path.join(APP_DIR, 'media_tracker'));
+        const unitsUs = unitsMod.US_PRESET;
+
+        // 1. All 4 use-case widgets & alert categories default to true in app.json; alerts pin temporarily without cluttering normal BC cycle
+        const appJson = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'app.json'), 'utf8'));
+        const defByKey = {};
+        appJson.settings.forEach((it) => { defByKey[it.key] = it.default; });
+        assert.strictEqual(defByKey.widgetMedia, true);
+        assert.strictEqual(defByKey.widgetEfficiency, true);
+        assert.strictEqual(defByKey.widgetPerformance, true);
+        assert.strictEqual(defByKey.widgetHealth, true);
+        assert.strictEqual(defByKey.alertTires, true);
+        assert.strictEqual(defByKey.alertThermals, true);
+        assert.strictEqual(defByKey.alertElectrical, true);
+        assert.strictEqual(defByKey.alertBrakes, true);
+        assert.strictEqual(defByKey.alertColdRpm, false);
+
+        const defaultSet = { enabled: true, widgetMedia: true, widgetEfficiency: true, widgetPerformance: true, widgetHealth: true };
+        const defaultPages = [0, 1, 2, 3, 4].map((st) => resolveRightWidgetPage(defaultSet, { active: true, bcStep: st }, false, 0, {}));
+        assert.deepStrictEqual(defaultPages, ['media', 'efficiency', 'performance', 'health', 'off'],
+            'normal BC cycle must have exactly 4 core use-case pages + off (5 stops)');
+
+        // User disables Performance & Health -> normal BC cycle skips them cleanly
+        const userDisabled = { enabled: true, widgetMedia: true, widgetEfficiency: true, widgetPerformance: false, widgetHealth: false };
+        const normalDisabledCycle = [0, 1, 2].map((st) => resolveRightWidgetPage(userDisabled, { active: true, bcStep: st }, false, 0, {}));
+        assert.deepStrictEqual(normalDisabledCycle, ['media', 'efficiency', 'off']);
+
+        // When Thermals alert fires, 'alert:thermals' pins temporarily at position 0 even when widgetPerformance=false!
+        const forcedCycle = [0, 1, 2, 3].map((st) => resolveRightWidgetPage(userDisabled, { active: true, bcStep: st }, false, 0, { thermals: true }));
+        assert.deepStrictEqual(forcedCycle, ['alert:thermals', 'media', 'efficiency', 'off'],
+            'active alert must prepend temporary alert:thermals pin at index 0');
+
+        // 2. Tier-1 Zero-Cost Alerts: Oil over-temp, Coolant high, HV temp, Slow leak, Axle imbalance, 12V charging drop, Charging fault, Downhill Brake heat, Cold RPM
+        const st0 = createAlertState();
+        const tBase = {
+            speedKmh: 80, rpm: 2100, stage: 'D', program: 'D', gear: 6,
+            oilTempC: 96, coolantTempC: 90, gearboxOilC: 82, battTempC: 26,
+            v12: 14.1, soc12: 88, hvVolts: 365, ambientC: 18, frictionG: 0, frictionKw: 0,
+            tpms: {
+                FL: { pressureBar: 2.41, targetBar: 2.41, tempC: 24 },
+                FR: { pressureBar: 2.41, targetBar: 2.41, tempC: 24 },
+                RL: { pressureBar: 2.62, targetBar: 2.62, tempC: 23 },
+                RR: { pressureBar: 2.62, targetBar: 2.62, tempC: 23 },
+            },
+        };
+        assert.strictEqual(detectAnomalies(tBase, {}, unitsUs, st0, 1000, { vehicleType: 'phev', mode: 'gas_warm', brakeHeatPct: 0 }).alerts.length, 0);
+
+        // 2a. Engine Oil Over-Temp + Axle Imbalance simultaneously -> multi-domain alertsByPage!
+        const tMulti = Object.assign({}, tBase, {
+            oilTempC: 128,
+            tpms: Object.assign({}, tBase.tpms, { FL: { pressureBar: 2.18, targetBar: 2.41, tempC: 24 }, FR: { pressureBar: 2.49, targetBar: 2.41, tempC: 24 } }),
+        });
+        const detMulti = detectAnomalies(tMulti, {}, unitsUs, createAlertState(), 2000, { vehicleType: 'phev', mode: 'gas_warm', brakeHeatPct: 0 });
+        assert.strictEqual(detMulti.alerts.length, 2, 'simultaneous tire + thermal alerts must both be retained');
+        assert.strictEqual(detMulti.alertsByPage.tpms.id, 'tpms_imbalance');
+        assert.strictEqual(detMulti.alertsByPage.thermals.id, 'oil_temp');
+
+        // 2b. Slow tire leak (>= 0.21 bar drop in < 5 min across 2 consecutive readings)
+        const stLeak = createAlertState();
+        const tLeak1 = Object.assign({}, tBase, { tpms: Object.assign({}, tBase.tpms, { RL: { pressureBar: 2.62, targetBar: 2.62, tempC: 23 } }) });
+        detectAnomalies(tLeak1, {}, unitsUs, stLeak, 10000, { vehicleType: 'phev' });
+        const tLeak2 = Object.assign({}, tBase, { tpms: Object.assign({}, tBase.tpms, { RL: { pressureBar: 2.38, targetBar: 2.62, tempC: 23 } }) });
+        assert.strictEqual(detectAnomalies(tLeak2, {}, unitsUs, stLeak, 30000, { vehicleType: 'phev' }).alertsByPage.tpms, undefined, '1-sample drop waits for confirmation');
+        const detLeak = detectAnomalies(tLeak2, {}, unitsUs, stLeak, 32000, { vehicleType: 'phev' });
+        assert(detLeak.alertsByPage.tpms && detLeak.alertsByPage.tpms.id === 'tpms_leak', '2nd consecutive >=0.21 bar drop must flag slow leak');
+
+        // 2c. Coolant high, HV battery hot/cold, 12V charging-system drop while driving, Plug-in charging fault
+        assert.strictEqual(detectAnomalies(Object.assign({}, tBase, { coolantTempC: 110 }), {}, unitsUs, createAlertState(), 1000, { vehicleType: 'phev' }).alertsByPage.thermals.id, 'coolant_temp');
+        assert.strictEqual(detectAnomalies(Object.assign({}, tBase, { battTempC: 44 }), {}, unitsUs, createAlertState(), 1000, { vehicleType: 'phev' }).alertsByPage.thermals.id, 'hv_temp');
+        assert.strictEqual(detectAnomalies(Object.assign({}, tBase, { battTempC: -3 }), {}, unitsUs, createAlertState(), 1000, { vehicleType: 'phev' }).alertsByPage.thermals.id, 'hv_temp');
+        assert.strictEqual(detectAnomalies(Object.assign({}, tBase, { charging: { plugConnected: true, lscStatus: 'error' } }), {}, unitsUs, createAlertState(), 1000, { vehicleType: 'phev' }).alertsByPage.electrical.id, 'chg_fault');
+
+        const stChgDrop = createAlertState();
+        const tV12Drop = Object.assign({}, tBase, { v12: 12.3, stage: 'D', speedKmh: 50 });
+        assert.strictEqual(detectAnomalies(tV12Drop, {}, unitsUs, stChgDrop, 1000, { vehicleType: 'phev' }).alertsByPage.electrical, undefined);
+        assert.strictEqual(detectAnomalies(tV12Drop, {}, unitsUs, stChgDrop, 12000, { vehicleType: 'phev' }).alertsByPage.electrical.id, 'v12_chg');
+
+        // 2d. Cold-oil high-RPM guard: OFF by default, triggers only when alertColdRpm=true for >= 2s
+        const stCold = createAlertState();
+        const tColdRpm = Object.assign({}, tBase, { oilTempC: 30, rpm: 3800 });
+        assert.strictEqual(detectAnomalies(tColdRpm, { alertColdRpm: false }, unitsUs, stCold, 1000, { vehicleType: 'phev', mode: 'gas_cold', coldCeilingRpm: 3200 }).alertsByPage.thermals, undefined);
+        detectAnomalies(tColdRpm, { alertColdRpm: true }, unitsUs, stCold, 1000, { vehicleType: 'phev', mode: 'gas_cold', coldCeilingRpm: 3200 });
+        assert.strictEqual(detectAnomalies(tColdRpm, { alertColdRpm: true }, unitsUs, stCold, 3500, { vehicleType: 'phev', mode: 'gas_cold', coldCeilingRpm: 3200 }).alertsByPage.thermals.id, 'cold_rpm');
+
+        // 2e. Downhill Brake Thermal Load via VehicleProfile (sustained 95 kW hydraulic braking heats up -> triggers brake_heat!)
+        const vp = new VehicleProfile();
+        let lastProf = null;
+        for (let ms = 1000; ms <= 60000; ms += 1000) {
+            lastProf = vp.evaluate(Object.assign({}, tBase, { frictionKw: 95, frictionG: 0.25, speedKmh: 65 }), {}, unitsUs, ms);
+        }
+        assert(lastProf.brakeHeatPct >= 65, 'sustained downhill braking must raise brakeHeatPct >= 65, got ' + lastProf.brakeHeatPct);
+        assert(lastProf.alertsByPage.brakes && lastProf.alertsByPage.brakes.id === 'brake_heat', 'must trigger brake_heat alert on brakes domain');
+        assert(/^\d+%$/.test(lastProf.alertsByPage.brakes.heroVal), 'brake_heat alert must always show exact numeric % heroVal, got ' + lastProf.alertsByPage.brakes.heroVal);
+        assert(lastProf.alertsByPage.brakes.detail.indexOf('%') >= 0, 'brake_heat detail must include exact threshold %');
+        // Verify critical >=85% also keeps exact numeric % heroVal (never hiding behind text-only label)
+        const critBrk = detectAnomalies(tBase, {}, unitsUs, createAlertState(), 2000, { vehicleType: 'phev', mode: 'gas_warm', brakeHeatPct: 91 });
+        assert.strictEqual(critBrk.alertsByPage.brakes.severity, 'red');
+        assert.strictEqual(critBrk.alertsByPage.brakes.heroVal, '91%');
+        assert(critBrk.alertsByPage.brakes.detail.indexOf('85%') >= 0);
+
+        // Per-category muting (alertBrakes=false silences brakes while keeping other categories active)
+        const mutedProf = vp.evaluate(Object.assign({}, tBase, { frictionKw: 95, oilTempC: 128 }), { alertBrakes: false, alertThermals: true }, unitsUs, 61000);
+        assert.strictEqual(mutedProf.alertsByPage.brakes, undefined, 'alertBrakes=false must mute brake_heat');
+        assert(mutedProf.alertsByPage.thermals && mutedProf.alertsByPage.thermals.id === 'oil_temp', 'other categories stay active');
+
+        // 3. OverlayRenderer: Engine Oil alert pins 'alert:thermals' (with amber dot!), BC dismiss steps cleanly to 'media', and alert vanishes once cleared!
+        const r = new OverlayRenderer({ allowPanel: true });
+        const model = {
+            units: unitsUs,
+            profile: {
+                vehicleType: 'phev', engineOn: true, mode: 'gas_warm', isEv: false, isCold: false, coldCeilingRpm: null,
+                brakeHeatPct: 24,
+                alert: detMulti.alertsByPage.thermals,
+                alerts: [detMulti.alertsByPage.thermals],
+                alertsByPage: { thermals: detMulti.alertsByPage.thermals },
+            },
+            efficiency: { evKmPerKwh: null, fuelLPer100km: 9.2, isDfco: false },
+            telemetry: Object.assign({}, tBase, { oilTempC: 128, media: { active: true, title: 'Track', artist: 'Artist', bcStep: 0 } }),
+        };
+        r.render(model, userDisabled, 10000);
+        assert.strictEqual(r.lastSummary.rightWidgetPage, 'alert:thermals', 'Oil over-temp must auto-switch to temporary alert:thermals pin');
+        assert.strictEqual(r.lastSummary.activeAlert.id, 'oil_temp');
+        assert.strictEqual(r.layers.right_dots.visible, true, 'temporary alert pin must briefly show colored page dots on trigger');
+        assert.strictEqual(r.lastSummary.pageDotsCount, 4, 'cycle has alert:thermals + media + efficiency + off');
+
+        // Press BC -> dismisses HUD alert, jumps straight to 'media', and cycling wraps cleanly back to 'alert:thermals' while active!
+        model.telemetry.media.bcStep = 1;
+        r.render(model, userDisabled, 10500);
+        assert.strictEqual(r.lastSummary.alertDismissed, true);
+        assert.strictEqual(r.lastSummary.rightWidgetPage, 'media');
+        model.telemetry.media.bcStep = 2; // media(1) -> efficiency(2)
+        r.render(model, userDisabled, 11000);
+        assert.strictEqual(r.lastSummary.rightWidgetPage, 'efficiency');
+        model.telemetry.media.bcStep = 4; // off(3) -> alert:thermals(4) (stays pinned while active!)
+        r.render(model, userDisabled, 11500);
+        assert.strictEqual(r.lastSummary.rightWidgetPage, 'alert:thermals', 'temporary alert pin stays reachable via BC while alert is active');
+
+        // 4. Pixel safety check on all 4 core pages + all 4 alert cards: ry >= 456 MUST stay 100% clear (above locked dots & Power %)
+        const checkSafeBottom = (label) => {
+            const cv = r.layers.right_widget.cv;
+            let below = 0, lit = 0;
+            for (let y = 0; y < cv.h; y++) {
+                for (let x = 0; x < cv.w; x++) {
+                    if (cv.d[(y * cv.w + x) * 4 + 3] > 0) {
+                        lit++;
+                        if (y >= 456) below++;
+                    }
+                }
+            }
+            assert(lit > 2000, label + ' must render visible content, got ' + lit);
+            assert.strictEqual(below, 0, label + ' must keep ry >= 456 completely clear, got ' + below);
+        };
+        checkSafeBottom('thermals alert pin');
+        // Clear alert -> temporary pin vanishes cleanly; verify Efficiency, Performance, Vehicle Health!
+        model.profile.alert = null;
+        model.profile.alerts = [];
+        model.profile.alertsByPage = {};
+        model.telemetry.media.bcStep = 1; r.render(model, defaultSet, 12000); assert.strictEqual(r.lastSummary.rightWidgetPage, 'efficiency'); checkSafeBottom('efficiency');
+        model.telemetry.media.bcStep = 2; r.render(model, defaultSet, 12200); assert.strictEqual(r.lastSummary.rightWidgetPage, 'performance'); checkSafeBottom('performance');
+        model.telemetry.media.bcStep = 3; r.render(model, defaultSet, 12400); assert.strictEqual(r.lastSummary.rightWidgetPage, 'health'); checkSafeBottom('vehicle health');
+        assert.strictEqual(r.lastSummary.pageDotsCount, 5, 'cleared alert vanishes -> back to 4 core pages + off');
+        // Electrical & Brake alerts auto-pin cleanly with glowing red indicator dot
+        model.profile.alerts = [{ id: 'v12', page: 'electrical', severity: 'red', title: '12V VOLTAGE CRITICAL', heroVal: '11.5 V', detail: '12V Aux Voltage < 11.7 V', advice: 'Check charging system' }];
+        model.profile.alertsByPage = { electrical: model.profile.alerts[0] };
+        r.render(model, defaultSet, 12600); assert.strictEqual(r.lastSummary.rightWidgetPage, 'alert:electrical'); checkSafeBottom('electrical alert pin');
+        model.profile.alerts = [{ id: 'brake_heat', page: 'brakes', severity: 'red', title: 'BRAKES HOT', heroVal: '88%', detail: 'Estimated rotor heat > 85%', advice: 'Use lower gear / coast to cool' }];
+        model.profile.alertsByPage = { brakes: model.profile.alerts[0] };
+        r.render(model, defaultSet, 12800); assert.strictEqual(r.lastSummary.rightWidgetPage, 'alert:brakes'); checkSafeBottom('brakes alert pin');
+        let redDotPx = 0;
+        const dCv = r.layers.right_dots.cv;
+        for (let i = 0; i < dCv.d.length; i += 4) {
+            if (dCv.d[i + 3] > 200 && dCv.d[i] > 210 && dCv.d[i + 2] < 100) redDotPx++;
+        }
+        assert(redDotPx > 15, 'critical red alert pin must render glowing red indicator dot, got ' + redDotPx);
+    });
+
+    /* 30. Powertrain-Aware Stock Consumption Gauge Widget & ResetLogic3 Car Status Range Selection */
+    await test('Powertrain-aware consumption widget (ResetLogic3 Car Status ranges, EV/Fuel auto-switch & chevron gauge)', () => {
+        const { decodeResetLogicData, bcEvToKmPerKwh, decodeResetOption } = require(path.join(APP_DIR, 'signals'));
+        const { OverlayRenderer, formatEfficiencyStatus } = require(path.join(APP_DIR, 'overlay_renderer'));
+        const { resolveRightWidgetPage } = require(path.join(APP_DIR, 'media_tracker'));
+
+        // 1. app.json default & all 5 Car Status range options decode cleanly
+        const appJson = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'app.json'), 'utf8'));
+        const effSetting = appJson.settings.find((it) => it.key === 'widgetEfficiency');
+        assert(effSetting && effSetting.default === true, 'widgetEfficiency must default to true in app.json');
+
+        assert.strictEqual(decodeResetOption(4).label, 'SINCE START');
+        assert.strictEqual(decodeResetOption('CHARGE').label, 'SINCE CHARGE');
+        assert.strictEqual(decodeResetOption(2).label, 'SINCE REFUEL');
+        assert.strictEqual(decodeResetOption('INDIVIDUAL').label, 'INDIVIDUAL');
+        assert.strictEqual(decodeResetOption(5).label, 'SINCE FACTORY');
+
+        // 2. ResetLogic3 BCDataAll3 decoding selects the activeResetLogic entry accurately
+        const rl3Sample = {
+            activeResetLogic: 3, // CHARGE ("Since last charge")
+            bcUnits: {
+                tachoDigital: 'MILES',
+                averageConsumptionCombustion: 'CONSUMPTION_US', // MPG US
+                averageConsumptionElectric: 'MI',               // mi/kWh
+            },
+            bcData3: [
+                { resetOption: 'STARTOFDRIVING', consumptionCombustionAverageDigit: 310, consumptionElectricAverageDigit: 38, counterDistanceEDrive: 124 },
+                { resetOption: 'CHARGE', consumptionCombustionAverageDigit: 285, consumptionElectricAverageDigit: 34, counterDistanceEDrive: 191 },
+                { resetOption: 'REFUEL', consumptionCombustionAverageDigit: 262, consumptionElectricAverageDigit: 31, counterDistanceEDrive: 840 },
+                { resetOption: 'INDIVIDUAL', consumptionCombustionAverageDigit: 294, consumptionElectricAverageDigit: 35, counterDistanceEDrive: 410 },
+                { resetOption: 'LONGTERM', consumptionCombustionAverageDigit: 278, consumptionElectricAverageDigit: 33, counterDistanceEDrive: 2150 },
+            ],
+        };
+        const decCharge = decodeResetLogicData(rl3Sample, unitsMod.US_PRESET);
+        assert.strictEqual(decCharge.resetOption, 'charge');
+        assert.strictEqual(decCharge.resetLabel, 'SINCE CHARGE');
+        assert(Math.abs((235.214583 / decCharge.avgFuelL100) - 28.5) < 0.05, 'fuel avg must decode 28.5 MPG US');
+        assert(Math.abs((decCharge.avgEvKmPerKwh * 0.6213711922) - 3.4) < 0.05, 'electric avg must decode 3.4 mi/kWh');
+        assert(Math.abs(decCharge.edriveDistKm - (19.1 * 1.609344)) < 0.1, 'eDrive miles counter must convert cleanly to km');
+
+        // Switching Car Status selection to LONGTERM (5 = Since factory) updates average immediately
+        const decFactory = decodeResetLogicData(Object.assign({}, rl3Sample, { activeResetLogic: 5 }), unitsMod.US_PRESET);
+        assert.strictEqual(decFactory.resetOption, 'factory');
+        assert.strictEqual(decFactory.resetLabel, 'SINCE FACTORY');
+        assert(Math.abs((235.214583 / decFactory.avgFuelL100) - 27.8) < 0.05);
+
+        // Bitfield / zero activeResetLogic without ConsumptionHistory3 or KombiIF match must NEVER fabricate 'SINCE START'
+        const decBitfield = decodeResetLogicData(Object.assign({}, rl3Sample, { activeResetLogic: 31, availableResetLogic: 31 }), unitsMod.US_PRESET);
+        assert.strictEqual(decBitfield.resetLabel, '', 'bitfield activeResetLogic must omit label cleanly rather than inventing SINCE START');
+        assert.strictEqual(decBitfield.resetOption, null);
+
+        // Explicit ConsumptionHistory3.resetOption (preferredResetOption) locks exact label & bucket even over bitfield activeResetLogic
+        const decCh3 = decodeResetLogicData(Object.assign({}, rl3Sample, { activeResetLogic: 31 }), unitsMod.US_PRESET, { preferredResetOption: 'REFUEL' });
+        assert.strictEqual(decCh3.resetOption, 'refuel');
+        assert.strictEqual(decCh3.resetLabel, 'SINCE REFUEL');
+        assert(Math.abs((235.214583 / decCh3.avgFuelL100) - 26.2) < 0.05);
+
+        // Stale activeResetLogic=4 contradicted by live KombiIF BC1 matching REFUEL (26.2 MPG / 3.1 mi/kWh) re-locks to SINCE REFUEL;
+        // ambiguous mismatch omits the label cleanly so wrong 'SINCE START' is never shown
+        const decKombiMatch = decodeResetLogicData(
+            Object.assign({}, rl3Sample, { activeResetLogic: 4 }),
+            unitsMod.US_PRESET,
+            { kombiFuelL100: 235.214583 / 26.2, kombiEvKmPerKwh: 3.1 * 1.609344 }
+        );
+        assert.strictEqual(decKombiMatch.resetLabel, 'SINCE REFUEL');
+        const decKombiAmbig = decodeResetLogicData(
+            Object.assign({}, rl3Sample, { activeResetLogic: 4 }),
+            unitsMod.US_PRESET,
+            { kombiFuelL100: 235.214583 / 44.0, kombiEvKmPerKwh: 6.2 * 1.609344 }
+        );
+        assert.strictEqual(decKombiAmbig.resetLabel, '', 'contradicted stale activeResetLogic with no unique bucket match must omit label');
+        assert.strictEqual(decKombiAmbig.avgEvKmPerKwh, null, 'unconfirmed ResetLogic bucket must defer to live KombiIF BC1 average');
+
+        // Metric L/100km + kWh/100km + KombiIF commaPositionValueBC
+        const decMetric = decodeResetLogicData({
+            activeResetLogic: 4,
+            bcUnits: { tachoDigital: 'KILOMETERS', averageConsumptionCombustion: 1, averageConsumptionElectric: 1 },
+            bcData3: [{ resetOption: 4, consumptionCombustionAverageDigit: 78, consumptionElectricAverageDigit: 185, counterDistanceEDrive: 191 }],
+        }, unitsMod.METRIC_PRESET);
+        assert(Math.abs(decMetric.avgFuelL100 - 7.8) < 0.05);
+        assert(Math.abs((100 / decMetric.avgEvKmPerKwh) - 18.5) < 0.05);
+        assert(Math.abs(bcEvToKmPerKwh(340, 2, 2, false) - (3.4 * 1.609344)) < 0.05, 'KombiIF commaPos=2 must decode 340 -> 3.40 mi/kWh');
+
+        // 3. BC cycle placement & powertrain-aware rendering (switches EV <-> Fuel by profile.isEv, NOT driveMode!)
+        const cSet = { enabled: true, widgetMedia: true, widgetEfficiency: true, widgetPerformance: true, widgetHealth: true };
+        assert.strictEqual(resolveRightWidgetPage(cSet, { active: true, bcStep: 1 }, false, 0, {}), 'efficiency');
+
+        // Verify plain-English frameless hybrid/eco status line across Sailing, Regen %, ICE start reasons & DFCO
+        assert.strictEqual(formatEfficiencyStatus({ sailing: true }, {}, { vehicleType: 'phev', isEv: true }, unitsMod.US_PRESET).text, 'SAILING  -  COASTING FREE');
+        assert.strictEqual(formatEfficiencyStatus({ regenRecoveryPct: 74 }, {}, { vehicleType: 'phev', isEv: true }, unitsMod.US_PRESET).text, 'eDRIVE  -  74% REGEN RECOVERY');
+        assert.strictEqual(formatEfficiencyStatus({ iceStartReason: 'COLD_ENG' }, {}, { vehicleType: 'phev', isEv: false }, unitsMod.US_PRESET).text, 'ENGINE ON  -  WARM-UP');
+        assert.strictEqual(formatEfficiencyStatus({ iceStartReason: 'LOW_SOC' }, {}, { vehicleType: 'phev', isEv: false }, unitsMod.US_PRESET).text, 'ENGINE ON  -  LOW BATTERY');
+        assert.strictEqual(formatEfficiencyStatus({}, { isDfco: true }, { vehicleType: 'ice', isEv: false }, unitsMod.US_PRESET).text, 'COASTING  -  FUEL CUT');
+
+        const r = new OverlayRenderer({ allowPanel: true });
+        const evModel = {
+            units: unitsMod.US_PRESET,
+            profile: { vehicleType: 'phev', engineOn: false, mode: 'ev_drive', isEv: true, isCold: false, coldCeilingRpm: null, alert: null },
+            efficiency: { evKmPerKwh: 6.76, fuelLPer100km: null, isDfco: false }, // 4.2 mi/kWh
+            telemetry: {
+                speedKmh: 72, rpm: 0, hvKw: 10.6, soc: 68, stage: 'D', program: 'D', gear: 5, driveMode: 'sport',
+                avgFuelL100: 8.25, avgEvKmPerKwh: 5.47, bcResetOption: 'charge', bcResetLabel: 'SINCE CHARGE',
+                bcEdriveKm: 22.8, bcCoastingKm: 5.5, tripDistKm: 29.6, regenRecoveryPct: 74,
+                media: { active: true, title: 'Song', artist: 'Art', bcStep: 1 },
+            },
+        };
+        r.render(evModel, cSet, 1000);
+        assert.strictEqual(r.lastSummary.rightWidgetPage, 'efficiency');
+        const cv = r.layers.right_widget.cv;
+        let evCyan = 0, evCyanHigh = 0, evBelow = 0;
+        for (let y = 0; y < cv.h; y++) {
+            for (let x = 0; x < cv.w; x++) {
+                const o = (y * cv.w + x) * 4;
+                if (cv.d[o + 3] > 0) {
+                    if (y >= 456) evBelow++;
+                    if (y >= 98 && y <= 324 && cv.d[o + 2] > 210 && cv.d[o + 2] > cv.d[o] + 90) {
+                        evCyan++;
+                        if (y < 230) evCyanHigh++;
+                    }
+                }
+            }
+        }
+        assert(evCyan > 800, 'EV mode (even in Sport driveMode!) must render cyan EV boomerang fill, got ' + evCyan);
+        assert.strictEqual(evCyanHigh, 0, '4.2 mi/kWh on wide 0..20 mi/kWh scale must stay below mid-scale (y>=230), got high=' + evCyanHigh);
+        assert.strictEqual(evBelow, 0, 'efficiency widget must keep ry >= 456 completely clear above locked page dots');
+
+        // Switch active powertrain to Gas (profile.isEv=false) with ICE warm-up reason -> silver-white Gas boomerang + wide 0..90 MPG!
+        const gasModel = Object.assign({}, evModel, {
+            profile: { vehicleType: 'phev', engineOn: true, mode: 'gas_warm', isEv: false, isCold: false, coldCeilingRpm: null, alert: null },
+            efficiency: { evKmPerKwh: null, fuelLPer100km: 7.4, isDfco: false },
+            telemetry: Object.assign({}, evModel.telemetry, { rpm: 1950, hvKw: 0.5, driveMode: 'comfort', iceStartReason: 'COLD_ENG' }),
+        });
+        r.render(gasModel, cSet, 1500);
+        let gasCyanInBar = 0, gasSilverInBar = 0;
+        for (let y = 98; y <= 324; y++) {
+            for (let x = 228; x <= 324; x++) {
+                const o = (y * cv.w + x) * 4;
+                if (cv.d[o + 3] > 200) {
+                    if (cv.d[o + 2] > cv.d[o] + 80) gasCyanInBar++;
+                    else if (cv.d[o] > 150 && cv.d[o + 1] > 155 && cv.d[o + 2] > 165) gasSilverInBar++;
+                }
+            }
+        }
+        assert(gasSilverInBar > 800, 'Gas mode must render brushed silver-white fuel chevron fill, got ' + gasSilverInBar);
+        assert.strictEqual(gasCyanInBar, 0, 'Gas mode chevron bar must not use EV cyan fill');
+
+        // EV regen lights blue charge segment below 0 (y = 308..340)
+        const regenModel = Object.assign({}, evModel, {
+            profile: { vehicleType: 'phev', engineOn: false, mode: 'ev_regen', isEv: true, isCold: false, coldCeilingRpm: null, alert: null },
+            efficiency: { evKmPerKwh: 19.0, fuelLPer100km: null, isDfco: false },
+            telemetry: Object.assign({}, evModel.telemetry, { hvKw: -24.0 }),
+        });
+        r.render(regenModel, cSet, 2000);
+        let regenBlue = 0;
+        for (let y = 308; y <= 340; y++) {
+            for (let x = 165; x <= 270; x++) {
+                const o = (y * cv.w + x) * 4;
+                if (cv.d[o + 3] > 200 && cv.d[o + 2] > 220 && cv.d[o + 2] > cv.d[o] + 100) regenBlue++;
+            }
+        }
+        assert(regenBlue > 200, 'EV regen must light blue charge pocket below 0, got ' + regenBlue);
+    });
+
+    /* 31. Auto-Fading iOS-Style Right-Wing Widget Page Indicator Dots on BC Switch */
+    await test('Auto-fading iOS-style widget page indicator dots on BC switch (hold, smooth fade, off slot & hide)', () => {
+        const { OverlayRenderer, formatEfficiencyStatus } = require(path.join(APP_DIR, 'overlay_renderer'));
+        const r = new OverlayRenderer({ allowPanel: true });
+        const pSet = { enabled: true, widgetMedia: true, widgetEfficiency: true, widgetPerformance: true, widgetHealth: true };
+        const makeModel = (bcStep) => ({
+            units: unitsMod.US_PRESET,
+            profile: { vehicleType: 'phev', engineOn: false, mode: 'ev_drive', isEv: true, isCold: false, coldCeilingRpm: null, alert: null },
+            efficiency: { evKmPerKwh: 6.0, fuelLPer100km: null, isDfco: false },
+            telemetry: {
+                speedKmh: 70, rpm: 0, hvKw: 11.5, soc: 72, stage: 'D', program: 'D', gear: 5,
+                avgFuelL100: 7.8, avgEvKmPerKwh: 5.5, bcResetLabel: 'SINCE START',
+                media: { active: true, playing: true, title: 'Midnight City', artist: 'M83', bcStep },
+            },
+        });
+
+        // 1. Initial render (no BC press yet): dots stay hidden
+        r.render(makeModel(0), pSet, 10000);
+        assert.strictEqual(r.lastSummary.rightWidgetPage, 'media');
+        assert.strictEqual(r.lastSummary.pageDotsAlpha, 0, 'dots must not flash on initial startup before BC press');
+        assert(!r.layers.right_dots || r.layers.right_dots.visible === false);
+
+        // 2. Press BC (0 -> 1 = efficiency): dots appear at full opacity on index 1 of 5 (media/efficiency/performance/health/off)
+        r.render(makeModel(1), pSet, 11000);
+        assert.strictEqual(r.lastSummary.rightWidgetPage, 'efficiency');
+        assert.strictEqual(r.lastSummary.pageDotsCount, 5);
+        assert.strictEqual(r.lastSummary.pageDotsIdx, 1);
+        assert.strictEqual(r.lastSummary.pageDotsAlpha, 1);
+        assert.strictEqual(r.layers.right_dots.visible, true);
+        const effDotsX = r.layers.right_dots.rect.x;
+        const effDotsY = r.layers.right_dots.rect.y;
+        const maxAlpha = (cv) => {
+            let m = 0;
+            for (let i = 3; i < cv.d.length; i += 4) if (cv.d[i] > m) m = cv.d[i];
+            return m;
+        };
+        assert(maxAlpha(r.layers.right_dots.cv) >= 245, 'full-opacity active dot must render bright white');
+
+        // 3. Mid-fade (+2600ms -> 50% fade): alpha smoothly drops and isPageDotsFading() returns true
+        r.render(makeModel(1), pSet, 13600);
+        assert.strictEqual(r.isPageDotsFading(13600), true);
+        assert(r.lastSummary.pageDotsAlpha > 0.45 && r.lastSummary.pageDotsAlpha < 0.55);
+        const midA = maxAlpha(r.layers.right_dots.cv);
+        assert(midA >= 130 && midA <= 185, 'fading dot alpha (dot over pill) must smoothly drop at 50% fade, got ' + midA);
+        r.render(makeModel(1), pSet, 13880); // 85% through fade
+        const lateA = maxAlpha(r.layers.right_dots.cv);
+        assert(lateA > 10 && lateA < 90, 'late-fade alpha must drop smoothly below 90, got ' + lateA);
+
+        // 4. After 3.0s (+3100ms): completely faded out and layer hidden
+        r.render(makeModel(1), pSet, 14100);
+        assert.strictEqual(r.lastSummary.pageDotsAlpha, 0);
+        assert.strictEqual(r.layers.right_dots.visible, false);
+        assert.strictEqual(r.isPageDotsFading(14100), false);
+
+        // 5. Cycle to 'off' (bcStep = 4): right_widget hides immediately while right_dots briefly shows final 'off' dot, then hides
+        r.render(makeModel(4), pSet, 15000);
+        assert.strictEqual(r.lastSummary.rightWidgetPage, 'off');
+        assert.strictEqual(r.layers.right_widget.visible, false, 'right_widget must hide on off page');
+        assert.strictEqual(r.layers.right_dots.visible, true, 'page indicator must briefly show landing on off dot');
+        assert.strictEqual(r.lastSummary.pageDotsIdx, 4);
+        r.render(makeModel(4), pSet, 18200);
+        assert.strictEqual(r.layers.right_dots.visible, false, 'page indicator must hide after fading on off page');
+
+        // 6. Cycle back to 'media' (bcStep = 5): dots MUST stay locked at the exact same (x, y) across every page!
+        r.render(makeModel(5), pSet, 19000);
+        assert.strictEqual(r.lastSummary.rightWidgetPage, 'media');
+        assert.strictEqual(r.layers.right_dots.visible, true);
+        assert.strictEqual(r.layers.right_dots.rect.x, effDotsX, 'page dots X must stay locked across media & non-media pages');
+        assert.strictEqual(r.layers.right_dots.rect.y, effDotsY, 'page dots Y must stay locked across media & non-media pages');
+    });
+
+    /* 32. Customizable Right-Wing Widget Order (Cycle Logic + WIDGET_ORDER RHMI Screen Persistence) */
+    await test('Customizable right-wing widget order in Cluster settings (normalize, move, BC cycle & RHMI UI)', async () => {
+        const {
+            DEFAULT_WIDGET_ORDER, normalizeWidgetOrder, moveWidgetInOrder, buildRightWidgetCycle, resolveRightWidgetPage,
+        } = require(path.join(APP_DIR, 'media_tracker'));
+
+        // 1. normalizeWidgetOrder & moveWidgetInOrder edge cases (including legacy alias migration!)
+        assert.deepStrictEqual(normalizeWidgetOrder(undefined), DEFAULT_WIDGET_ORDER);
+        assert.deepStrictEqual(normalizeWidgetOrder('tpms,bogus,tpms,consumption'), [
+            'health', 'efficiency', 'media', 'performance',
+        ], 'must map legacy aliases (tpms->health, consumption->efficiency), deduplicate, drop unknown, and append remaining');
+        assert.deepStrictEqual(moveWidgetInOrder(DEFAULT_WIDGET_ORDER, 3, 0), [
+            'health', 'media', 'efficiency', 'performance',
+        ]);
+        assert.deepStrictEqual(moveWidgetInOrder(DEFAULT_WIDGET_ORDER, 0, 2), [
+            'efficiency', 'performance', 'media', 'health',
+        ]);
+
+        // 2. buildRightWidgetCycle & resolveRightWidgetPage honor custom widgetOrder + temporary alert pins
+        const customSet = {
+            enabled: true,
+            widgetMedia: true, widgetEfficiency: true, widgetPerformance: false, widgetHealth: true,
+            widgetOrder: 'efficiency,health,media,performance',
+        };
+        assert.deepStrictEqual(buildRightWidgetCycle(customSet, false, {}), ['efficiency', 'health', 'media']);
+        // Active alert prepends a temporary pin without mutating user order
+        assert.deepStrictEqual(buildRightWidgetCycle(customSet, false, { thermals: true }), ['alert:thermals', 'efficiency', 'health', 'media']);
+        // Charging auto-focuses first while plugged in (when no alert)
+        assert.deepStrictEqual(buildRightWidgetCycle(customSet, true, {})[0], 'charging');
+        // BC step 0 -> 'efficiency', step 1 -> 'health', step 2 -> 'media'
+        assert.strictEqual(resolveRightWidgetPage(customSet, { active: true, bcStep: 0 }, false, 0, {}), 'efficiency');
+        assert.strictEqual(resolveRightWidgetPage(customSet, { active: true, bcStep: 1 }, false, 0, {}), 'health');
+        assert.strictEqual(resolveRightWidgetPage(customSet, { active: true, bcStep: 2 }, false, 0, {}), 'media');
+
+        // Inactive media at #1 falls back to the user's #2 widget ('efficiency')
+        const noMediaFallbackSet = Object.assign({}, customSet, { widgetOrder: 'media,efficiency,performance,health' });
+        assert.strictEqual(resolveRightWidgetPage(noMediaFallbackSet, { active: false, bcStep: 0 }, false, 0, {}), 'efficiency');
+
+        // 3. End-to-end WIDGET_ORDER RHMI screen in hu-stub.js (4 clean positions!)
+        const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-worder-'));
+        const dataDir = path.join(tmpDir, 'data');
+        fs.mkdirSync(dataDir);
+        const builtRoot = path.join(ROOT, 'dist', 'cluster_metrics');
+        Object.keys(require.cache).forEach((k) => {
+            if (k.indexOf(builtRoot) === 0) delete require.cache[k];
+        });
+        const prevIpc = process.env.CLUSTER_INFO_DIR;
+        const prevSock = process.env.CLUSTER_METRICS_SOCKET;
+        const prevBench = process.env.CLUSTER_METRICS_BENCH;
+        process.env.CLUSTER_INFO_DIR = path.join(tmpDir, 'no-ipc');
+        process.env.CLUSTER_METRICS_SOCKET = path.join(tmpDir, 'unused.sock');
+        process.env.CLUSTER_METRICS_BENCH = '1';
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const hu = headUnit(builtRoot, {
+            live: true, dataDir, log: { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} },
+        });
+        try {
+            hu.start();
+            await wait(120);
+
+            hu.ui.comp('TAB_CLUSTER').emit('action', {});
+            await wait(30);
+            hu.ui.comp('BTN_WIDGET_ORDER').emit('action', {});
+            await wait(30);
+            assert(hu.stack.includes('WIDGET_ORDER'), 'BTN_WIDGET_ORDER must open WIDGET_ORDER screen');
+
+            // Select slot 1 ('efficiency') and tap Move Selected Up -> becomes slot 0!
+            hu.ui.comp('WO_SLOT_1').emit('action', {});
+            await wait(20);
+            hu.ui.comp('WO_MOVE_UP').emit('action', {});
+            await wait(20);
+            assert.strictEqual(hu.settings.get('widgetOrder').split(',')[0], 'efficiency', 'Move Up must place efficiency at #1');
+            assert.strictEqual(hu.settings.get('widgetOrder').split(',')[1], 'media');
+            let saved = JSON.parse(fs.readFileSync(hu.settings.file, 'utf8'));
+            assert.strictEqual(saved.widgetOrder, hu.settings.get('widgetOrder'), 'widgetOrder must persist to settings.json');
+
+            // Tap slot 0 again to deselect, then tap slot 3 ('health') and tap slot 1 -> direct move to #2!
+            hu.ui.comp('WO_SLOT_0').emit('action', {});
+            await wait(20);
+            hu.ui.comp('WO_SLOT_3').emit('action', {});
+            await wait(20);
+            hu.ui.comp('WO_SLOT_1').emit('action', {});
+            await wait(20);
+            saved = JSON.parse(fs.readFileSync(hu.settings.file, 'utf8'));
+            assert.strictEqual(saved.widgetOrder.split(',')[0], 'efficiency');
+            assert.strictEqual(saved.widgetOrder.split(',')[1], 'health', 'Direct slot tap must move health to #2');
+            assert.strictEqual(saved.widgetOrder.split(',')[2], 'media');
+
+            // Reset to default order
+            hu.ui.comp('WO_RESET').emit('action', {});
+            await wait(20);
+            saved = JSON.parse(fs.readFileSync(hu.settings.file, 'utf8'));
+            assert.strictEqual(saved.widgetOrder, DEFAULT_WIDGET_ORDER.join(','), 'WO_RESET must restore default order');
+        } finally {
+            if (hu.ctx && typeof hu.ctx.stop === 'function') hu.ctx.stop();
+            if (prevIpc !== undefined) process.env.CLUSTER_INFO_DIR = prevIpc; else delete process.env.CLUSTER_INFO_DIR;
+            if (prevSock !== undefined) process.env.CLUSTER_METRICS_SOCKET = prevSock; else delete process.env.CLUSTER_METRICS_SOCKET;
+            if (prevBench !== undefined) process.env.CLUSTER_METRICS_BENCH = prevBench; else delete process.env.CLUSTER_METRICS_BENCH;
+            fs.rmSync(tmpDir, { recursive: true, force: true });
+        }
+    });
+
+    /* 33. Passive ZF 8HP Gearbox, E-Motor Shaft, Sailing, BasicDataSet & Regen Recovery Telemetry */
+    await test('Passive ZF 8HP gearbox engagement, shift timing, EV/ICE shaft RPM, sailing, ResetLogic3 extras & regen recovery %', () => {
+        const {
+            GearboxTracker, RegenTracker,
+            decodePositiveEngagement, decodeSailingState, decodeSportPowertrain, decodeBasicDataSetExtras, decodeResetLogicData,
+        } = require(path.join(APP_DIR, 'signals'));
+
+        // 1. Powertrain.WheelMomentDrive4 engagement & rear-axle RPM
+        assert.strictEqual(decodePositiveEngagement({ statusPositiveEngagementPowerTrain: 4 }).state, 'locked');
+        assert.strictEqual(decodePositiveEngagement({ statusPositiveEngagementPowerTrain: 'VOLLER_KRAFTSCHLUSS_ANTRIEB_RAD' }).state, 'locked');
+        assert.strictEqual(decodePositiveEngagement({ statusPositiveEngagementPowerTrain: 8 }).state, 'shifting');
+        assert.strictEqual(decodePositiveEngagement({ statusPositiveEngagementPowerTrain: 'TEILWEISER_KRAFTSCHLUSS_ANTRIEB_RAD__MANUELLER_SCHALTVORGANG_AKTIV' }).state, 'shifting');
+        assert.strictEqual(decodePositiveEngagement({ statusPositiveEngagementPowerTrain: 12 }).state, 'open');
+        assert.strictEqual(decodePositiveEngagement({ statusPositiveEngagementPowerTrain: 14 }).state, 'parked');
+        assert.strictEqual(decodePositiveEngagement({ statusPositiveEngagementPowerTrain: 15 }).state, null);
+        assert.strictEqual(decodePositiveEngagement({ statusPositiveEngagementPowerTrain: 4, actualValueRPMBackAxleRedundant: 720, qualifierActualValueRPMBackAxleRedundant: 1 }).rearAxleRpm, 720);
+        assert.strictEqual(decodePositiveEngagement({ actualValueRPMBackAxleRedundant: 65535, qualifierActualValueRPMBackAxleRedundant: 15 }).rearAxleRpm, null);
+
+        // 2. Efficiencytainment.statusPowerTrainSailing
+        assert.strictEqual(decodeSailingState({ statusSailingDrive: 'SEGELN_AKTIV' }), true);
+        assert.strictEqual(decodeSailingState({ statusSailingDrive: 5 }), true);
+        assert.strictEqual(decodeSailingState({ statusSailingDrive: 0 }), false);
+        assert.strictEqual(decodeSailingState({ statusSailingDrive: 15 }), null);
+
+        // 3. FES.displaySportPowertrain & BasicDataSet extras (sentinel-safe)
+        const sp = decodeSportPowertrain({ displaySportRpmEmachine: 1920, displaySportTorquePowertrain: 245, displaySportPowerPowertrain: 92 });
+        assert.strictEqual(sp.emotorRpm, 1920);
+        assert.strictEqual(sp.torqueNm, 245);
+        assert.strictEqual(sp.powerKw, 92);
+        assert.strictEqual(decodeSportPowertrain({ displaySportRpmEmachine: 65535, displaySportTorquePowertrain: 4095, displaySportPowerPowertrain: 4095 }), null);
+
+        const bds = decodeBasicDataSetExtras({
+            qualifierRpmEmETractSys1ActualValue: 1,
+            rpmEmETractSys1ActualValue: 32768 + 1850,
+            torquerpmEmETractSys1ActualValue: 2547, // 2547*0.5 - 1023.5 = 250 Nm
+            mueEstimatedTyresStreet: 92,
+            statusVoltageIntelligentBoardnetSensor: 142,
+            qualifierValueDistributionLongitudinalTorqueRearAxisFrontAxis: 1,
+            valueDistributionLongitudinalTorqueRearAxisFrontAxis: 30,
+        });
+        assert.strictEqual(bds.emotorRpm, 1850);
+        assert.strictEqual(bds.emotorTorqueNm, 250);
+        assert.strictEqual(bds.roadGripMu, 0.92);
+        assert(Math.abs(bds.ibsV12 - 14.2) < 0.01);
+        assert.strictEqual(bds.xdriveFrontPct, 30);
+
+        // 4. Extended ResetLogic3 BCData3 fields (coasting, tripDist, avgSpeed, tripMinutes)
+        const rl = decodeResetLogicData({
+            activeResetLogic: 3,
+            bcUnits: { tachoDigital: 'MILES', averageConsumptionElectric: 3 },
+            bcData3: [{
+                resetOption: 3,
+                consumptionElectricAverageDigit: 36,
+                counterDistance: 184,         // 18.4 mi
+                counterDistanceEDrive: 142,   // 14.2 mi
+                counterDistanceCoasting: 34,  // 3.4 mi
+                speedAverage: 410,            // 41.0 mph
+                dateTimeTrip: { hour: 1, minute: 12 },
+            }],
+        }, unitsMod.US_PRESET);
+        assert(Math.abs(rl.tripDistKm / 1.609344 - 18.4) < 0.05);
+        assert(Math.abs(rl.edriveDistKm / 1.609344 - 14.2) < 0.05);
+        assert(Math.abs(rl.coastingDistKm / 1.609344 - 3.4) < 0.05);
+        assert(Math.abs(rl.avgSpeedKmh / 1.609344 - 41.0) < 0.1);
+        assert.strictEqual(rl.tripMinutes, 72);
+
+        // 5. GearboxTracker: EV bellhousing RPM, hardware shift timing, torque & peak G
+        const gt = new GearboxTracker();
+        // Steady locked EV cruise in 6th gear (1.000:1) at 80 km/h with e-motor at 1835 rpm
+        const s1 = gt.update({ gear: 6, stage: 'D', speedKmh: 80, iceRpm: 0, emotorRpm: 1835, hvKw: 22, engagement: 'locked', gLat: 0.45, gLong: -0.20 }, 1000);
+        assert.strictEqual(s1.clutchState, 'locked');
+        assert.strictEqual(s1.shaftSource, 'emotor');
+        assert.strictEqual(s1.shaftRpm, 1835);
+        assert.strictEqual(s1.ratioText, '1.00:1');
+        assert(s1.inputTorqueNm > 80 && s1.inputTorqueNm < 130, 'EV physics torque fallback expected ~103 Nm, got ' + s1.inputTorqueNm);
+        assert(s1.peakG >= 0.49, 'peakG should capture hypot(0.45, -0.20)');
+
+        // Downshift 6 -> 4 via hardware engagement shifting -> locked over 165ms
+        gt.update({ gear: 6, stage: 'D', speedKmh: 80, iceRpm: 3100, torqueNm: 385, engagement: 'shifting' }, 2000);
+        gt.update({ gear: 4, stage: 'D', speedKmh: 80, iceRpm: 3250, torqueNm: 385, engagement: 'shifting' }, 2080);
+        const s2 = gt.update({ gear: 4, stage: 'D', speedKmh: 80, iceRpm: 3060, torqueNm: 385, engagement: 'locked' }, 2165);
+        assert(s2.lastShift && s2.lastShift.from === 6 && s2.lastShift.to === 4, 'must record 6->4 shift');
+        assert.strictEqual(s2.lastShift.durationMs, 165, 'must time hardware shift precisely (165ms)');
+        assert.strictEqual(s2.ratioText, '1.67:1');
+        assert.strictEqual(s2.inputTorqueNm, 385);
+
+        // Sub-250ms hardware event-edge shift (completed between render ticks) must still record exact duration
+        const sHw = gt.update({
+            gear: 8, stage: 'D', speedKmh: 110, iceRpm: 0, emotorRpm: null, hvKw: 14,
+            engagement: 'locked', hwShift: { from: 7, to: 8, durationMs: 145, atMs: 3200 },
+        }, 3250);
+        assert(sHw.lastShift && sHw.lastShift.from === 7 && sHw.lastShift.to === 8 && sHw.lastShift.durationMs === 145,
+            'event-edge hwShift must preserve sub-250ms hardware shift timing (145ms)');
+
+        // Sailing overrides to 'sailing'
+        const s3 = gt.update({ gear: 7, stage: 'D', speedKmh: 90, iceRpm: 0, sailing: true, engagement: 'open' }, 3000);
+        assert.strictEqual(s3.clutchState, 'sailing');
+
+        // Slip detection (+220 rpm above locked shaft speed)
+        const s4 = gt.update({ gear: 4, stage: 'D', speedKmh: 80, iceRpm: 3320, engagement: 'locked' }, 4000);
+        assert.strictEqual(s4.clutchState, 'slip', 'expected slip when measured shaft exceeds locked RPM by >120');
+
+        // 6. RegenTracker: integrates EV regen vs hydraulic friction braking
+        const rt = new RegenTracker();
+        assert.strictEqual(rt.update(-20, 0, 50, 'D', 1000), null, 'first tick establishes baseline');
+        rt.update(-30, 0, 45, 'D', 2000); // +30 kJ regen
+        const pct = rt.update(0, 10, 40, 'D', 3000); // +10 kJ friction -> 30/(30+10) = 75%
+        assert.strictEqual(pct, 75, 'regen recovery % must equal 75%');
+    });
+
+    /* 34. Drive-Mode-Matched Frameless Performance Widget (ZF 8HP EV/ICE Gearbox + G-Force + Limiters) */
+    await test('Drive-mode-matched frameless Performance widget (Sport/Eco/Comfort palettes, EV/ICE gearbox & clearance)', () => {
+        const { OverlayRenderer, performanceDrivePalette } = require(path.join(APP_DIR, 'overlay_renderer'));
+        const { Canvas } = require(path.join(KIT_RT, 'canvas'));
+
+        // 1. Verify drive-mode palettes match BMW cluster themes & preserve neutral nominal thermal bars in Sport
+        const pSport = performanceDrivePalette('sport', false, false);
+        assert.strictEqual(pSport.mode, 'sport');
+        assert(pSport.accentRgba[0] > 230 && pSport.accentRgba[2] < 90, 'Sport accent must be crimson-red');
+        assert(pSport.nominalBar[0] > 190 && pSport.nominalBar[2] > 210, 'Sport nominal thermal bars must stay neutral silver so amber/red warnings pop');
+
+        const pEco = performanceDrivePalette('eco', false, false);
+        assert.strictEqual(pEco.mode, 'eco');
+        assert(pEco.accentRgba[2] > 230 && pEco.accentRgba[0] < 90, 'Eco accent must be electric cyan-blue');
+
+        const pComfEv = performanceDrivePalette('comfort', true, false);
+        assert.strictEqual(pComfEv.mode, 'comfort_ev');
+        assert(pComfEv.accentRgba[2] > 230, 'Comfort EV accent must use eDrive cyan');
+
+        const pComfGas = performanceDrivePalette('comfort', false, false);
+        assert.strictEqual(pComfGas.mode, 'comfort_gas');
+        assert(pComfGas.accentRgba[0] > 220 && pComfGas.accentRgba[1] > 130 && pComfGas.accentRgba[2] < 90, 'Comfort Gas accent must use warm bronze-amber');
+
+        // 2. Render Sport Red, Eco Cyan, Comfort Gas, Pure EV, and Cold Start states and verify colors + ry < 428
+        const r = new OverlayRenderer({ allowPanel: true });
+        const cv = new Canvas(536, 520);
+        const baseT = {
+            stage: 'D', program: 'M', gear: 4, driveMode: 'sport',
+            rpm: 2840, oilTempC: 100, gearboxOilC: 90, battTempC: 31, iatC: 34,
+            boostBar: 0.25, gLat: 0.56, gLong: -0.28, peakG: 0.78,
+            brakeBar: 0, frictionG: 0, xdriveFrontPct: 30, roadGripMu: 0.94,
+            tpms: { FL: { tempC: 48 }, FR: { tempC: 47 }, RL: { tempC: 44 }, RR: { tempC: 45 } },
+            gearbox: {
+                gear: 4, ratio: 1.667, ratioText: '1.67:1', shaftRpm: 2840, shaftSource: 'ice',
+                slipRpm: 15, clutchState: 'locked', inputTorqueNm: 385,
+                lastShift: { from: 6, to: 4, durationMs: 165, atMs: 1000 }, peakG: 0.78,
+            },
+        };
+        const checkClear = (label) => {
+            let below = 0, lit = 0;
+            for (let y = 0; y < cv.h; y++) {
+                for (let x = 0; x < cv.w; x++) {
+                    const a = cv.d[(y * cv.w + x) * 4 + 3];
+                    if (a > 0) {
+                        lit++;
+                        if (y >= 456) below++;
+                    }
+                }
+            }
+            assert(lit > 6000, label + ' must draw rich non-empty content, got ' + lit);
+            assert.strictEqual(below, 0, label + ' must keep ry >= 456 completely clear above locked page dots, got ' + below);
+        };
+
+        // Sport Red (torque bar y=224..233 must render crimson-red pixels!)
+        r._paintRightPerformance(cv, baseT, { vehicleType: 'phev', isEv: false, isCold: false, brakeHeatPct: 28 }, unitsMod.US_PRESET, 75);
+        checkClear('Performance Sport');
+        let sportRedBar = 0;
+        for (let y = 224; y <= 233; y++) {
+            for (let x = 26; x <= 280; x++) {
+                const o = (y * cv.w + x) * 4;
+                if (cv.d[o + 3] > 200 && cv.d[o] > 220 && cv.d[o + 2] < 100) sportRedBar++;
+            }
+        }
+        assert(sportRedBar > 600, 'Sport mode torque bar must render crimson-red fill, got ' + sportRedBar);
+
+        // Eco / Pure EV (torque bar y=224..233 must render electric cyan pixels!)
+        const evT = Object.assign({}, baseT, {
+            driveMode: 'eco', program: 'D', gear: 6, rpm: 0, xdriveFrontPct: 0, roadGripMu: 0.94,
+            gearbox: Object.assign({}, baseT.gearbox, { gear: 6, ratioText: '1.00:1', shaftRpm: 1920, shaftSource: 'emotor', inputTorqueNm: 245 }),
+        });
+        r._paintRightPerformance(cv, evT, { vehicleType: 'phev', isEv: true, isCold: false, brakeHeatPct: 12 }, unitsMod.METRIC_PRESET, 75);
+        checkClear('Performance EV/Eco (RWD Grip)');
+        let ecoCyanBar = 0;
+        for (let y = 224; y <= 233; y++) {
+            for (let x = 26; x <= 220; x++) {
+                const o = (y * cv.w + x) * 4;
+                if (cv.d[o + 3] > 200 && cv.d[o + 2] > 220 && cv.d[o] < 100) ecoCyanBar++;
+            }
+        }
+        assert(ecoCyanBar > 600, 'Eco/EV mode torque bar must render cyan fill, got ' + ecoCyanBar);
+
+        // Non-xDrive without roadGripMu falls back to live Throttle % bar (0% = empty track, 68% = active crimson bar)
+        const rwdNoGrip = Object.assign({}, baseT, { xdriveFrontPct: 0, roadGripMu: null, pedalPct: 0 });
+        r._paintRightPerformance(cv, rwdNoGrip, { vehicleType: 'phev', isEv: false, isCold: false, brakeHeatPct: 14 }, unitsMod.US_PRESET, 75);
+        checkClear('Performance RWD Throttle 0%');
+        let pedLit0 = 0;
+        for (let y = 342; y <= 350; y++) {
+            for (let x = 232; x <= 394; x++) {
+                const o = (y * cv.w + x) * 4;
+                if (cv.d[o + 3] > 200 && cv.d[o] > 200 && cv.d[o + 2] < 100) pedLit0++;
+            }
+        }
+        assert.strictEqual(pedLit0, 0, 'RWD fallback must show empty throttle track at 0% pedal (never static RWD 100% bar), got ' + pedLit0);
+
+        r._paintRightPerformance(cv, Object.assign({}, rwdNoGrip, { pedalPct: 68 }), { vehicleType: 'phev', isEv: false, isCold: false, brakeHeatPct: 14 }, unitsMod.US_PRESET, 75);
+        let pedLit68 = 0;
+        for (let y = 342; y <= 350; y++) {
+            for (let x = 232; x <= 394; x++) {
+                const o = (y * cv.w + x) * 4;
+                if (cv.d[o + 3] > 200 && cv.d[o] > 200 && cv.d[o + 2] < 100) pedLit68++;
+            }
+        }
+        assert(pedLit68 > 400, 'RWD fallback must illuminate live throttle bar at 68% pedal, got ' + pedLit68);
+
+        // Cold Start Warm-Up (icy-blue ceiling in top pocket) + ICE turbo pushing hard (Boost + Caliper + Slip)
+        r._paintRightPerformance(cv, Object.assign({}, baseT, { driveMode: 'comfort', oilTempC: 44, gearboxOilC: 36 }),
+            { vehicleType: 'ice', isEv: false, isCold: true, coldCeilingRpm: 3500, brakeHeatPct: 4 }, unitsMod.US_PRESET, 75);
+        checkClear('Performance Cold Warm-Up');
+
+        r._paintRightPerformance(cv, Object.assign({}, baseT, {
+            driveMode: 'sport', boostBar: 1.2, brakeBar: 44, frictionG: 0.45, oilTempC: 122, gearboxOilC: 108,
+            gearbox: Object.assign({}, baseT.gearbox, { clutchState: 'slip', slipRpm: 190 }),
+        }), { vehicleType: 'ice', isEv: false, isCold: false, brakeHeatPct: 64 }, unitsMod.US_PRESET, 75);
+        checkClear('Performance ICE At-The-Limit');
+    });
+
+    await test('CN donor-linked source package, upstream provenance and Node 8 kit guard', () => {
+        const cnRoot = path.resolve(ROOT, '../..');
+        const app = path.join(cnRoot, 'apps/cluster_metrics');
+        const release = JSON.parse(fs.readFileSync(path.join(app, 'release.json'), 'utf8'));
+        const provenance = JSON.parse(fs.readFileSync(path.join(ROOT, 'provenance.json'), 'utf8'));
+        assert.strictEqual(release.build, 'node ../../tools/build_localized.js');
+        assert.strictEqual(release.requires['cluster-render'], '0.9.5');
+        assert.strictEqual(provenance.commit, '8427a12ec42ad442b738b90975097dec48c56c71');
+        assert(!fs.existsSync(path.join(app, 'package/javascript/app.js')));
+        assert(!fs.existsSync(path.join(app, 'package/node_modules')));
+        assert(fs.existsSync(path.join(app, 'package/javascript/localized-entry.js')));
+
+        // 3. Node 8.16.2 regex guard on packaged kit/*.js (no ES2018 \p{...} Unicode property escapes)
+        const kitStage = path.join(ROOT, 'dist', 'cluster_metrics', 'source', 'javascript', 'kit');
+        if (fs.existsSync(kitStage)) {
+            fs.readdirSync(kitStage).filter((f) => f.endsWith('.js')).forEach((f) => {
+                const lines = fs.readFileSync(path.join(kitStage, f), 'utf8').split('\n');
+                lines.forEach((line, idx) => {
+                    const s = line.trim();
+                    if (s.startsWith('//') || s.startsWith('*')) return;
+                    const code = line.split('//')[0];
+                    assert(!/\\[pP]\{/.test(code), 'kit/' + f + ':' + (idx + 1) + ' uses Node 10+ Unicode property escape');
+                });
+            });
+        }
+    });
+
+    /* 29. v0.9.9: Album art anti-wipe protection on BMW MGU track switches, empty getValue polls, multi-chunk & CarPlay COVER_FILE */
+    await test('v0.9.9: Album art survives empty MGU getValue polls, pre-metadata push, multi-chunk & CarPlay COVER_FILE races', async () => {
+        const cvOrange = new Canvas(64, 64);
+        cvOrange.clear('#f97316');
+        const pngOrange = cvOrange.png();
+        const cvGreen = new Canvas(64, 64);
+        cvGreen.clear('#16a34a');
+        const pngGreen = cvGreen.png();
+        const cvPurple = new Canvas(64, 64);
+        cvPurple.clear('#9333ea');
+        const pngPurple = cvPurple.png();
+
+        // 1. Pre-metadata track switch + empty getValue('coverArt') replies must NEVER wipe valid artwork!
+        const mt = new MediaTracker();
+        let hmiHandlers = null;
+        let mpHandlers = null;
+        let emptyPolls = 0;
+        mt.start({
+            signals: {
+                watch(iface, _inst, handlers) {
+                    if (iface === 'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState') {
+                        hmiHandlers = handlers;
+                        return Promise.resolve({
+                            proxy: {
+                                getValue(field) {
+                                    if (field === 'coverArt') {
+                                        emptyPolls++;
+                                        return Promise.resolve({ sink: 0, coverArtId: 0, totalSize: 0, offset: 0, coverArt: [] });
+                                    }
+                                    return Promise.resolve(null);
+                                },
+                            },
+                            shutdown() {},
+                        });
+                    }
+                    if (iface === 'de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer') {
+                        mpHandlers = handlers;
+                    }
+                    return Promise.resolve({ proxy: { getValue: () => Promise.resolve(null) }, shutdown() {} });
+                },
+            },
+        }, { info() {}, warn() {} }, { skipStalk: true, coverRetryDelaysMs: [50, 120, 220] });
+        await new Promise((res) => setTimeout(res, 20));
+
+        // Track 1 active with orange cover
+        hmiHandlers.playerMetadata({ firstLineText: 'Track One', firstLineType: 3, secondLineText: 'Artist One', secondLineType: 1 });
+        hmiHandlers.coverArt({ sink: 0, coverArtId: 1, totalSize: pngOrange.length, offset: 0, coverArt: pngOrange });
+        await new Promise((res) => setTimeout(res, 110));
+        assert(mt.cover && mt.cover.d[0] > 200 && mt.cover.d[1] > 90 && mt.cover.d[2] < 60, 'Track 1 orange cover must decode');
+
+        // Track 2: BMW pushes coverArt BEFORE playerMetadata updates!
+        const pollsBefore = emptyPolls;
+        hmiHandlers.coverArt({ sink: 0, coverArtId: 2, totalSize: pngGreen.length, offset: 0, coverArt: pngGreen });
+        hmiHandlers.playerMetadata({ firstLineText: 'Track Two', firstLineType: 3, secondLineText: 'Artist Two', secondLineType: 1 });
+        await new Promise((res) => setTimeout(res, 280));
+        assert(mt.cover && mt.cover.d[1] > mt.cover.d[0] && mt.cover.d[1] > mt.cover.d[2],
+            'Track 2 green cover pushed before playerMetadata must NEVER be wiped out');
+        assert.strictEqual(emptyPolls, pollsBefore, 'pre-metadata cover arrival must not even trigger redundant getValue polls');
+
+        // 2. Empty poll reply during active multi-chunk transfer & after decode must NEVER abort chunks or wipe artwork!
+        const half = Math.floor(pngPurple.length / 2);
+        mt.feedHmiMetadata({ firstLineText: 'Track Three', firstLineType: 3, secondLineText: 'Artist Three', secondLineType: 1 }, Date.now());
+        assert.strictEqual(mt.feedHmiCoverArt({ sink: 0, coverArtId: 3, totalSize: pngPurple.length, offset: 0, coverArt: pngPurple.slice(0, half) }, true), false);
+        assert.strictEqual(mt.feedHmiCoverArt({ sink: 0, coverArtId: 0, totalSize: 0, offset: 0, coverArt: [] }, false, { fromPoll: true }), false);
+        assert(mt._chunkState && mt._chunkState.written === half, 'empty poll reply must NEVER abort in-flight multi-chunk cover transfer');
+        assert.strictEqual(mt.feedHmiCoverArt({ sink: 0, coverArtId: 3, totalSize: pngPurple.length, offset: half, coverArt: pngPurple.slice(half) }, true), true);
+        assert(mt.cover && mt.cover.d[2] > 180 && mt.cover.d[0] > 100 && mt.cover.d[1] < 90, 'multi-chunk purple cover must finish decoding cleanly');
+        // Another empty poll must leave decoded purple cover untouched!
+        mt.feedHmiCoverArt({ sink: 0, coverArtId: 0, totalSize: 0, offset: 0, coverArt: [] }, false, { fromPoll: true });
+        assert(mt.cover && mt.cover.d[2] > 180, 'empty getValue(coverArt) poll must NEVER wipe decoded cover');
+
+        // 3. Genuine coverless radio switch (old cover > 10s ago, live push totalSize=0) clears stale HMI cover
+        mt._startedAt = Date.now() - 20000;
+        mt._coverBytesAt = Date.now() - 20000;
+        mt.feedHmiMetadata({ firstLineText: 'FM 98.7', firstLineType: 3, secondLineText: 'Live Radio', secondLineType: 1 }, Date.now());
+        mt.feedHmiCoverArt({ sink: 0, coverArtId: 0, totalSize: 0, offset: 0, coverArt: [] }, false);
+        assert.strictEqual(mt.cover, null, 'genuine live totalSize=0 push on coverless track must clear old HMI art');
+
+        // 4. CarPlay COVER_FILE (with file:// prefix & delayed disk write) survives empty HmiMediaState fetchAll()!
+        const tmpCover = path.join(os.tmpdir(), 'cluster-metrics-test-cover-' + Date.now() + '.png');
+        try {
+            const mtCp = new MediaTracker();
+            mtCp.start({
+                signals: {
+                    watch(iface, _inst, handlers) {
+                        if (iface === 'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState') hmiHandlers = handlers;
+                        if (iface === 'de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer') mpHandlers = handlers;
+                        return Promise.resolve({ proxy: { getValue: () => Promise.resolve(null) }, shutdown() {} });
+                    },
+                },
+            }, { info() {}, warn() {} }, { skipStalk: true, coverRetryDelaysMs: [120, 300] });
+            await new Promise((res) => setTimeout(res, 15));
+
+            // CarPlay announces COVER_FILE slightly BEFORE file is flushed to disk
+            mpHandlers.currentItemMetadata([
+                { key: 'TITLE', value: { stringValue: 'CarPlay Mid-Track' } },
+                { key: 'ARTIST', value: { stringValue: 'CarPlay Artist' } },
+                { key: 'COVER_FILE', value: { stringValue: 'file://' + tmpCover } },
+            ]);
+            setTimeout(() => { try { fs.writeFileSync(tmpCover, pngOrange); } catch (e) {} }, 80);
+            await new Promise((res) => setTimeout(res, 520));
+            const snapCp = mtCp.snapshot(Date.now(), false);
+            assert(snapCp.cover && snapCp.cover.d[0] > 200, 'delayed CarPlay COVER_FILE with file:// prefix must load on retry');
+            assert.strictEqual(snapCp.coverSource, 'file', 'snapshot must report file cover source');
+
+            // Even after startup window passes, an empty HmiMediaState.coverArt frame must NOT wipe valid CarPlay COVER_FILE!
+            mtCp._startedAt = Date.now() - 20000;
+            mtCp._coverBytesAt = Date.now() - 20000;
+            hmiHandlers.coverArt({ sink: 0, coverArtId: 0, totalSize: 0, offset: 0, coverArt: [] });
+            assert(mtCp.cover && mtCp.cover.d[0] > 200, 'empty HmiMediaState.coverArt must NOT wipe valid CarPlay COVER_FILE');
+
+            // 5. End-to-end OverlayRenderer._paintRightMedia renders non-zero colored album art + translucent backdrop
+            const r = new OverlayRenderer({ allowPanel: true });
+            const model = {
+                units: unitsMod.US_PRESET,
+                profile: { vehicleType: 'phev', engineOn: false, mode: 'ev_drive', isEv: true, isCold: false, coldCeilingRpm: null, alert: null },
+                efficiency: { instantEff: null, heroText: '---', unit: 'mi/kWh', isEv: true, isDfco: false, isCoasting: false },
+                telemetry: { speedKmh: 40, hvSoc: 60, gear: 3, stage: 'D', program: 'D', driveMode: 'hybrid', media: snapCp },
+                summary: { rightWidgetPage: 'media', rightWidgetCycle: ['media', 'efficiency', 'off'] },
+            };
+            r.render(model, { enabled: true, rightWidgetMode: 'media', widgetMedia: true }, Date.now());
+            const rw = r.layers.right_widget && r.layers.right_widget.cv;
+            assert(rw, 'right_widget layer must be rendered');
+            const cOff = ((98 + 88) * rw.w + (132 + 88)) * 4;
+            assert(rw.d[cOff] > 200 && rw.d[cOff + 3] === 255, 'foreground 176x176 album art square must show orange pixels');
+            // Outer wing backdrop (world 1660, 340 -> local 416, 252) must show translucent orange art backdrop
+            const bOff = ((340 - 88) * rw.w + (1660 - 1244)) * 4;
+            assert(rw.d[bOff] > 180 && rw.d[bOff + 3] > 60, 'translucent right-wing backdrop must show orange album glow');
+
+            mtCp.stop();
+        } finally {
+            try { fs.unlinkSync(tmpCover); } catch (e) {}
+        }
+        mt.stop();
+    });
+
+    /* 30. Multi-source MediaSource routing (Bluetooth / USB / CarPlay switching, in-place COVER_FILE overwrite & album-vs-title fix) */
+    await test('Multi-source MediaSource routes BT/USB MediaPlayer covers, clears stale CarPlay cover on switch & fixes BT album-as-title', async () => {
+        const cvCp = new Canvas(64, 64);
+        cvCp.clear('#2563eb');
+        const pngCp = cvCp.png();
+        const cvBt = new Canvas(64, 64);
+        cvBt.clear('#16a34a');
+        const pngBt = cvBt.png();
+        const cvUsb1 = new Canvas(64, 64);
+        cvUsb1.clear('#ea580c');
+        const pngUsb1 = cvUsb1.png();
+        const cvUsb2 = new Canvas(64, 64);
+        cvUsb2.clear('#dc2626');
+        const pngUsb2 = cvUsb2.png();
+
+        const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-mediasrc-'));
+        const cpFile = path.join(tmpDir, 'cp_cover.png');
+        const btFile = path.join(tmpDir, 'bt_cover.png');
+        const usbFile = path.join(tmpDir, 'usb_shared_cover.png');
+        fs.writeFileSync(cpFile, pngCp);
+        fs.writeFileSync(btFile, pngBt);
+        fs.writeFileSync(usbFile, pngUsb1);
+
+        try {
+            const mt = new MediaTracker();
+            const watchedInsts = [];
+            const shutdownInsts = [];
+            let srcHandlers = null;
+            let hmiHandlers = null;
+            const mpHandlersByInst = {};
+
+            mt.start({
+                signals: {
+                    watch(iface, inst, handlers) {
+                        if (iface === 'de.bmw.infotainment.entertainment.mediasource.MediaSource') {
+                            srcHandlers = handlers;
+                            return Promise.resolve({ proxy: { getValue: () => Promise.resolve(null) }, shutdown() {} });
+                        }
+                        if (iface === 'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState') {
+                            hmiHandlers = handlers;
+                            return Promise.resolve({ proxy: { getValue: () => Promise.resolve(null) }, shutdown() {} });
+                        }
+                        if (iface === 'de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer') {
+                            watchedInsts.push(inst);
+                            mpHandlersByInst[inst] = handlers;
+                            return Promise.resolve({
+                                proxy: { getValue: () => Promise.resolve(null) },
+                                shutdown() { shutdownInsts.push(inst); },
+                            });
+                        }
+                        return Promise.resolve({ proxy: { getValue: () => Promise.resolve(null) }, shutdown() {} });
+                    },
+                },
+            }, { info() {}, warn() {} }, { skipStalk: true, coverRetryDelaysMs: [200, 500] });
+            await new Promise((res) => setTimeout(res, 20));
+
+            srcHandlers.sources([
+                { sourceId: 'SRC_CP', displayText: 'Apple CarPlay', playerType: 8, instanceId: 'CarPlayMedia' },
+                { sourceId: 'SRC_BT', displayText: 'iPhone Bluetooth', playerType: 'MEDIA_PLAYER', instanceId: 'ExternalDeviceBtA' },
+                { sourceId: 'SRC_USB', displayText: 'USB Drive', playerType: { name: 'MEDIA_PLAYER', value: 8 }, instanceId: 'ExternalDeviceUsbFrontA' },
+                { sourceId: 'SRC_FM', displayText: 'FM Radio', playerType: 1, instanceId: '' },
+            ]);
+
+            // 1. Start on CarPlay with blue artwork
+            srcHandlers.activeSourceId('SRC_CP');
+            mpHandlersByInst.CarPlayMedia.currentItemMetadata([
+                { key: 'TITLE', value: { stringValue: 'CarPlay Song' } },
+                { key: 'ARTIST', value: { stringValue: 'CP Artist' } },
+                { key: 'COVER_FILE', value: { stringValue: cpFile } },
+            ]);
+            await new Promise((res) => setTimeout(res, 60));
+            let s = mt.snapshot(Date.now(), false);
+            assert(s.cover && s.cover.d[2] > 200, 'CarPlay blue cover must load');
+            assert.strictEqual(s.activeMpInstance, 'CarPlayMedia');
+
+            // 2. Switch to Bluetooth: must shut down CarPlayMedia, CLEAR stale CarPlay cover, open ExternalDeviceBtA,
+            //    load green BT cover, AND show real track title even when HmiMediaState sends ALBUM in line 1!
+            srcHandlers.activeSourceId('SRC_BT');
+            assert.strictEqual(mt.cover, null, 'switching from CarPlay to BT must immediately clear old CarPlay cover');
+            await new Promise((res) => setTimeout(res, 25));
+            assert(shutdownInsts.indexOf('CarPlayMedia') >= 0, 'CarPlayMedia proxy must shut down on source switch');
+            assert(watchedInsts.indexOf('ExternalDeviceBtA') >= 0, 'ExternalDeviceBtA must be watched when BT is active');
+
+            hmiHandlers.playerMetadata({
+                firstLineText: 'Greatest Hits Album', firstLineType: { name: 'ALBUM', value: 2 },
+                secondLineText: 'BT Singer', secondLineType: { name: 'ARTIST', value: 1 },
+            });
+            hmiHandlers.mainMenuMetadata({
+                firstLineText: 'Real BT Track', secondLineText: 'BT Singer', thirdLineText: 'Greatest Hits Album',
+            });
+            mpHandlersByInst.ExternalDeviceBtA.currentItemMetadata([
+                { key: 3, value: { stringValue: 'Real BT Track' } },
+                { key: 5, value: { stringValue: 'BT Singer' } },
+                { key: 7, value: { stringValue: 'Greatest Hits Album' } },
+                { key: 17, value: { stringValue: btFile } },
+            ]);
+            await new Promise((res) => setTimeout(res, 60));
+            s = mt.snapshot(Date.now(), false);
+            assert.strictEqual(s.title, 'Real BT Track', 'BT title must show actual track title, NOT album name');
+            assert.strictEqual(s.artist, 'BT Singer', 'BT artist must be preserved');
+            assert(s.cover && s.cover.d[1] > 140 && s.cover.d[2] < 100, 'BT green cover must load via ExternalDeviceBtA COVER_FILE');
+            assert.strictEqual(s.activeMpInstance, 'ExternalDeviceBtA');
+
+            // 3. Switch to USB audio with in-place overwritten COVER_FILE across two tracks
+            srcHandlers.activeSourceId('SRC_USB');
+            await new Promise((res) => setTimeout(res, 25));
+            assert(watchedInsts.indexOf('ExternalDeviceUsbFrontA') >= 0, 'ExternalDeviceUsbFrontA must be watched on USB');
+            mpHandlersByInst.ExternalDeviceUsbFrontA.currentItemMetadata([
+                { key: 'TITLE', value: { stringValue: 'USB Song 1' } },
+                { key: 'ARTIST', value: { stringValue: 'USB Band' } },
+                { key: 'COVER_FILE', value: { stringValue: usbFile } },
+            ]);
+            await new Promise((res) => setTimeout(res, 60));
+            s = mt.snapshot(Date.now(), false);
+            assert(s.cover && s.cover.d[0] > 200 && s.cover.d[1] > 70, 'USB Track 1 orange cover must load');
+
+            // USB Track 2 reuses the SAME file path and overwrites it 100ms after metadata arrives!
+            mpHandlersByInst.ExternalDeviceUsbFrontA.currentItemMetadata([
+                { key: 'TITLE', value: { stringValue: 'USB Song 2' } },
+                { key: 'ARTIST', value: { stringValue: 'USB Band' } },
+                { key: 'COVER_FILE', value: { stringValue: usbFile } },
+            ]);
+            setTimeout(() => { try { fs.writeFileSync(usbFile, pngUsb2); } catch (e) {} }, 100);
+            await new Promise((res) => setTimeout(res, 560));
+            s = mt.snapshot(Date.now(), false);
+            assert(s.cover && s.cover.d[0] > 190 && s.cover.d[1] < 50, 'USB Track 2 overwritten in-place COVER_FILE must refresh to red art');
+
+            // 4. Pure HmiMediaState fallback (no MediaPlayer): mainMenuMetadata [Title, Artist, Album] must NOT promote Album into Title,
+            //    and DOES populate snapshot().album cleanly!
+            const mtHmiOnly = new MediaTracker();
+            mtHmiOnly.feedHmiMetadata({ firstLineText: 'Song Name', firstLineType: 0, secondLineText: 'Band Name', secondLineType: 1 }, Date.now());
+            mtHmiOnly.feedHmiMainMenuMetadata({ firstLineText: 'Song Name', secondLineText: 'Band Name', thirdLineText: 'Album Name' });
+            const sh = mtHmiOnly.snapshot(Date.now(), false);
+            assert.strictEqual(sh.title, 'Song Name', 'mainMenuMetadata thirdLineText album must NEVER overwrite Song Name');
+            assert.strictEqual(sh.artist, 'Band Name');
+            assert.strictEqual(sh.album, 'Album Name', 'snapshot.album must capture album cleanly from mainMenuMetadata');
+
+            // 5. Real-car bug repro: Start on CarPlay with art loaded, MediaSource SILENT, then switch live to Bluetooth!
+            //    5a. Via HmiMediaState.menu + menuEntry change -> switches to ExternalDeviceBtA, loads BT cover & true title (NOT album!)
+            const mtLiveSwitch = new MediaTracker();
+            let swHmi = null;
+            const swWatched = [];
+            mtLiveSwitch.start({
+                signals: {
+                    watch(iface, inst, handlers) {
+                        if (iface === 'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState') {
+                            swHmi = handlers;
+                            return Promise.resolve({ proxy: { getValue: () => Promise.resolve(null) }, shutdown() {} });
+                        }
+                        if (iface === 'de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer') {
+                            swWatched.push(inst);
+                            if (inst === 'CarPlayMedia') {
+                                setTimeout(() => handlers.currentItemMetadata([
+                                    { key: 'TITLE', value: { stringValue: 'CP Track' } },
+                                    { key: 'ARTIST', value: { stringValue: 'CP Artist' } },
+                                    { key: 'ALBUM', value: { stringValue: 'CP Album' } },
+                                    { key: 'COVER_FILE', value: { stringValue: cpFile } },
+                                ]), 10);
+                            } else if (inst === 'ExternalDeviceBtA') {
+                                // Emit playerState(PLAY=1) BEFORE currentItemMetadata (real MGU getValue order!)
+                                setTimeout(() => handlers.playerState && handlers.playerState(1), 5);
+                                setTimeout(() => handlers.currentItemMetadata([
+                                    { key: 'TITLE', value: { stringValue: 'BT Real Track' } },
+                                    { key: 'ARTIST', value: { stringValue: 'BT Real Artist' } },
+                                    { key: 'ALBUM', value: { stringValue: 'BT Real Album' } },
+                                    { key: 'COVER_FILE', value: { stringValue: btFile } },
+                                ]), 15);
+                            }
+                            return Promise.resolve({ proxy: { getValue: () => Promise.resolve(null) }, shutdown() {} });
+                        }
+                        return Promise.resolve({ proxy: { getValue: () => Promise.resolve(null) }, shutdown() {} });
+                    },
+                },
+            }, { info() {}, warn() {} }, { skipStalk: true, probeStepMs: 40, mismatchDelayMs: 60 });
+
+            await new Promise((res) => setTimeout(res, 70));
+            swHmi.menu({
+                selectedEntryId: 101,
+                menuEntries: [
+                    { id: 101, name: 'Apple CarPlay', iconKind: 16 },
+                    { id: 202, name: 'iPhone BT', iconKind: 14 },
+                ],
+            });
+            swHmi.playerMetadata({
+                menuEntry: 101, firstLineText: 'CP Track', firstLineType: 3, secondLineText: 'CP Artist', secondLineType: 1,
+            });
+            let sSw = mtLiveSwitch.snapshot(Date.now(), false);
+            assert.strictEqual(sSw.source, 'CarPlay');
+            assert(sSw.cover && sSw.cover.d[2] > 200, 'initial CarPlay art loaded');
+
+            // Switch live from CarPlay -> Bluetooth without MediaSource firing!
+            // Simulate CarPlay emitting PLAYER_STATE_PAUSE (3) right as audio focus shifts away!
+            mtLiveSwitch.feedMediaPlayerState(3, Date.now());
+            assert.strictEqual(mtLiveSwitch.snapshot(Date.now(), false).playing, false, 'CarPlay pause sets playing=false');
+            swHmi.menu({ selectedEntryId: 202 });
+            swHmi.playerMetadata({
+                menuEntry: 202, firstLineText: 'BT Real Album', firstLineType: 2, secondLineText: 'BT Real Artist', secondLineType: 1,
+            });
+            await new Promise((res) => setTimeout(res, 120));
+            sSw = mtLiveSwitch.snapshot(Date.now(), false);
+            assert.strictEqual(sSw.source, 'Bluetooth', 'source must switch from CarPlay to Bluetooth immediately');
+            assert.strictEqual(sSw.playing, true, 'stale CarPlay PAUSED state must NEVER stick after switching to playing Bluetooth');
+            assert.strictEqual(sSw.activeMpInstance, 'ExternalDeviceBtA', 'must probe and lock onto ExternalDeviceBtA');
+            assert.strictEqual(sSw.title, 'BT Real Track', 'BT title must be real track, NOT album name');
+            assert.strictEqual(sSw.album, 'BT Real Album', 'BT album must be preserved in snapshot.album');
+            assert(sSw.cover && sSw.cover.d[1] > 140 && sSw.cover.d[2] < 100, 'BT green cover must replace CarPlay blue cover');
+
+            // Verify delayed trackProgress NEVER prematurely clears an explicit PAUSE from the active player
+            mtLiveSwitch.feedMediaPlayerState(3, 10000, 'ExternalDeviceBtA');
+            mtLiveSwitch.feedHmiProgress({ elapsed: 40, total: 210, hasProgress: true }, 10000);
+            assert.strictEqual(mtLiveSwitch.snapshot(10100, false).playing, false);
+            mtLiveSwitch.feedHmiProgress({ elapsed: 42, total: 210, hasProgress: true }, 12000);
+            assert.strictEqual(mtLiveSwitch.snapshot(12100, false).playing, false,
+                'delayed trackProgress tick must NOT clear an explicit PAUSED state');
+            // PLAYER_STATE_UNKNOWN (0) also leaves explicit PAUSED intact; only explicit PLAY (1) resumes
+            mtLiveSwitch.feedMediaPlayerState(0, 12200, 'ExternalDeviceBtA');
+            assert.strictEqual(mtLiveSwitch.snapshot(12250, false).playing, false, 'PLAYER_STATE_UNKNOWN must not override PAUSED');
+            mtLiveSwitch.feedMediaPlayerState(1, 12300, 'ExternalDeviceBtA');
+            assert.strictEqual(mtLiveSwitch.snapshot(12350, false).playing, true, 'explicit PLAYER_STATE_PLAY resumes playing=true');
+            // Stale CarPlayMedia instance emitting PAUSE must be ignored once Bluetooth is active
+            mtLiveSwitch.feedMediaPlayerState(3, 12400, 'CarPlayMedia');
+            assert.strictEqual(mtLiveSwitch.snapshot(12450, false).playing, true, 'late PAUSE from outgoing CarPlayMedia must be ignored');
+            mtLiveSwitch.stop();
+
+            // 5b. Even when BOTH MediaSource AND HmiMediaState.menu are completely silent, live CarPlay -> BT mismatch re-probes!
+            const mtNoMenu = new MediaTracker();
+            let nmHmi = null;
+            mtNoMenu.start({
+                signals: {
+                    watch(iface, inst, handlers) {
+                        if (iface === 'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState') {
+                            nmHmi = handlers;
+                            return Promise.resolve({ proxy: { getValue: () => Promise.resolve(null) }, shutdown() {} });
+                        }
+                        if (iface === 'de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer') {
+                            if (inst === 'CarPlayMedia') {
+                                setTimeout(() => handlers.currentItemMetadata([
+                                    { key: 'TITLE', value: { stringValue: 'CP Only' } },
+                                    { key: 'ARTIST', value: { stringValue: 'CP Singer' } },
+                                    { key: 'COVER_FILE', value: { stringValue: cpFile } },
+                                ]), 10);
+                            } else if (inst === 'ExternalDeviceBtA') {
+                                // Emit playerState(PLAY=1) BEFORE currentItemMetadata (real MGU getValue order!)
+                                setTimeout(() => handlers.playerState && handlers.playerState(1), 5);
+                                setTimeout(() => handlers.currentItemMetadata([
+                                    { key: 'TITLE', value: { stringValue: 'BT Rescue Song' } },
+                                    { key: 'ARTIST', value: { stringValue: 'BT Rescue Artist' } },
+                                    { key: 'ALBUM', value: { stringValue: 'BT Rescue Album' } },
+                                    { key: 'COVER_FILE', value: { stringValue: btFile } },
+                                ]), 15);
+                            }
+                            return Promise.resolve({ proxy: { getValue: () => Promise.resolve(null) }, shutdown() {} });
+                        }
+                        return Promise.resolve({ proxy: { getValue: () => Promise.resolve(null) }, shutdown() {} });
+                    },
+                },
+            }, { info() {}, warn() {} }, { skipStalk: true, probeStepMs: 40, mismatchDelayMs: 60 });
+            await new Promise((res) => setTimeout(res, 70));
+            nmHmi.playerMetadata({ firstLineText: 'CP Only', firstLineType: 3, secondLineText: 'CP Singer', secondLineType: 1 });
+            // Simulate switching to Bluetooth track 2.5s later without MediaSource or menu updates
+            mtNoMenu.mpUpdatedAt = Date.now() - 5000;
+            nmHmi.playerMetadata({ firstLineText: 'BT Rescue Album', firstLineType: 2, secondLineText: 'BT Rescue Artist', secondLineType: 1 });
+            await new Promise((res) => setTimeout(res, 180));
+            const sNm = mtNoMenu.snapshot(Date.now(), false);
+            assert.strictEqual(sNm.source, 'Bluetooth', 'mismatch re-probe must update source to Bluetooth even without menu/MediaSource');
+            assert.strictEqual(sNm.title, 'BT Rescue Song', 'mismatch re-probe must recover true BT title');
+            assert.strictEqual(sNm.album, 'BT Rescue Album');
+            assert(sNm.cover && sNm.cover.d[1] > 140 && sNm.cover.d[2] < 100, 'mismatch re-probe must load BT cover art');
+            mtNoMenu.stop();
+
+            // 6. Optional Media widget album name line (mediaShowAlbum disabled by default in app.json; resized layout when enabled)
+            const appCfg = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'app.json'), 'utf8'));
+            const albumSetting = (appCfg.settings || []).find((st) => st.key === 'mediaShowAlbum');
+            assert(albumSetting && albumSetting.default === false, 'mediaShowAlbum setting must exist and default to false');
+            const mr = new OverlayRenderer({ allowPanel: true });
+            const demoCov = require(path.join(APP_DIR, 'media_tracker')).getDemoCover();
+            const mediaModel = {
+                units: unitsMod.US_PRESET,
+                profile: { vehicleType: 'phev', engineOn: false, mode: 'ev_drive', isEv: true, isCold: false, coldCeilingRpm: null, alert: null },
+                efficiency: { instantEff: null, heroText: '---', unit: 'mi/kWh', isEv: true, isDfco: false, isCoasting: false },
+                telemetry: {
+                    speedKmh: 0, hvSoc: 60, gear: 0, stage: 'P', program: 'D', driveMode: 'hybrid',
+                    media: {
+                        active: true, playing: true, source: 'CarPlay',
+                        title: 'Midnight City', artist: 'M83', album: "Hurry Up, We're Dreaming",
+                        elapsedSec: 75, totalSec: 208, remainSec: 133, frac: 75 / 208,
+                        cover: demoCov, coverRev: 1, bcStep: 0,
+                    },
+                },
+                summary: {},
+            };
+            mr.render(mediaModel, { enabled: true, widgetMedia: true, mediaShowAlbum: false }, 1000);
+            const bufNoAlbum = Buffer.from(mr.layers.right_widget.cv.d);
+            mr.render(mediaModel, { enabled: true, widgetMedia: true, mediaShowAlbum: true }, 1050);
+            const bufWithAlbum = Buffer.from(mr.layers.right_widget.cv.d);
+            assert(!bufNoAlbum.equals(bufWithAlbum), 'enabling mediaShowAlbum must render the resized 3-line Media widget layout');
+            // Verify resized 156x156 cover art top edge at y=86..94 is opaque (vs translucent backdrop in default y=98 layout)
+            const topCoverOff = (90 * 536 + 220) * 4;
+            assert.strictEqual(bufWithAlbum[topCoverOff + 3], 255, 'album-enabled layout must raise resized 156x156 cover to y=86');
+            assert(bufNoAlbum[topCoverOff + 3] < 200, 'default layout keeps cover starting at y=98 (translucent backdrop at y=90)');
+
+            mt.stop();
+        } finally {
+            fs.rmSync(tmpDir, { recursive: true, force: true });
+        }
+    });
+
+    /* 31. Live Backdrop Curve Calibration UI (control point nudge, add/remove, live cluster preview & file save/reload) */
+    await test('Live Backdrop Calibration UI nudges/adds/removes points, renders live contour preview & saves JSON file', async () => {
+        const imgMod = require(path.join(APP_DIR, 'image_decode'));
+        const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-cal-'));
+        const calPath = path.join(tmpDir, 'backdrop_calibration.json');
+        const prevSock = process.env.CLUSTER_METRICS_SOCKET;
+        const prevBench = process.env.CLUSTER_METRICS_BENCH;
+        try {
+            imgMod.resetWingGeometry();
+            const base = imgMod.getWingGeometry();
+            const origOuterLen = base.outer.length;
+            const origOuter0 = base.outer[0].slice();
+            const origInner0 = base.inner[0].slice();
+            const origHandleBotLen = base.handleBottom.length;
+            const origHandleBot3 = base.handleBottom[3].slice();
+
+            // 1. Live renderer preview on right_widget when backdropCal.active is true
+            const r = new OverlayRenderer({ allowPanel: true });
+            const baseModel = {
+                units: unitsMod.US_PRESET,
+                profile: { vehicleType: 'phev', engineOn: false, mode: 'ev_drive', isEv: true, isCold: false, coldCeilingRpm: null, alert: null },
+                efficiency: { instantEff: null, heroText: '---', unit: 'mi/kWh', isEv: true, isDfco: false, isCoasting: false },
+                telemetry: { speedKmh: 0, hvSoc: 50, gear: 0, stage: 'P', program: 'D', driveMode: 'hybrid', media: { active: false, bcStep: 0 } },
+                summary: {},
+                backdropCal: { active: true, curve: 'outer', pointIdx: 0, step: 5, saved: false },
+            };
+            r.render(baseModel, { enabled: true }, Date.now());
+            assert.strictEqual(r.lastSummary.rightWidgetPage, 'backdrop_cal', 'backdropCal.active must switch right_widget to backdrop_cal');
+            const rw = r.layers.right_widget && r.layers.right_widget.cv;
+            assert(rw, 'backdrop_cal must render right_widget canvas');
+            // Verify slim open-center crosshair ring (r~5) and tick (dx=+9) around point 0 (world 1445, 108 -> local 201, 20)
+            const ptLx = origOuter0[1] - 1244;
+            const ptLy = origOuter0[0] - 88;
+            const ringOff = (ptLy * rw.w + (ptLx + 5)) * 4;
+            const tickOff = (ptLy * rw.w + (ptLx + 9)) * 4;
+            assert(rw.d[ringOff + 3] > 180 && rw.d[ringOff] > 200 && rw.d[ringOff + 1] > 180,
+                'slim open yellow target ring must be visible at radius 5');
+            assert(rw.d[tickOff + 3] > 220 && rw.d[tickOff] > 220,
+                'slim 1px white crosshair tick must be visible outside the open ring');
+            // Verify high-transparency fallback tint so stock gauge border stays clearly visible behind mask
+            const midOff = ((350 - 88) * rw.w + (1620 - 1244)) * 4;
+            assert(rw.d[midOff + 3] >= 30 && rw.d[midOff + 3] <= 55,
+                'calibration fallback mask must be highly transparent (<=55 alpha), got ' + rw.d[midOff + 3]);
+
+            // Verify live currently playing album art is used as translucent calibration backdrop when available
+            const redCover = { w: 176, h: 176, d: Buffer.alloc(176 * 176 * 4) };
+            for (let i = 0; i < 176 * 176; i++) {
+                redCover.d[i * 4] = 230; redCover.d[i * 4 + 1] = 45; redCover.d[i * 4 + 2] = 40; redCover.d[i * 4 + 3] = 255;
+            }
+            const artCalModel = Object.assign({}, baseModel, {
+                telemetry: Object.assign({}, baseModel.telemetry, {
+                    media: { active: true, title: 'Test', artist: 'Band', cover: redCover, coverRev: 2, bcStep: 0 },
+                }),
+            });
+            r.render(artCalModel, { enabled: true }, Date.now() + 50);
+            assert(rw.d[midOff + 3] >= 40 && rw.d[midOff + 3] <= 64 && rw.d[midOff] > 180 && rw.d[midOff + 2] < 80,
+                'live album art must render as translucent calibration backdrop inside wing mask');
+
+            // Verify 5-edge pan-handle & neck seam mask math (no seam dip at x=1384, y=110; filled handle at 1310,103; clear below at 1310,130)
+            const maskCv = new Canvas(536, 520);
+            imgMod.paintWingMaskPreview(maskCv, 1244, 88, [56, 189, 248, 200]);
+            const maskAlphaAt = (wx, wy) => maskCv.d[((wy - 88) * maskCv.w + (wx - 1244)) * 4 + 3];
+            assert(maskAlphaAt(1310, 103) >= 180, 'pan handle interior must be filled cleanly');
+            assert.strictEqual(maskAlphaAt(1310, 130), 0, 'area below pan handle must remain completely transparent');
+            assert(maskAlphaAt(1384, 110) >= 190, 'pan handle to main wing seam must have zero alpha dip');
+
+            // Verify flat horizontal pan-handle underside editing works without X/Y clamping fights
+            const flatGeom = imgMod.getWingGeometry();
+            flatGeom.handleBottom[3][1] = 118;
+            flatGeom.handleBottom[4][1] = 118;
+            const normFlat = imgMod.setWingGeometry(flatGeom, true);
+            assert.strictEqual(normFlat.handleBottom[3][1], 118, 'horizontal pan handle point 3 Y must stay exact');
+            assert.strictEqual(normFlat.handleBottom[4][1], 118, 'horizontal pan handle point 4 Y must stay exact');
+
+            // Verify legacy v0.9.10 calibration JSON without WING_HANDLE_BOTTOM_Y upgrades cleanly
+            const legacy = imgMod.normalizeWingGeometry({
+                WING_TOP_Y: base.top,
+                WING_OUTER_X: base.outer,
+                WING_INNER_X: [[92, 1246], [100, 1249], [111, 1304], [122, 1384], [358, 1533], [599, 1429]],
+                WING_BOTTOM_Y: 599,
+            });
+            assert(legacy.handleBottom.length >= 4 && legacy.inner[0][0] === 122,
+                'legacy JSON without WING_HANDLE_BOTTOM_Y must auto-split pan-handle underside');
+            imgMod.resetWingGeometry();
+
+            // 2. End-to-end BACKDROP_CAL RHMI screen inside hu-stub.js
+            const builtRoot = path.join(ROOT, 'dist', 'cluster_metrics');
+            Object.keys(require.cache).forEach((k) => {
+                if (k.indexOf(builtRoot) === 0) delete require.cache[k];
+            });
+            process.env.CLUSTER_METRICS_SOCKET = path.join(tmpDir, 'nosock.sock');
+            process.env.CLUSTER_METRICS_BENCH = '1';
+            const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+            const hu = headUnit(builtRoot, {
+                live: true, dataDir: tmpDir, log: { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} },
+            });
+            try {
+                hu.start();
+                await wait(120);
+                hu.ui.comp('TAB_CLUSTER').emit('action', {});
+                await wait(25);
+                hu.ui.comp('BTN_BACKDROP_CAL').emit('action', {});
+                await wait(25);
+                assert(hu.stack.includes('BACKDROP_CAL'), 'BTN_BACKDROP_CAL must open BACKDROP_CAL screen');
+
+                // Nudge X+5, Y+5 on Outer Right Pt 1
+                hu.ui.comp('CAL_X_PLUS').emit('action', {});
+                hu.ui.comp('CAL_Y_PLUS').emit('action', {});
+                // Add a control point, then remove it
+                hu.ui.comp('CAL_ADD_PT').emit('action', {});
+                hu.ui.comp('CAL_DEL_PT').emit('action', {});
+                // Switch to Inner Left (outer -> inner) and nudge X-5 on Inner Left Pt 1
+                hu.ui.comp('CAL_CURVE').emit('action', {});
+                hu.ui.comp('CAL_X_MINUS').emit('action', {});
+                // Switch to Top & Handle Top (inner -> top), then Pan Handle Bottom (top -> handleBottom)
+                hu.ui.comp('CAL_CURVE').emit('action', {});
+                hu.ui.comp('CAL_CURVE').emit('action', {});
+                // Advance to Pt 4 (index 3) of Pan Handle Bottom and nudge Y+5
+                hu.ui.comp('CAL_PT_NEXT').emit('action', {});
+                hu.ui.comp('CAL_PT_NEXT').emit('action', {});
+                hu.ui.comp('CAL_PT_NEXT').emit('action', {});
+                hu.ui.comp('CAL_Y_PLUS').emit('action', {});
+                // Cycle step size (5 -> 15)
+                hu.ui.comp('CAL_STEP').emit('action', {});
+                // Save calibration JSON file into dataDir
+                hu.ui.comp('CAL_SAVE').emit('action', {});
+                await wait(60);
+
+                assert(fs.existsSync(calPath), 'CAL_SAVE must write backdrop_calibration.json to dataDir');
+                const savedJson = JSON.parse(fs.readFileSync(calPath, 'utf8'));
+                assert(Array.isArray(savedJson.WING_OUTER_X) && savedJson.WING_OUTER_X.length === origOuterLen,
+                    'saved WING_OUTER_X must preserve count after add+delete');
+                assert.strictEqual(savedJson.WING_OUTER_X[0][1], origOuter0[1] + 5, 'saved outer point X must reflect +5 nudge');
+                assert.strictEqual(savedJson.WING_OUTER_X[0][0], origOuter0[0] + 5, 'saved outer point Y must reflect +5 nudge');
+                assert.strictEqual(savedJson.WING_INNER_X[0][1], origInner0[1] - 5, 'saved inner-left point X must reflect -5 nudge');
+                assert(Array.isArray(savedJson.WING_HANDLE_BOTTOM_Y) && savedJson.WING_HANDLE_BOTTOM_Y.length === origHandleBotLen,
+                    'saved JSON must include WING_HANDLE_BOTTOM_Y array');
+                assert.strictEqual(savedJson.WING_HANDLE_BOTTOM_Y[3][1], origHandleBot3[1] + 5,
+                    'saved pan-handle underside point Y must reflect +5 nudge');
+
+                // Reload test: reset in memory, then load from file and verify exact coordinates restored
+                imgMod.resetWingGeometry();
+                assert.strictEqual(imgMod.getWingGeometry().isCustom, false);
+                const reloaded = imgMod.loadWingGeometryFile(calPath);
+                assert(reloaded && reloaded.isCustom === true, 'loadWingGeometryFile must restore custom flag');
+                assert.strictEqual(reloaded.outer[0][1], origOuter0[1] + 5, 'reloaded outer X must match saved file');
+                assert.strictEqual(reloaded.inner[0][1], origInner0[1] - 5, 'reloaded inner-left X must match saved file');
+                assert.strictEqual(reloaded.handleBottom[3][1], origHandleBot3[1] + 5, 'reloaded pan-handle underside Y must match saved file');
+
+                // Reset button restores defaults
+                hu.ui.comp('CAL_RESET').emit('action', {});
+            } finally {
+                if (hu.ctx && typeof hu.ctx.stop === 'function') hu.ctx.stop();
+            }
+        } finally {
+            imgMod.resetWingGeometry();
+            if (prevSock !== undefined) process.env.CLUSTER_METRICS_SOCKET = prevSock; else delete process.env.CLUSTER_METRICS_SOCKET;
+            if (prevBench !== undefined) process.env.CLUSTER_METRICS_BENCH = prevBench; else delete process.env.CLUSTER_METRICS_BENCH;
+            try { fs.unlinkSync('/tmp/cluster_metrics_backdrop.json'); } catch (e) {}
+            fs.rmSync(tmpDir, { recursive: true, force: true });
+        }
+    });
+
+    /* 32. HUD Navigation Alert Tiers, Waze-Style Segmented Traffic Pill & Sanitized Duration Readout */
+    await test('HUD alerts sanitize 10k/100k ms/sentinel delays, enforce pill_only for traffic & render Waze-style segmented traffic pill', () => {
+        const haMod = require(path.join(APP_DIR, 'hud_alert_tracker'));
+        const navMod = require(path.join(APP_DIR, 'nav_tracker'));
+        const { drawHudTrafficPill, measureHudTrafficPillHeight, measureHudTrafficPillWidth, drawHudAlertStandalonePill, drawHudNav } = require(path.join(APP_DIR, 'hud_nav_renderer'));
+
+        // 1. Duration decoder: fixes 10k/100k ms & UInt32 sentinel readouts!
+        assert.strictEqual(haMod.decodeNaviDelaySec({ timebase: { name: 'MILLISECONDS', value: 1 }, duration: 600000 }), 600,
+            'enum-object MILLISECONDS 600000 must decode to 600s (+10 min), NOT +10000 min');
+        assert.strictEqual(haMod.decodeNaviDelaySec(600000), 600, 'raw unlabeled 600000 ms must auto-scale to 600s');
+        assert.strictEqual(haMod.decodeNaviDelaySec(6000000), 6000, 'raw unlabeled 6000000 ms must auto-scale to 6000s (1h 40m)');
+        assert.strictEqual(haMod.decodeNaviDelaySec(0xFFFFFFFF), 0, 'UInt32 invalid sentinel 0xFFFFFFFF must be rejected');
+        assert.strictEqual(haMod.decodeNaviDelaySec(65535), 0, 'UInt16 invalid sentinel 65535 must be rejected');
+        assert.strictEqual(haMod.formatDelayMin(420, true), '+7m');
+        assert.strictEqual(haMod.formatDelayMin(4500, true), '+1h 15m');
+        assert.strictEqual(haMod.formatDelayMin(600000, false), '', 'implausible >4h duration must never format');
+
+        // 2. Presentation tiers across all navigation alert types
+        ['traffic', 'roadwork', 'slippery', 'bump', 'toll', 'yield'].forEach((ic) => {
+            assert.strictEqual(haMod.classifyAlertPresentation(ic, 'amber', ic), 'pill_only', ic + ' must be pill_only');
+        });
+        ['accident', 'hazard', 'stop', 'rail', 'camera', 'school', 'pedestrian', 'curve_left', 'curve_right', 'curve_s'].forEach((ic) => {
+            assert.strictEqual(haMod.classifyAlertPresentation(ic, 'amber', ic), 'flash_then_pill', ic + ' must be flash_then_pill');
+        });
+        assert.strictEqual(haMod.classifyAlertPresentation('roadwork', 'red', 'Road closed ahead'), 'flash_then_pill',
+            'road closed must elevate to flash_then_pill');
+
+        // 3. GuidanceEventList trafficEvent + TrafficFlowItem + ms-delay decoding
+        const evReply = {
+            GuidanceEventListError: 0,
+            viewContent: [{
+                eventsInView: [
+                    {
+                        trafficEvent: {
+                            uid: 901,
+                            distanceToDestination: 5000,
+                            length: 2900,
+                            isInsideEvent: true,
+                            delay: 480000, // 8 min erroneously in ms!
+                            formattedDistance: { distance: '0', unit: 'MILE_US', rawDistance: 0 },
+                            formattedLength: { distance: '1.8', unit: 'MILE_US', rawDistance: 2900 },
+                            description: { elements: [{ text: 'Traffic jam on I-280 N' }] },
+                        },
+                    },
+                    { trafficFlowItem: { distanceToDestination: 4800, length: 700, flowStatus: 'ORANGE' } },
+                    { trafficFlowItem: { distanceToDestination: 4100, length: 900, flowStatus: 'RED' } },
+                    { trafficFlowItem: { distanceToDestination: 3200, length: 800, flowStatus: 'RED' } },
+                    { trafficFlowItem: { distanceToDestination: 2400, length: 500, flowStatus: 'YELLOW' } },
+                ],
+            }],
+        };
+        const decEv = navMod.decodeEvents(evReply);
+        assert.strictEqual(decEv.alerts.length, 1);
+        const ta = decEv.alerts[0];
+        assert.strictEqual(ta.icon, 'traffic');
+        assert.strictEqual(ta.presentation, 'pill_only', 'traffic jam must be pill_only');
+        assert.strictEqual(ta.subtitle, '+8 min', '480000ms delay must normalize to +8 min');
+        assert(ta.traffic && ta.traffic.delayText === '+8m' && ta.traffic.lengthDist === '1.8' && ta.traffic.lengthUnit === 'mi');
+        assert.deepStrictEqual(ta.traffic.segments, [
+            { flow: 'orange', weight: 700 },
+            { flow: 'red', weight: 900 },
+            { flow: 'red', weight: 800 },
+            { flow: 'yellow', weight: 500 },
+        ], 'TrafficFlowItem sequence must preserve real BMW per-section lengths & colors');
+
+        // 3b. Summary-only TrafficEvent (no TrafficFlowItem) must NOT fabricate fake 6 segments -> text-only pill!
+        const summaryEvReply = {
+            GuidanceEventListError: 0,
+            viewContent: [{
+                eventsInView: [{
+                    trafficEvent: {
+                        uid: 902,
+                        distanceToDestination: 5000,
+                        length: 2400,
+                        isInsideEvent: false,
+                        delay: 420,
+                        formattedDistance: { distance: '0.4', unit: 'MILE_US', rawDistance: 640 },
+                        formattedLength: { distance: '1.5', unit: 'MILE_US', rawDistance: 2400 },
+                        description: { elements: [{ text: 'Traffic ahead' }] },
+                    },
+                }],
+            }],
+        };
+        const decSummary = navMod.decodeEvents(summaryEvReply);
+        assert.strictEqual(decSummary.alerts.length, 1);
+        assert.strictEqual(decSummary.alerts[0].traffic.segments, null,
+            'summary traffic event without TrafficFlowItem must NOT fabricate fake segments');
+        assert.strictEqual(measureHudTrafficPillHeight(decSummary.alerts[0]), 42,
+            'summary traffic alert without per-section flow must use compact 42px text-only pill');
+        assert.strictEqual(measureHudTrafficPillHeight({
+            icon: 'traffic', title: 'TRAFFIC', dist: '0.5', unit: 'mi', metres: 800, severity: 'amber', inside: false, traffic: {},
+        }), 30, 'minimal distance-only traffic alert must use ultra-compact 30px 1-row text pill');
+
+        // 3c. TrafficWidget.trafficLineForActiveGuidedRoute enriches summary alert with real length-weighted spans
+        const hat = new haMod.HudAlertTracker({ disableFileLog: true });
+        hat.feedTrafficLine({
+            ccpDistanceToHorizont: 10000,
+            length: 12000,
+            items: [
+                { trafficFlow: { startDistanceToHorizont: 10000, endDistanceToHorizont: 9360, levelOfService: 'FREE_TRAFFIC_FLOW' } },
+                { trafficFlow: { startDistanceToHorizont: 9360, endDistanceToHorizont: 9000, levelOfService: 'HEAVY_TRAFFIC' } },
+                { trafficFlow: { startDistanceToHorizont: 9000, endDistanceToHorizont: 7600, levelOfService: 'STATIONARY_TRAFFIC' } },
+                { trafficFlow: { startDistanceToHorizont: 7600, endDistanceToHorizont: 7000, levelOfService: 'SLOW_TRAFFIC' } },
+            ],
+        }, 50000);
+        const snapEnriched = hat.snapshot(50100, {
+            units: unitsMod.US_PRESET,
+            hudNav: { routeActive: true, navAlerts: [decSummary.alerts[0]], unknownEvents: [], hudSlots: '' },
+        });
+        assert(snapEnriched.activeAlert && snapEnriched.activeAlert.traffic && Array.isArray(snapEnriched.activeAlert.traffic.segments),
+            'TrafficWidget.trafficLineForActiveGuidedRoute must enrich summary alert with real flow spans');
+        assert.deepStrictEqual(snapEnriched.activeAlert.traffic.segments, [
+            { flow: 'yellow', weight: 360 },
+            { flow: 'dark_red', weight: 1400 },
+            { flow: 'orange', weight: 600 },
+        ], 'matched TrafficWidget flow spans must trim leading green and keep exact meter weights');
+        assert.strictEqual(measureHudTrafficPillHeight(snapEnriched.activeAlert), 54,
+            'enriched per-section traffic alert must use 54px continuous ribbon bar pill');
+
+        // 4. OverlayRenderer: traffic jam NEVER shows large alert card (cruising OR nav); critical alert collapses to pill after 2.5s!
+        const r = new OverlayRenderer({ allowPanel: true });
+        const mkModel = (alert, hasTurn) => ({
+            units: unitsMod.US_PRESET,
+            profile: { vehicleType: 'phev', engineOn: false, mode: 'ev_drive', isEv: true, isCold: false, coldCeilingRpm: null, alert: null },
+            efficiency: { instantEff: null, heroText: '---', unit: 'mi/kWh', isEv: true, isDfco: false, isCoasting: false },
+            telemetry: {
+                speedKmh: 35, hvSoc: 60, gear: 3, stage: 'D', program: 'D', driveMode: 'hybrid',
+                media: { active: false, bcStep: 0 },
+                hudNav: hasTurn ? {
+                    routeActive: true, guide: 'BMW', miniMapActive: false, wocHudShowing: false,
+                    show: { kind: 'branch', dir: 'RIGHT', dist: '1.2', unit: 'mi', road: 'Page Mill Rd', exitBadge: '20', shields: [{ kind: 'interstate', num: '280' }] },
+                } : { routeActive: false, guide: 'NONE', miniMapActive: false, wocHudShowing: false, show: null },
+                hudAlerts: { yieldHud: false, safetyYield: false, activeAlert: alert },
+            },
+            summary: {},
+        });
+
+        // 4a. Traffic jam while cruising (no route): pill ONLY, NEVER large card!
+        const jamAlert = Object.assign({}, ta, { traffic: Object.assign({}, ta.traffic, { progressFrac: 0.35 }) });
+        r.render(mkModel(jamAlert, false), { enabled: true, hudEnabled: true }, 10000);
+        assert.strictEqual(r.lastSummary.showHudAlertCard, false, 'traffic jam must NEVER trigger large alert card while cruising');
+        assert.strictEqual(r.lastSummary.showHudAlertPillOnly, true, 'traffic jam while cruising must render standalone compact traffic pill');
+        // Verify bottom half of hud_nav (y > 60) is completely transparent (only top pill drawn!)
+        const hudCv = r.layers.hud_nav.cv;
+        let lowerLit = 0;
+        for (let y = 70; y < hudCv.h; y++) {
+            for (let x = 0; x < hudCv.w; x++) {
+                if (hudCv.d[(y * hudCv.w + x) * 4 + 3] > 0) lowerLit++;
+            }
+        }
+        assert.strictEqual(lowerLit, 0, 'standalone traffic pill must leave lower HUD completely clear');
+        // Verify neutral pill has zero bright red/amber border pixels along top rim (y = 3)
+        let brightRim = 0;
+        for (let x = 18; x < hudCv.w - 18; x++) {
+            const o = (3 * hudCv.w + x) * 4;
+            if (hudCv.d[o] > 180 && hudCv.d[o + 2] < 90) brightRim++;
+        }
+        assert.strictEqual(brightRim, 0, 'informational traffic pill must use neutral borderless background');
+        // Verify segmented bar has colored pixels along y = 28..32
+        let barRed = 0;
+        for (let x = 20; x < hudCv.w - 20; x++) {
+            const o = (30 * hudCv.w + x) * 4;
+            if (hudCv.d[o + 3] > 200 && hudCv.d[o] > 200 && hudCv.d[o + 1] < 100) barRed++;
+        }
+        assert(barRed >= 20, 'Waze-style traffic bar must paint vivid red congestion section pixels');
+
+        // Verify approaching traffic with advance warning starts with GREEN lead-in, continuous ribbon has ZERO dark seams,
+        // and weights are genuinely length-proportional (200m yellow vs 1800m red -> red far wider than yellow)
+        const appCv = new Canvas(264, 232);
+        drawHudAlertStandalonePill(appCv, {
+            icon: 'traffic', title: 'TRAFFIC', dist: '0.4', unit: 'mi', metres: 640, severity: 'amber', inside: false, presentation: 'pill_only',
+            traffic: {
+                lengthM: 2000, lengthDist: '1.2', lengthUnit: 'mi', delayText: '7 min',
+                segments: [{ flow: 'yellow', weight: 200 }, { flow: 'red', weight: 1800 }],
+                progressFrac: 0,
+            },
+        });
+        let leadGreen = 0;
+        for (let x = 24; x < 54; x++) {
+            const o = (30 * appCv.w + x) * 4;
+            if (appCv.d[o + 3] > 200 && appCv.d[o + 1] > 180 && appCv.d[o] < 100) leadGreen++;
+        }
+        assert(leadGreen >= 18, 'approaching traffic pill with advance warning must start ribbon with green lead-in');
+        let darkSeams = 0, propYel = 0, propRed = 0;
+        for (let x = 26; x < 240; x++) {
+            const o = (30 * appCv.w + x) * 4;
+            const rr = appCv.d[o], gg = appCv.d[o + 1], bb = appCv.d[o + 2];
+            if (rr < 50 && gg < 50 && bb < 60) darkSeams++;
+            if (rr > 200 && gg > 170 && bb < 70) propYel++;
+            if (rr > 200 && gg < 90 && bb < 90) propRed++;
+        }
+        assert.strictEqual(darkSeams, 0, 'continuous traffic ribbon must have zero artificial 1px dark divider gaps');
+        assert(propRed > propYel * 5, 'proportional ribbon must render 1800m red section >5x wider than 200m yellow section');
+
+        // Verify compact text-only pill (no segments) auto-fits snug width (<200px) and stays <= 42px tall (zero pixels below y=45)
+        const txtAlert = {
+            icon: 'traffic', title: 'TRAFFIC', dist: '0.4', unit: 'mi', metres: 640, severity: 'amber', inside: false, presentation: 'pill_only',
+            traffic: { lengthM: 2400, lengthDist: '1.5', lengthUnit: 'mi', delayText: '7 min', segments: null, severityLevel: 'orange' },
+        };
+        const txtCv = new Canvas(264, 232);
+        const txtW = measureHudTrafficPillWidth(txtCv, txtAlert, 252);
+        assert(txtW >= 136 && txtW < 200, 'text-only traffic pill should auto-fit compact width (got ' + txtW + ')');
+        assert.strictEqual(measureHudTrafficPillWidth(txtCv, jamAlert, 252), 252, 'ribbon traffic pill must keep full 252px width');
+        drawHudAlertStandalonePill(txtCv, txtAlert);
+        let belowTextPill = 0;
+        for (let y = 46; y < 80; y++) {
+            for (let x = 0; x < txtCv.w; x++) {
+                if (txtCv.d[(y * txtCv.w + x) * 4 + 3] > 0) belowTextPill++;
+            }
+        }
+        assert.strictEqual(belowTextPill, 0, 'text-only traffic pill must be compact 42px high with zero pixels below y=45');
+
+        const noDistCv = new Canvas(264, 232);
+        drawHudAlertStandalonePill(noDistCv, {
+            icon: 'traffic', title: 'TRAFFIC', dist: null, unit: null, metres: null, severity: 'red', inside: false, presentation: 'pill_only',
+            traffic: { lengthM: 2000, lengthDist: '1.2', lengthUnit: 'mi', delayText: '6 min', segments: ['orange', 'red', 'dark_red', 'red'], progressFrac: 0 },
+        });
+        let noDistGreen = 0;
+        for (let x = 24; x < 54; x++) {
+            const o = (30 * noDistCv.w + x) * 4;
+            if (noDistCv.d[o + 3] > 200 && noDistCv.d[o + 1] > 180 && noDistCv.d[o] < 100) noDistGreen++;
+        }
+        assert.strictEqual(noDistGreen, 0, 'traffic pill without advance warning must start directly in jam color (no fake green)');
+
+        // 4b. Traffic jam during active turn nav: coexists cleanly above turn arrow (NEVER large card!)
+        r.render(mkModel(jamAlert, true), { enabled: true, hudEnabled: true }, 10200);
+        assert.strictEqual(r.lastSummary.showHudAlertCard, false, 'traffic jam must NEVER take over active turn navigation');
+        assert.strictEqual(r.lastSummary.showHudAlertCoexist, true, 'traffic jam must coexist cleanly above turn arrow');
+
+        // 4c. Critical speed camera while cruising: flashes large card at t=0, collapses to compact pill at t=3000ms!
+        const camAlert = {
+            id: 'gel:cam:77', source: 'guidance_event_list', icon: 'camera', title: 'SPEED CAMERA',
+            subtitle: '', dist: '400', unit: 'ft', metres: 120, severity: 'red', presentation: 'flash_then_pill', inside: false, priority: 94,
+        };
+        r.render(mkModel(camAlert, false), { enabled: true, hudEnabled: true }, 20000);
+        assert.strictEqual(r.lastSummary.showHudAlertCard, true, 'speed camera must flash large alert card initially');
+        r.render(mkModel(camAlert, false), { enabled: true, hudEnabled: true }, 23000);
+        assert.strictEqual(r.lastSummary.showHudAlertCard, false, 'speed camera must collapse after 2.5s even while cruising');
+        assert.strictEqual(r.lastSummary.showHudAlertPillOnly, true, 'collapsed cruising speed camera must show compact pill');
+    });
+
+    await test('Health & TPMS widgets render abstract top-down vehicle schematic cleanly with clear front/rear cues and safe bounds', () => {
+        const { getCarTopSchematic, CAR_SCHEMATIC_W, CAR_SCHEMATIC_H } = require(path.join(APP_DIR, 'car_schematic'));
+        const sprite = getCarTopSchematic();
+        assert(sprite && sprite.d && sprite.d.length === CAR_SCHEMATIC_W * CAR_SCHEMATIC_H * 4, 'car_schematic must render full RGBA buffer');
+        assert.strictEqual(sprite.w, 108);
+        assert.strictEqual(sprite.h, 216);
+        assert.strictEqual(getCarTopSchematic(), sprite, 'getCarTopSchematic must cache rendered schematic across frames');
+
+        // Transparent exterior corners + solid interior roof canopy
+        const alphaAt = (x, y) => sprite.d[(y * sprite.w + x) * 4 + 3];
+        assert.strictEqual(alphaAt(0, 0), 0, 'top-left corner must be transparent');
+        assert.strictEqual(alphaAt(sprite.w - 1, 0), 0, 'top-right corner must be transparent');
+        assert.strictEqual(alphaAt(0, sprite.h - 1), 0, 'bottom-left corner must be transparent');
+        assert.strictEqual(alphaAt(sprite.w - 1, sprite.h - 1), 0, 'bottom-right corner must be transparent');
+        assert(alphaAt(54, 120) >= 235, 'center roof of abstract vehicle schematic must be opaque');
+
+        // Verify distinct visual front (cool-white headlight arcs at nose) vs rear (crimson taillight arcs at tail)
+        let brightFront = 0;
+        for (let y = 6; y <= 30; y++) {
+            for (let x = 10; x < sprite.w - 10; x++) {
+                const o = (y * sprite.w + x) * 4;
+                if (sprite.d[o + 3] > 200 && sprite.d[o] > 195 && sprite.d[o + 1] > 205 && sprite.d[o + 2] > 215) brightFront++;
+            }
+        }
+        let redRear = 0;
+        for (let y = sprite.h - 28; y < sprite.h - 4; y++) {
+            for (let x = 10; x < sprite.w - 10; x++) {
+                const o = (y * sprite.w + x) * 4;
+                if (sprite.d[o + 3] > 200 && sprite.d[o] > 140 && sprite.d[o] > sprite.d[o + 1] * 2.0 && sprite.d[o] > sprite.d[o + 2] * 2.0) redRear++;
+            }
+        }
+        assert(brightFront >= 35, 'front nose must show bright cool-white headlight cues (got ' + brightFront + ')');
+        assert(redRear >= 25, 'rear tail must show distinct red taillight cues (got ' + redRear + ')');
+
+        const { OverlayRenderer: HealthRenderer, RIGHT_WIDGET_BASE: RW_BASE } = require(path.join(APP_DIR, 'overlay_renderer'));
+        const { Canvas: HealthCanvas } = require(path.join(KIT_RT, 'canvas'));
+        const r = new HealthRenderer({ log: () => {} });
+        const cv = new HealthCanvas(RW_BASE.w, RW_BASE.h);
+        const checkBounds = (label) => {
+            let belowCut = 0;
+            for (let y = 456; y < cv.h; y++) {
+                for (let x = 0; x < cv.w; x++) {
+                    if (cv.d[(y * cv.w + x) * 4 + 3] > 0) belowCut++;
+                }
+            }
+            assert.strictEqual(belowCut, 0, label + ' must keep y >= 456 completely transparent for page dots');
+            assert(cv.d[(224 * cv.w + 212) * 4 + 3] >= 235, label + ' must blit opaque vehicle schematic center at (212, 224)');
+        };
+
+        const tpmsNominal = {
+            FL: { pressureBar: 2.41, targetBar: 2.41, tempC: 25 },
+            FR: { pressureBar: 2.41, targetBar: 2.41, tempC: 25 },
+            RL: { pressureBar: 2.62, targetBar: 2.62, tempC: 24 },
+            RR: { pressureBar: 2.62, targetBar: 2.62, tempC: 24 },
+        };
+        // 1. Nominal PHEV health: top-left CHECK pocket stays calm/empty, and healthy wheels stay monochrome (no neon cyan!)
+        r._paintRightHealth(cv, { v12: 14.2, soc12: 88, hvVolts: 364, battTempC: 31, gearboxOilC: 90, tpms: tpmsNominal },
+            { vehicleType: 'phev' }, unitsMod.US_PRESET);
+        checkBounds('Health PHEV Nominal');
+        let greenAllOkPx = 0;
+        for (let y = 76; y <= 98; y++) {
+            for (let x = 20; x <= 115; x++) {
+                const o = (y * cv.w + x) * 4;
+                if (cv.d[o + 3] > 200 && cv.d[o + 1] > 180 && cv.d[o] < 100) greenAllOkPx++;
+            }
+        }
+        assert.strictEqual(greenAllOkPx, 0, 'nominal Health view must omit redundant green ALL OK badge');
+        let neonCyanWheelPx = 0;
+        for (let y = 132; y <= 172; y++) {
+            for (let x = 160; x <= 176; x++) {
+                const o = (y * cv.w + x) * 4;
+                if (cv.d[o + 3] > 200 && cv.d[o + 2] > 220 && cv.d[o] < 90) neonCyanWheelPx++;
+            }
+        }
+        assert.strictEqual(neonCyanWheelPx, 0, 'healthy wheel indicators must stay calm monochrome (no neon cyan)');
+
+        // 2. Low-tire warning PHEV health: amber CHECK dot & warning glow appear
+        r._paintRightHealth(cv, {
+            v12: 14.1, soc12: 86, hvVolts: 362, battTempC: 30, gearboxOilC: 88,
+            tpms: Object.assign({}, tpmsNominal, { FL: { pressureBar: 1.93, targetBar: 2.41, tempC: 27 } }),
+        }, { vehicleType: 'phev' }, unitsMod.US_PRESET);
+        checkBounds('Health PHEV Tire Warning');
+        let amberCheckPx = 0;
+        for (let y = 76; y <= 98; y++) {
+            for (let x = 20; x <= 115; x++) {
+                const o = (y * cv.w + x) * 4;
+                if (cv.d[o + 3] > 200 && cv.d[o] > 220 && cv.d[o + 1] > 140 && cv.d[o + 2] < 110) amberCheckPx++;
+            }
+        }
+        assert(amberCheckPx >= 25, 'Health view with low tire must surface amber CHECK badge in top-left pocket');
+
+        // 3. ICE metric health + parked no-TPMS fallback
+        r._paintRightHealth(cv, { v12: 13.9, soc12: 92, oilTempC: 58, gearboxOilC: 72, tpms: tpmsNominal },
+            { vehicleType: 'ice' }, unitsMod.METRIC_PRESET);
+        checkBounds('Health ICE Metric');
+        r._paintRightHealth(cv, { v12: 12.6, soc12: 80, hvVolts: 360 }, { vehicleType: 'phev' }, unitsMod.US_PRESET);
+        checkBounds('Health Parked No-TPMS');
+
+        // 4. Critical TPMS alert view shares identical schematic anchor and safe bottom
+        r._paintRightTpmsAlerts(cv, {
+            tpms: Object.assign({}, tpmsNominal, { FL: { pressureBar: 1.31, targetBar: 2.41, tempC: 32 } }),
+        }, { id: 'tpms', severity: 'red', corner: 'FL', title: 'FRONT LEFT TIRE LOW', detail: '19 psi (target 35 psi)' },
+        unitsMod.US_PRESET, {});
+        checkBounds('TPMS Critical Alert');
     });
 
     console.log('\nAll ' + passed + ' tests passed.');

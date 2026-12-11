@@ -1,7 +1,7 @@
 {
  "id": "car_vitals",
  "title": "M \u8f66\u8f86\u4eea\u8868",
- "version": "2.28.7",
+ "version": "2.28.8",
  "screens": [
   {
    "name": "MAIN",

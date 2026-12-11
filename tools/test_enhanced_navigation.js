@@ -171,7 +171,8 @@ function harness() {
     });
     check('the application renderer uses visual fallback and releases it when display is disabled', () => {
         const h = harness();
-        const renderer = new OverlayRenderer({ allowPanel: true, confDir: h.dir });
+        const renderer = new OverlayRenderer({ allowPanel: true, confDir: h.dir,
+            wazeStatusPath: path.join(h.dir, 'waze.json') });
         renderer.enhanced.close();
         renderer.enhanced = h.adapter;
         renderer.cr = h.cr;
@@ -193,7 +194,20 @@ function harness() {
             assert(!renderer.layers.guidance_turn_card.visible && !renderer.layers.eta_pill.visible);
             assert(renderer.lastSummary.fullscreenSpeedActive);
             assert(h.adapter.layers.speed && h.adapter.layers.turn.shown);
-            renderer.render(model, Object.assign({}, settings, { enabled: false }), 2000);
+            fs.writeFileSync(path.join(h.dir, 'waze.json'), JSON.stringify({
+                state: 'showing', target: 'panel', cluster: 1, turn_card: 'top',
+            }));
+            let now = 2500;
+            for (const mode of ['protocol', 'auto', 'visual']) {
+                renderer.render(model, Object.assign({}, settings, { navCardSource: mode }), now);
+                assert(!renderer.layers.guidance_turn_card.visible && !renderer.layers.eta_pill.visible,
+                    mode + ': protocol cards yield to the native navigation card');
+                assert(!h.adapter.layers.turn && !h.adapter.layers.eta,
+                    mode + ': visual cards yield to the native navigation card');
+                if (h.pending.length) h.finish();
+                now += 750;
+            }
+            renderer.render(model, Object.assign({}, settings, { enabled: false }), now);
             assert(!renderer.lastSummary.fullscreenSpeedActive);
             assert.strictEqual(Object.keys(h.adapter.layers).length, 0);
             if (h.pending.length) h.finish();

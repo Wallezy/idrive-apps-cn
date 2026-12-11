@@ -103,6 +103,12 @@
     "Own settings for this driver": "Bu sürücüye özel ayarlar",
     "Keep HUD map over BMW's pop-ups": "HUD haritasını BMW açılır pencerelerinin üstünde tut",
     "Cluster fullscreen": "Gösterge paneli tam ekran",
-    "Driver profile can't be read": "Sürücü profili okunamıyor"
+    "Driver profile can't be read": "Sürücü profili okunamıyor",
+    "Turn card: {0}": "Dönüş kartı: {0}",
+    "Below the arrow": "Okun altında",
+    "At the top": "Üstte",
+    "Show an example": "Örnek göster",
+    "Example street": "Örnek sokak",
+    "Instrument cluster › Central display area: Map view or Route preview": "Gösterge paneli › Merkezi gösterge alanı: Harita görünümü veya Rota önizleme"
   }
 }
