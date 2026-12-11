@@ -729,6 +729,7 @@ static void mapping_guard(bool with_ceiling = false)
     const std::string path = "/tmp/crs-guard-" + std::to_string(getpid()) + ".txt";
     unlink(path.c_str());
     Rig r(with_ceiling ? 6000 * 1024 : 0);
+    r.sc.loss_guard.window_ms = 0;   /* Mapping persistence is checked independently of app quarantine. */
     r.sc.guard_path = path;
     r.sc.version = "0.3.7";
     r.sc.boot_id = "boot-1";
@@ -926,13 +927,22 @@ static uint32_t effect_on(cr::Client &c, const std::string &target, int32_t z)
 /* waze draws on map, heavy on heavy_target (map or panel), both started
  * together, heavy connected first or second. */
 static void loss_guard_two_apps(const std::string &heavy_target, bool boot_hold, bool heavy_first = false,
-                                int64_t crash = kKombiMs, int64_t away = 9000)
+                                int64_t crash = kKombiMs, int64_t away = 9000, bool mapping_guard_on = false)
 {
     const std::string name = "two apps, heavy on " + heavy_target + (boot_hold ? ", boot hold" : "") +
-                             (heavy_first ? ", heavy first" : "") + ", restart " + std::to_string(crash) +
+                             (heavy_first ? ", heavy first" : "") + (mapping_guard_on ? ", mapping guard" : "") +
+                             ", restart " + std::to_string(crash) +
                              " ms after it is shown, away " + std::to_string(away / 1000) + " s: ";
     crash_ms = crash;
     Rig r;
+    const std::string mapping_path = r.path + ".mapping-guard";
+    if (mapping_guard_on) {
+        unlink(mapping_path.c_str());
+        r.sc.guard_path = mapping_path;
+        r.sc.version = "test";
+        r.sc.boot_id = "boot-1";
+        r.start();
+    }
     r.port.has_table = boot_hold;
     cr::Client w("waze", r.path), h("heavy", r.path);
     Events ew, eh;
@@ -969,6 +979,8 @@ static void loss_guard_two_apps(const std::string &heavy_target, bool boot_hold,
     ok((name + "an ignition cycle lets heavy back").c_str(),
        h.quarantine.empty() && heavy_made(r) && !has(r.svc->server().status_text(r.now), "loss guard: heavy"));
     crash_ms = kKombiMs;
+    if (mapping_guard_on)
+        unlink(mapping_path.c_str());
 }
 
 /* waze with only a hidden layer on the map (no phone yet) beside a heavy
@@ -1457,6 +1469,7 @@ static void shader_pacing()
 static void loss_guard()
 {
     loss_guard_two_apps("panel", false);
+    loss_guard_two_apps("panel", false, false, kKombiMs, 9000, true);
     loss_guard_two_apps("map", false);
     loss_guard_two_apps("panel", true);
     loss_guard_two_apps("map", false, true);
