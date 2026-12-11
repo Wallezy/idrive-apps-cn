@@ -780,10 +780,12 @@ async function main() {
 
     }
 
-    {
+    if (!process.argv[3]) {
         /* Quarantined (the loss guard): told why in place of the hello,
          * nothing sent while it holds; close() ends it and connect() says
-         * hello again. */
+         * hello again. The current client provides this API. The optional
+         * published client above exercises its supported protocol against
+         * the current service. */
         const qgot = [];
         let qpeer = null;
         const q = net.createServer((s) => {
