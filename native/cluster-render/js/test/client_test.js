@@ -778,6 +778,8 @@ async function main() {
             asked && seen.some((m) => m.op === 'part' && m.instances === 16));
     }
 
+    }
+
     {
         /* Quarantined (the loss guard): told why in place of the hello,
          * nothing sent while it holds; close() ends it and connect() says
