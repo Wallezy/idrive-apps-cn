@@ -3,8 +3,8 @@
   "repository": "chyiz/idrive7-cluster-metrics",
   "commit": "f61aaf1d8897710e821271c6d703dc42f268bf64",
   "upstreamVersion": "0.9.4",
-  "releaseVersion": "0.9.7",
-  "cnRevision": 1,
+  "releaseVersion": "0.9.8",
+  "cnRevision": 2,
   "channel": "beta-and-stable",
   "authorization": "Owner reports author permission; current upstream application source is GPL-3.0-only.",
   "changes": [
@@ -15,8 +15,9 @@
     "Fix upstream missing Canvas.disc calls when media art is absent; use supported filled circle"
   ],
   "releaseChanges": [
-    "新增抬头显示道路与危险提示，原厂告警和通话优先显示。",
-    "保留中文转向与到达卡片，诊断日志不记录原始车辆内容。"
+    "新增可选的增强导航卡片与全屏车速，感谢 Benn。",
+    "默认沿用协议卡片，全屏车速默认关闭。",
+    "主机检查通过；模拟器及实车运行尚未验证。"
   ],
   "kitCommit": "83977e43f766508709404ebd0d1a20454626901b",
   "kitScope": "Retained CN runtime with compatible background lifecycle; open bundled fonts selected",

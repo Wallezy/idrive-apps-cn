@@ -23,7 +23,7 @@
     "live_adjustments": "0.9.25",
     "live_data": "1.2.14",
     "mgu-inputgate": "1.2.2",
-    "cluster_metrics": "0.9.7",
+    "cluster_metrics": "0.9.8",
     "ram_mic_calibration": "0.4.2",
     "dpf_monitor": "0.4.2",
     "green_light_alert": "0.2.7",

@@ -100,9 +100,9 @@
       "cnRevision": 1
     },
     "cluster_metrics": {
-      "version": "0.9.7",
+      "version": "0.9.8",
       "upstreamVersion": "0.9.4",
-      "cnRevision": 1
+      "cnRevision": 2
     },
     "iteriodev_turnview": {
       "version": "1.7.4",

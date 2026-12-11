@@ -60,7 +60,7 @@ def main():
         (package / 'CHANGELOG.md').write_text(
             '# 组合仪表数据\n\n## Unreleased\n\n## ' + version + '\n\n' +
             '\n'.join('- ' + x for x in changes) + '\n\n上游：' +
-            provenance['upstreamVersion'] + '；CN 修订：1。\n')
+            provenance['upstreamVersion'] + '；CN 修订：' + str(provenance['cnRevision']) + '。\n')
         (app / 'src').mkdir(exist_ok=True)
         shutil.copy2(ROOT / 'apps/warmup/src/sdk.js', app / 'src/sdk.js')
         write(app / 'mgu-app.json', {
