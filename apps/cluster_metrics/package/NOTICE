@@ -14,3 +14,8 @@ https://github.com/Hyperionism/idrive7-cockpit-plus
 Source commit: 0ba2af68b4fe4c4825b2db2f69dab174cc617209
 Files: apps/id7_cockpit_plus/{nav_tracker.js,overlay_renderer.js}
 Retains the Cluster Metrics (chyiz) and bundled dependency notices above.
+
+Enhanced visual navigation cards and fullscreen speed artwork by Benn.
+BMW-iD7-CarPlay-Cards-Pro (GPL-3.0-or-later), commit 3ca6d99e7b7aedc01242e9913cc8dbcfd7276d01.
+https://github.com/EMUHUME/BMW-iD7-CarPlay-Cards-Pro
+The full upstream NOTICE and license accompany cards_pro/.

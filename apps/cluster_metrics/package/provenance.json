@@ -26,6 +26,20 @@
       "commit": "0ba2af68b4fe4c4825b2db2f69dab174cc617209",
       "license": "GPL-3.0-only",
       "scope": "Turn card and arrival strip drawing, destination data decoding; existing map and compositor retained."
+    },
+    {
+      "repository": "EMUHUME/BMW-iD7-CarPlay-Cards-Pro",
+      "commit": "3ca6d99e7b7aedc01242e9913cc8dbcfd7276d01",
+      "upstreamVersion": "1.2.0",
+      "license": "GPL-3.0-or-later",
+      "author": "Benn",
+      "scope": "Navigation bitmap detection/composition and fullscreen speed bitmap; CN integration uses existing renderer and vehicle signals. No upstream service, hook or BMW interface file imported.",
+      "files": {
+        "components/dashboard_cards.js": "fae046868c1aef17f6ccebaa55ffd854023371e418873a2a5804ca1546bd8381",
+        "components/speed_hud.js": "a15f8a9d0e67b117518c2e625a7595ffce7749af7b2180b3f080a2026e2b11b8",
+        "NOTICE": "2e668505ee0e783f50ccdb1afbcbba11d29bdc962b0f84f8539a675fd33116b8",
+        "LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      }
     }
   ]
 }

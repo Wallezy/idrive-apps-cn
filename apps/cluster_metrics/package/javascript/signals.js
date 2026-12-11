@@ -1561,9 +1561,14 @@ class SignalHub {
             try {
                 const sub = this.ctx.signals.watch(iface, inst, handlers, this.log, extraOpts);
                 if (sub && typeof sub.then === 'function') {
-                    sub.then((r) => { if (r) this.subs.push(r); }).catch(() => {});
+                    sub.then((r) => { if (r) {
+                        if (this.stopped) { closeSub(r); return; }
+                        this.subs.push(r);
+                        if (iface === 'de.bmw.infotainment.vehicle.Vehicle2') this.speedSubscription = r;
+                    } }).catch(() => {});
                 } else if (sub) {
                     this.subs.push(sub);
+                    if (iface === 'de.bmw.infotainment.vehicle.Vehicle2') this.speedSubscription = sub;
                 }
             } catch (e) {
                 this.log.warn('watch ' + iface + ': ' + (e.message || e));
@@ -1600,17 +1605,22 @@ class SignalHub {
             },
         });
 
+        this.receiveSpeed = (v) => {
+            this.speedRevision = (this.speedRevision || 0) + 1;
+            const val = sc('speed', v && v.speedVehicleCentreOfGravity);
+            if (val !== null) {
+                this.live.speedKmh = val;
+                this.live.speedSampleAt = Date.now();
+                markReal();
+                const g = this.guess.feed(this.live.rpm, val);
+                if (g !== null) this.live.guessedGear = g;
+                else if (val < 3) this.live.guessedGear = undefined;
+            } else {
+                this.live.speedSampleAt = null;
+            }
+        };
         watch('de.bmw.infotainment.vehicle.Vehicle2', {
-            statusCarSpeed2: (v) => {
-                const val = sc('speed', v && v.speedVehicleCentreOfGravity);
-                if (val !== null) {
-                    this.live.speedKmh = val;
-                    markReal();
-                    const g = this.guess.feed(this.live.rpm, val);
-                    if (g !== null) this.live.guessedGear = g;
-                    else if (val < 3) this.live.guessedGear = undefined;
-                }
-            },
+            statusCarSpeed2: this.receiveSpeed,
             highVoltageStorageInfoToExternal: (v) => {
                 if (v && typeof v === 'object') {
                     const eRange = v.electricRange !== undefined ? v.electricRange : v.rangeElectric;
@@ -2317,6 +2327,21 @@ class SignalHub {
             this.diag.wake();
         }
         this.uds.smeSilentSince = 0;
+    }
+
+    refreshSpeed(now) {
+        const sub = this.speedSubscription;
+        if (this.stopped || this.speedReadPending || !sub || !sub.available || !sub.proxy ||
+            typeof sub.proxy.getValue !== 'function' || now < (this.nextSpeedReadAt || 0)) return;
+        this.nextSpeedReadAt = now + 1000;
+        this.speedReadPending = true;
+        const revision = this.speedRevision;
+        new Promise((resolve) => setImmediate(resolve)).then(() => {
+            if (this.stopped || !sub.available) return null;
+            return sub.proxy.getValue('statusCarSpeed2', 2500);
+        }).then((value) => {
+            if (value && !this.stopped && revision === this.speedRevision) this.receiveSpeed(value);
+        }).catch(() => {}).then(() => { this.speedReadPending = false; });
     }
 
     pollNow() {
@@ -3090,6 +3115,7 @@ class SignalHub {
 
         return {
             speedKmh: l.speedKmh !== undefined ? l.speedKmh : null,
+            speedSampleAt: l.speedSampleAt,
             rpm: l.rpm !== undefined ? l.rpm : 0,
             gear: gear !== undefined ? gear : null,
             stage: l.stage || null,

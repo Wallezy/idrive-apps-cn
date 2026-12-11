@@ -28,6 +28,11 @@ in the app.
 Settings, what to do if the map doesn't show, and how to send logs:
 [Maps on cluster](apps/robertn_waze_cluster/README.md).
 
+Cluster Metrics offers optional enhanced visual navigation cards and a fullscreen
+map speed overlay. Thanks to Benn for the navigation detection, card composition
+and speed artwork in BMW-iD7-CarPlay-Cards-Pro. Attribution and GPL notices ship
+with the app. [Source and author](https://github.com/EMUHUME/BMW-iD7-CarPlay-Cards-Pro).
+
 ### On the head-up display
 
 Choose **HUD (experimental)** or **Cluster and HUD (experimental)** in the

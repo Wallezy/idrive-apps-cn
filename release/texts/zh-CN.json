@@ -81,7 +81,7 @@
   },
   "cluster_metrics": {
     "title": "组合仪表数据",
-    "description": "在仪表或抬头显示上查看能耗、温度、电量与挡位，支持导航叠加。简体中文设置；首次使用需手动开启。"
+    "description": "在仪表或抬头显示上查看能耗、温度、电量与挡位，支持导航叠加。简体中文设置；首次使用需手动开启。 可选增强导航卡片与全屏地图车速。感谢 Benn 的 BMW-iD7-CarPlay-Cards-Pro。"
   },
   "ram_mic_calibration": {
     "title": "RAM 麦克风校准",

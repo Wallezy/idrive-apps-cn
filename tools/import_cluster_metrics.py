@@ -36,6 +36,8 @@ def main():
         if package.exists():
             shutil.rmtree(package)
         shutil.copytree(pathlib.Path(temp) / 'cluster_metrics/source', package)
+        (package / 'javascript/cards_pro.pack').unlink()
+        shutil.copytree(LOCAL / 'apps/cluster_metrics/cards_pro', package / 'javascript/cards_pro')
         entry = package / 'javascript/app.js'
         body = entry.read_text()
         entry.unlink()
@@ -67,7 +69,7 @@ def main():
             'sdk': ['oap-sdk/src/core/OnlineApp.js', 'oap-sdk/src/logging/logging']})
         write(app / 'release.json', {
             'build': 'node ../../tools/build_localized.js',
-            'requires': {'mgu-deploy': '0.8.23', 'cluster-render': '0.6.7'},
+            'requires': {'mgu-deploy': '0.8.23', 'cluster-render': '0.8.25'},
             'uninstallable': True, 'mguHmi': ['ID7']})
         write(app / 'release-notes.json', [{
             'version': version, 'upstreamVersion': provenance['upstreamVersion'],

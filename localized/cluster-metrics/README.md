@@ -79,3 +79,12 @@ node bench/server.js
 python3 kit/tools/build.py --omit-sdk cluster_metrics
 ../mgu-store/deploy/hu install --artifact dist/cluster_metrics@0.6.0.tgz --yes
 ```
+
+## 增强导航卡片与全屏车速
+
+在“仪表”设置中选择导航卡片来源。导航协议数据使用车辆收到的转向和到达信息，自动补充增强卡片在缺少对应协议信息时识别中控导航画面，增强导航卡片优先使用识别结果。转向提示与到达信息分别开关，同类卡片互斥。转向距离门限使用可用的协议距离。
+
+全屏地图车速独立开关，使用实时车辆速度，显示 km/h。启用后每秒读取一次车速，超过三秒没有有效采样即隐藏。增强画面识别需要车机的 winston-grabber 和 1920×720 中控画面，切离导航画面、地图停止、渲染连接断开时清理卡片。
+
+感谢 Benn 的 BMW-iD7-CarPlay-Cards-Pro 提供增强导航识别、卡片合成与车速字形。固定来源提交、完整声明与 GPL 许可随源码和应用包提供。
+https://github.com/EMUHUME/BMW-iD7-CarPlay-Cards-Pro

@@ -220,6 +220,7 @@ function createBackgroundRuntime(bg) {
             const now = typeof nowMs === 'number' ? nowMs : Date.now();
             const model = state.computeModel(now);
             renderer.render(model, settings.values, now);
+            if (renderer.lastSummary.fullscreenSpeedActive) hub.refreshSpeed(now);
             const animating = Boolean(model.telemetry && model.telemetry.hudNav && model.telemetry.hudNav.laneAnimating);
             syncLaneAnimTimer(animating);
             if (typeof state.onUiTick === 'function') {
@@ -458,7 +459,7 @@ mgu.run({
             setTwoRow(
                 'DIAG_NAV',
                 'HUD Navigation & Mini-Map Detector',
-                navDetail
+                navDetail + ' | 增强卡片 ' + (sum.enhancedNavigation || '关闭')
             );
 
             const ha = t.hudAlerts || {};

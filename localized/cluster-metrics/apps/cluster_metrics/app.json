@@ -17,7 +17,8 @@
     "- kit/fonts/{bold,gear,label,light,num}.json: Ubuntu Font Licence 1.0 (LICENSE-UbuntuFont.txt)",
     "- latin_auto.pack, kit/fonts/cjk.json & cjk_gothic.pack: Noto Sans & Noto Sans CJK (SC/JP/TC/KR), SIL Open Font License 1.1 (LICENSE-NotoSansCJK.txt)",
     "",
-    "Navigation cards and arrival-data decoding adapted from Hyperionism/idrive7-cockpit-plus (GPL-3.0-only), commit 0ba2af68b4fe4c4825b2db2f69dab174cc617209."
+    "Navigation cards and arrival-data decoding adapted from Hyperionism/idrive7-cockpit-plus (GPL-3.0-only), commit 0ba2af68b4fe4c4825b2db2f69dab174cc617209.",
+    "Enhanced navigation detection, card artwork and fullscreen speed bitmap by Benn, BMW-iD7-CarPlay-Cards-Pro, GPL-3.0-or-later, https://github.com/EMUHUME/BMW-iD7-CarPlay-Cards-Pro (commit 3ca6d99e7b7aedc01242e9913cc8dbcfd7276d01)."
   ],
   "repoTitle": "GitHub Repository",
   "repoLink": "github.com/chyiz/mgu-apps",
@@ -400,6 +401,8 @@
       "repoLink": false,
       "settings": [
         "clusterSlotMode",
+        "navCardSource",
+        "fullscreenSpeed",
         "clusterTurnCard",
         "turnCardTriggerM",
         "clusterEtaPill",
@@ -421,7 +424,12 @@
         "cornerRightDisplay",
         "cornerLeftDisplay",
         "clusterNudgeX",
-        "clusterNudgeY"
+        "clusterNudgeY",
+        [
+          "text",
+          "CARDS_PRO_CREDIT",
+          "Thanks to Benn · BMW-iD7-CarPlay-Cards-Pro"
+        ]
       ]
     },
     {
@@ -1216,6 +1224,32 @@
     {
       "key": "clusterEtaPill",
       "label": "Cluster arrival information",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "navCardSource",
+      "label": "Navigation card source",
+      "type": "choice",
+      "default": "protocol",
+      "options": [
+        [
+          "protocol",
+          "Navigation data"
+        ],
+        [
+          "auto",
+          "Automatic visual fallback"
+        ],
+        [
+          "visual",
+          "Enhanced visual cards"
+        ]
+      ]
+    },
+    {
+      "key": "fullscreenSpeed",
+      "label": "Fullscreen map speed (km/h)",
       "type": "bool",
       "default": false
     }

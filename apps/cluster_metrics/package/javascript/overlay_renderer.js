@@ -44,6 +44,7 @@ const { computeIceBatteryCharge } = require('./signals');
 const { paintTurn, paintEta, etaParts, TURN_RECT, ETA_RECT } = require('./nav_cards');
 const { metres } = require('./redline_nav');
 const { metres: navMetres } = require('./nav_tracker');
+const { EnhancedNavigation } = require('./enhanced_navigation');
 
 const DEFAULT_CONF_DIR = '/var/opt/cluster-render';
 const DEFAULT_WAZE_STATUS = '/run/waze-on-cluster/status.json';
@@ -544,6 +545,14 @@ class OverlayRenderer {
         this._hudNavAlertFirstMs = 0;
         this._iceChgState = {};
         this.lastSummary = {};
+        this.enhanced = new EnhancedNavigation({
+            log: this.log, mapStatusPath: this.wazeStatusPath,
+            renderStatusPath: o.renderStatusPath,
+            onVisual: (name) => {
+                if (name === 'turn') this._setVisible('guidance_turn_card', false);
+                if (name === 'eta') this._setVisible('eta_pill', false);
+            },
+        });
     }
 
     canUsePanel() {
@@ -675,8 +684,10 @@ class OverlayRenderer {
         cr.on('disconnected', () => {
             this.ready = false;
             this.connected = false;
+            this.enhanced.disconnect();
         });
         cr.on('refused', (op, ref, reason) => {
+            this.enhanced.refused(ref);
             const msg = op + ' ref=' + ref + ': ' + reason;
             if (this.refused.length < 16) this.refused.push(msg);
             this.log.warn('cluster-render refused ' + msg);
@@ -1188,12 +1199,29 @@ class OverlayRenderer {
         const turnMetres = card ? metres(card) : null;
         const limit = ['200', '350', '500', '800'].indexOf(String(s.turnCardTriggerM)) >= 0
             ? Number(s.turnCardTriggerM) : Infinity;
-        const showTurn = Boolean(panelAllowed && s.clusterTurnCard === true && card &&
+        const protocolTurn = Boolean(panelAllowed && s.clusterTurnCard === true && card &&
             (card.dist || card.kind === 'destination') &&
             (limit === Infinity || (turnMetres !== null && turnMetres <= limit)));
         const eta = routeOn && hn && hn.eta;
-        const showEta = Boolean(panelAllowed && s.clusterEtaPill === true && eta &&
+        const protocolEta = Boolean(panelAllowed && s.clusterEtaPill === true && eta &&
             (eta.text || typeof eta.remainSec === 'number' || typeof eta.remainMeters === 'number'));
+        const cardSource = ['auto', 'visual'].indexOf(s.navCardSource) >= 0 ? s.navCardSource : 'protocol';
+        const visual = this.enhanced.update({
+            cr: this.cr, now, mode: cardSource,
+            enabled: wantCluster && (cardSource !== 'protocol' || s.fullscreenSpeed === true) &&
+                !t.demo && !t.isDemo && !t.carLocked,
+            showTurn: s.clusterTurnCard === true && (limit === Infinity ||
+                (turnMetres !== null && turnMetres <= limit)),
+            showEta: s.clusterEtaPill === true,
+            protocolTurn, protocolEta,
+            fullscreenSpeed: s.fullscreenSpeed === true,
+            speedKmh: t.speedKmh, speedAt: t.speedSampleAt, speedUnit: units.speedUnit,
+            dx: cx, dy: cy,
+        });
+        this.lastSummary.enhancedNavigation = this.enhanced.status;
+        this.lastSummary.fullscreenSpeedActive = s.fullscreenSpeed === true && this.enhanced.target === 'panel';
+        const showTurn = protocolTurn && !visual.turn;
+        const showEta = protocolEta && !visual.eta;
         this._renderNavCard('guidance_turn_card', TURN_RECT, showTurn, card,
             card ? JSON.stringify(card) : '', paintTurn, units, cx, cy);
         this._renderNavCard('eta_pill', ETA_RECT, showEta, eta,
@@ -2195,6 +2223,7 @@ class OverlayRenderer {
     }
 
     close() {
+        this.enhanced.close();
         if (this.cr) {
             this.cr.close();
             this.cr = null;

@@ -163,5 +163,11 @@
   "Show road alerts & yield for BMW warnings": "显示道路提示，原厂告警优先",
   "Yield HUD to BMW for all road alerts": "道路告警时让位原厂显示",
   "HUD Road Alerts & Auto-Yield Log": "抬头道路提示与让位日志",
-  "Off (collision warnings still yield)": "关闭（碰撞告警仍优先）"
+  "Off (collision warnings still yield)": "关闭（碰撞告警仍优先）",
+  "Navigation card source": "导航卡片来源",
+  "Navigation data": "导航协议数据",
+  "Automatic visual fallback": "自动补充增强卡片",
+  "Enhanced visual cards": "增强导航卡片",
+  "Fullscreen map speed (km/h)": "全屏地图车速（km/h）",
+  "Thanks to Benn · BMW-iD7-CarPlay-Cards-Pro": "感谢 Benn · BMW-iD7-CarPlay-Cards-Pro"
 }

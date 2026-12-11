@@ -1,5 +1,10 @@
 # idrive-apps-cn
 
+组合仪表数据提供可选增强导航卡片和全屏地图车速。感谢 Benn 在
+BMW-iD7-CarPlay-Cards-Pro 中提供的导航识别、卡片合成与车速字形。
+作者署名、完整声明和 GPL 许可随应用包与源码提供。
+[原作者项目](https://github.com/EMUHUME/BMW-iD7-CarPlay-Cards-Pro)
+
 [English](README.md) | 简体中文
 
 Wallezy 维护的 MGU 国内发行版应用仓库，基于

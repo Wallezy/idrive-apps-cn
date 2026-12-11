@@ -121,6 +121,8 @@
    "repoLink": false,
    "settings": [
     "clusterSlotMode",
+    "navCardSource",
+    "fullscreenSpeed",
     "clusterTurnCard",
     "turnCardTriggerM",
     "clusterEtaPill",
@@ -142,7 +144,12 @@
     "cornerRightDisplay",
     "cornerLeftDisplay",
     "clusterNudgeX",
-    "clusterNudgeY"
+    "clusterNudgeY",
+    [
+     "text",
+     "CARDS_PRO_CREDIT",
+     "Thanks to Benn \u00b7 BMW-iD7-CarPlay-Cards-Pro"
+    ]
    ]
   },
   {
@@ -939,6 +946,32 @@
    "label": "\u4eea\u8868\u5230\u8fbe\u4fe1\u606f",
    "type": "bool",
    "default": false
+  },
+  {
+   "key": "navCardSource",
+   "label": "\u5bfc\u822a\u5361\u7247\u6765\u6e90",
+   "type": "choice",
+   "default": "protocol",
+   "options": [
+    [
+     "protocol",
+     "\u5bfc\u822a\u534f\u8bae\u6570\u636e"
+    ],
+    [
+     "auto",
+     "\u81ea\u52a8\u8865\u5145\u589e\u5f3a\u5361\u7247"
+    ],
+    [
+     "visual",
+     "\u589e\u5f3a\u5bfc\u822a\u5361\u7247"
+    ]
+   ]
+  },
+  {
+   "key": "fullscreenSpeed",
+   "label": "\u5168\u5c4f\u5730\u56fe\u8f66\u901f\uff08km/h\uff09",
+   "type": "bool",
+   "default": false
   }
  ],
  "config": {
@@ -1191,7 +1224,7 @@
   "GENERAL": 10,
   "ALERTS": 27,
   "CLUSTER": 40,
-  "HUD": 63,
-  "DIAG": 75
+  "HUD": 66,
+  "DIAG": 78
  }
 }

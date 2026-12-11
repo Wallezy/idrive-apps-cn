@@ -30,6 +30,12 @@ cluster-render 渲染客户端；保留 MPL-2.0 声明。
 
 来源：https://github.com/Hyperionism/idrive7-cockpit-plus
 
+## 适配与维护：Benn
+
+感谢其 BMW-iD7-CarPlay-Cards-Pro 的增强导航卡片识别、画面合成与全屏车速字形。
+
+来源：https://github.com/EMUHUME/BMW-iD7-CarPlay-Cards-Pro
+
 ## 适配与维护：Wallezy
 
 CN 商店打包、依赖与 SDK 链接适配、兼容修复及发行维护。
