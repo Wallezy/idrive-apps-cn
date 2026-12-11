@@ -1561,11 +1561,12 @@ class SignalHub {
             try {
                 const sub = this.ctx.signals.watch(iface, inst, handlers, this.log, extraOpts);
                 if (sub && typeof sub.then === 'function') {
-                    sub.then((r) => { if (r) {
+                    sub.then((r) => {
+                        if (!r) return;
                         if (this.stopped) { closeSub(r); return; }
                         this.subs.push(r);
                         if (iface === 'de.bmw.infotainment.vehicle.Vehicle2') this.speedSubscription = r;
-                    } }).catch(() => {});
+                    }).catch(() => {});
                 } else if (sub) {
                     this.subs.push(sub);
                     if (iface === 'de.bmw.infotainment.vehicle.Vehicle2') this.speedSubscription = sub;

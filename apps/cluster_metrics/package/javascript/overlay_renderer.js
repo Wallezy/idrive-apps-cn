@@ -1215,7 +1215,7 @@ class OverlayRenderer {
             showEta: s.clusterEtaPill === true,
             protocolTurn, protocolEta,
             fullscreenSpeed: s.fullscreenSpeed === true,
-            speedKmh: t.speedKmh, speedAt: t.speedSampleAt, speedUnit: units.speedUnit,
+            speedKmh: t.speedKmh, speedAt: t.speedSampleAt,
             dx: cx, dy: cy,
         });
         this.lastSummary.enhancedNavigation = this.enhanced.status;

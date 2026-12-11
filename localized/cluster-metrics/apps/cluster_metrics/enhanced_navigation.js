@@ -228,9 +228,8 @@ class EnhancedNavigation {
         const c = this.ctx;
         const validSpeed = typeof c.speedKmh === 'number' && isFinite(c.speedKmh) && c.speedKmh >= 0 && c.speedKmh <= 400 &&
             typeof c.speedAt === 'number' && c.now >= c.speedAt && c.now - c.speedAt <= 3000;
-        // The upstream bitmap contains km/h. An imperial display retains the
-        // vehicle's native speed readout rather than relabelling km/h as mph.
-        if (!c.fullscreenSpeed || target !== 'panel' || !validSpeed || c.speedUnit === 'mph') {
+        // The setting and Benn's bitmap both label this independent readout km/h.
+        if (!c.fullscreenSpeed || target !== 'panel' || !validSpeed) {
             this._drop('speed'); return;
         }
         if (c.now < this.nextSpeedAt) return;

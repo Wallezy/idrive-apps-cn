@@ -148,7 +148,7 @@ function harness() {
             h.tick({ speedAt: -4000 });
             assert(!h.adapter.layers.speed);
             h.tick({ speedAt: h.context.now, speedUnit: 'mph' });
-            assert(!h.adapter.layers.speed);
+            assert(h.adapter.layers.speed, 'The separate km/h readout matches its own label');
             h.tick({ speedAt: h.context.now, speedUnit: 'km/h', speedKmh: 0 });
             const ref = h.adapter.layers.speed.ref;
             h.adapter.refused(ref);
