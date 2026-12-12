@@ -1,0 +1,29 @@
+name: ID7 renderer verification build
+on:
+  push:
+    branches: [codex/vehicle-renderer-20261212]
+permissions:
+  contents: read
+jobs:
+  map:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: make -C native/waze-on-cluster -j4 build/host/map_feed_test
+      - run: native/waze-on-cluster/build/host/map_feed_test
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/build-image
+      - run: make -C native/cluster-render target
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: renderer-${{ github.sha }}
+          path: native/cluster-render/build/target/cluster-render*
+          if-no-files-found: error
+          retention-days: 1
