@@ -88,6 +88,7 @@ bool maneuver_kind(const std::string &name, Maneuver::Kind *out);
 /* The card for m as kTurnCardW * kTurnCardH * 4 bytes of RGBA; compact,
  * kTurnCardW * kTurnCardCompactH, all on one line. */
 void render_turn_card(const Maneuver &m, std::vector<uint8_t> *rgba, bool compact = false);
+void render_eta_card(const Maneuver &m, std::vector<uint8_t> *rgba);
 
 }  // namespace woc
 

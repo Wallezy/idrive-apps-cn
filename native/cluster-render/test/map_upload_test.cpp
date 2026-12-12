@@ -78,7 +78,8 @@ static void test_geometry()
 
     ok("1088x480 is a valid texture", texture_size_error(1088, 480) == nullptr);
     ok("720x320 is a valid texture", texture_size_error(720, 320) == nullptr);
-    ok("larger than the map area is refused", texture_size_error(1090, 480) != nullptr);
+    ok("panel input fits independently of the central slot", !texture_size_error(1632, 720));
+    ok("larger than the panel input is refused", texture_size_error(1636, 720) && texture_size_error(1632, 722));
     ok("odd size is refused", texture_size_error(1087, 480) != nullptr);
     ok("width not a multiple of 4 is refused", texture_size_error(750, 330) != nullptr);
     ok("smaller than 64x32 is refused", texture_size_error(60, 30) != nullptr);

@@ -28,6 +28,9 @@ var FULL_PAGE = { x: 286, y: 72, w: 504, h: 368 };
  * phone is asked for the map alone (mapAlone), else FULL_PAGE, scaled from
  * the frame. { safew, safeh, safex, safey }. */
 function defaultSafe(w, h, mapAlone) {
+    // Align the phone's guidance area with the centre of the ID7 panel contour.
+    if (w === 1632 && h === 720)
+        return { safew: 560, safeh: 500, safex: 536, safey: 110 };
     var d = mapAlone ? MAP_ALONE : FULL_PAGE;
     var x0 = Math.round(d.x * w / FRAME.w), x1 = Math.max(Math.round((d.x + d.w) * w / FRAME.w), x0 + 2);
     var y0 = Math.round(d.y * h / FRAME.h), y1 = Math.round((d.y + d.h) * h / FRAME.h);

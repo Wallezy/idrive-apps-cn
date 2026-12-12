@@ -55,11 +55,12 @@ MapFeed::MapFeed(const FeedConfig &cfg)
         if (cfg_.target == "panel_gauges" && !gauge_supported() && layer_) {
             client_.drop(layer_);
             layer_ = 0;
+            sync_card();
         }
         /* the target's size in this hello other than the one the layer was
          * made for (cluster-render's HUD found to be the F Series one) */
         uint32_t tw = 0, th = 0;
-        const bool resized = layer_ && target_size(client_.targets, cfg_.target, &tw, &th) &&
+        const bool resized = layer_ && target_size(client_.targets, physical_target(), &tw, &th) &&
                              (tw != made_w_ || th != made_h_);
         if (resized)
             log_info("render: %s is %ux%u now (was %ux%u): the map's layer made again for it", cfg_.target.c_str(),
@@ -104,12 +105,12 @@ MapFeed::MapFeed(const FeedConfig &cfg)
         budget_reason_ = reason;
     };
     client_.on_error = [this](const std::string &op, uint32_t ref, const std::string &reason) {
-        if (card_layer_ && ref == card_layer_) {
-            /* the map stays as it is without its card */
-            log_warn("render: turn card: %s refused: %s", op.c_str(), reason.c_str());
-            client_.drop(card_layer_);
-            card_layer_ = 0;
-            card_refused_ = true;
+        for (Card *card : {&turn_, &eta_}) {
+            if (!ref || ref != card->layer) continue;
+            log_warn("render: navigation card: %s refused: %s", op.c_str(), reason.c_str());
+            client_.drop(card->layer);
+            card->layer = 0;
+            card->refused = true;
             return;
         }
         log_error("render: %s refused: %s", op.c_str(), reason.c_str());
@@ -268,19 +269,29 @@ void MapFeed::make_layer()
 
 void MapFeed::set_card(const std::vector<uint8_t> *rgba, unsigned w, unsigned h, int x, int y)
 {
-    card_refused_ = false;
+    update_card(turn_, rgba, w, h, x, y);
+}
+
+void MapFeed::set_eta(const std::vector<uint8_t> *rgba, unsigned w, unsigned h)
+{
+    update_card(eta_, rgba, w, h, 0, 628);
+}
+
+void MapFeed::update_card(Card &card, const std::vector<uint8_t> *rgba, unsigned w, unsigned h, int x, int y)
+{
+    card.refused = false;
     if (!rgba || !w || !h || rgba->size() != (size_t)w * h * 4) {
-        card_px_.clear();
-        card_w_ = card_h_ = 0;
-        sync_card();
+        card.pixels.clear();
+        card.w = card.h = 0;
+        sync_layer(card);
         return;
     }
-    const bool same_shape = w == card_w_ && h == card_h_ && card_px_.size() == rgba->size();
-    if (card_layer_ && same_shape) {
+    const bool same_shape = w == card.w && h == card.h && card.pixels.size() == rgba->size();
+    if (card.layer && same_shape) {
         /* the rows and columns that differ, as one rectangle */
         unsigned x0 = w, y0 = h, x1 = 0, y1 = 0;
         for (unsigned yy = 0; yy < h; yy++) {
-            const uint8_t *a = &card_px_[(size_t)yy * w * 4], *b = &(*rgba)[(size_t)yy * w * 4];
+            const uint8_t *a = &card.pixels[(size_t)yy * w * 4], *b = &(*rgba)[(size_t)yy * w * 4];
             if (!std::memcmp(a, b, (size_t)w * 4))
                 continue;
             unsigned l = 0, r = w - 1;
@@ -298,33 +309,39 @@ void MapFeed::set_card(const std::vector<uint8_t> *rgba, unsigned w, unsigned h,
             std::vector<uint8_t> part((size_t)fr.w * fr.h * 4);
             for (unsigned yy = 0; yy < fr.h; yy++)
                 std::memcpy(&part[(size_t)yy * fr.w * 4], &(*rgba)[((size_t)(y0 + yy) * w + x0) * 4], (size_t)fr.w * 4);
-            client_.pixels(card_layer_, {fr}, part.data(), part.size());
+            client_.pixels(card.layer, {fr}, part.data(), part.size());
         }
-    } else if (card_layer_) {
-        client_.drop(card_layer_);
-        card_layer_ = 0;
+    } else if (card.layer) {
+        client_.drop(card.layer);
+        card.layer = 0;
     }
-    card_px_ = *rgba;
-    card_w_ = w;
-    card_h_ = h;
-    card_x_ = x;
-    card_y_ = y;
-    sync_card();
+    card.pixels = *rgba;
+    card.w = w;
+    card.h = h;
+    card.x = x;
+    card.y = y;
+    sync_layer(card);
 }
 
 void MapFeed::sync_card()
 {
-    /* only over a map shown at its picture's size on a cluster target of
-     * the feed's own (the card's place is in the picture's pixels), and
-     * only while that map is shown and its video live: not before its
-     * first frame, stalled or refused. Otherwise no layer at all. */
+    sync_layer(turn_);
+    sync_layer(eta_);
+}
+
+void MapFeed::sync_layer(Card &card)
+{
+    const bool eta = &card == &eta_;
+    const bool panel = cfg_.target == "panel_gauges" && lo_.w == 1920 && lo_.h == 720;
+    const bool central = (lo_.w == crk::kMapAreaWidth && lo_.h == crk::kMapAreaHeight) ||
+                         (lo_.w == cfg_.video.w && lo_.h == cfg_.video.h);
     const bool live = lo_.visible && layer_state_ != "stalled" && layer_state_ != "error" && layer_state_ != "hidden";
-    const bool want = !card_px_.empty() && !card_refused_ && layer_ && live && !hosted() && !scaling_ &&
-                      cfg_.target != "hud" && lo_.w == cfg_.video.w && lo_.h == cfg_.video.h;
-    if (!want || (card_layer_ && card_lo_.target != lo_.target)) {
-        if (card_layer_)
-            client_.drop(card_layer_);
-        card_layer_ = 0;
+    const bool want = !card.pixels.empty() && !card.refused && layer_ && live && !hosted() && !scaling_ &&
+                      cfg_.target != "hud" && (panel || (!eta && central));
+    if (!want || (card.layer && card.options.target != lo_.target)) {
+        if (card.layer)
+            client_.drop(card.layer);
+        card.layer = 0;
         if (!want)
             return;
     }
@@ -339,28 +356,28 @@ void MapFeed::sync_card()
     lo.contend = false;
     lo.guide_hold = true;
     lo.yield = true;
-    lo.x = lo_.x + card_x_;
-    lo.y = lo_.y + card_y_;
-    lo.w = card_w_;
-    lo.h = card_h_;
-    if (!card_layer_) {
+    lo.w = card.w;
+    lo.h = card.h;
+    lo.x = lo_.x + (panel ? (int(lo_.w) - int(lo.w)) / 2 : card.x);
+    lo.y = lo_.y + (panel && !eta ? 18 : card.y);
+    if (!card.layer) {
         cr::ImageOptions io;
-        io.w = card_w_;
-        io.h = card_h_;
+        io.w = card.w;
+        io.h = card.h;
         io.fps = 5;
-        card_layer_ = client_.image(lo, io);
-        if (!card_layer_) {
-            card_refused_ = true;
+        card.layer = client_.image(lo, io);
+        if (!card.layer) {
+            card.refused = true;
             return;
         }
-        client_.pixels(card_layer_, {}, card_px_.data(), card_px_.size());
-        card_lo_ = lo;
-        log_info("render: turn card on %s, %ux%u at %d,%d", lo.target.c_str(), lo.w, lo.h, lo.x, lo.y);
+        client_.pixels(card.layer, {}, card.pixels.data(), card.pixels.size());
+        card.options = lo;
+        log_info("render: %s card on %s, %ux%u at %d,%d", eta ? "ETA" : "turn", lo.target.c_str(), lo.w, lo.h, lo.x, lo.y);
         return;
     }
-    if (lo.x != card_lo_.x || lo.y != card_lo_.y) {
-        card_lo_ = lo;
-        client_.set(card_layer_, lo);
+    if (lo.x != card.options.x || lo.y != card.options.y) {
+        card.options = lo;
+        client_.set(card.layer, lo);
     }
 }
 
@@ -393,6 +410,7 @@ void MapFeed::remake_layer()
         client_.drop(layer_);
         layer_ = 0;
     }
+    sync_card();
     if (client_.connected())
         make_layer();
 }
@@ -487,6 +505,7 @@ bool MapFeed::set_target(const std::string &name)
     }
     layer_ = 0;
     cfg_.target = t;
+    sync_card();
     auto host = client_.hosts.find(t);
     host_ = host == client_.hosts.end() ? cr::Host() : host->second;
     part_ = OutputPart();   /* the next layer's, if any */

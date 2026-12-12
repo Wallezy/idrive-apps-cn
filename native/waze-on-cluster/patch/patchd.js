@@ -1953,11 +1953,22 @@ function revert(noRestart, dropBackup, done) { revertFile(CP, noRestart, dropBac
 /* The plan's arguments for the patcher: the panel and the sink of the
  * mode (avb: the stock sink; udp: the stream sink this tool receives;
  * fifo: the file:// FIFO). */
+function panelArgs(args) {
+    var panel = args.indexOf('--panel');
+    if (panel < 0 || args[panel + 1] !== 'high' || args.indexOf('--safe') !== -1) return args;
+    var res = args.indexOf('--res');
+    if (res !== -1 && args[res + 1] !== '1088x480') return args;
+    var next = args.slice();
+    if (res === -1) next.push('--res', '1632x720');
+    else next[res + 1] = '1632x720';
+    return next;
+}
+
 function planArgs(panel, mode) {
     var args = ['--panel', panel];
     if (mode === 'udp') args.push('--sink', 'udp://127.0.0.1:' + UDP_PORT + '?mime_type=video/H264');
     else if (mode !== 'avb') args.push('--capture', FIFO);
-    return args;
+    return panelArgs(args);
 }
 
 /* Android Auto's: aapd.conf and the owner's density and turn-card
@@ -2218,7 +2229,7 @@ function inmemHook(which, cb) {
          * whose sites the patcher finds and verifies is planned, on trial
          * until it ran healthy on this car. */
         var keep = rec && rec.enabled === true && Array.isArray(rec.args) && rec.args.length ? rec.args : null;
-        inmemApply(CP, keep || planArgs('high', 'avb'), true, function (err, roErr, activation, conflict2, why) {
+        inmemApply(CP, keep ? panelArgs(keep) : planArgs('high', 'avb'), true, function (err, roErr, activation, conflict2, why) {
             if (roErr) log('WARNING: ' + roErr.message + ' — the next head-unit start mounts / read-only again');
             if (conflict2) { out(0, 'carplay left as it is: ' + conflict2, conflict2); return; }
             if (err) { out(1, 'applying the map patch failed: ' + err.message); return; }

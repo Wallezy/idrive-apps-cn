@@ -377,15 +377,8 @@ bool maneuver_kind(const std::string &name, Maneuver::Kind *out)
     return false;
 }
 
-void render_turn_card(const Maneuver &m, std::vector<uint8_t> *rgba, bool compact)
+static void draw_plate(Canvas &c, unsigned h, float rad)
 {
-    const unsigned h = compact ? kTurnCardCompactH : kTurnCardH;
-    rgba->assign((size_t)kTurnCardW * h * 4, 0);
-    if (m.kind == Maneuver::None)
-        return;
-    Canvas c{rgba, h};
-    /* the plate: dark, a little see-through, its corners rounded */
-    const float rad = compact ? 10 : 12;
     for (int y = 0; y < (int)h; y++)
         for (int x = 0; x < (int)kTurnCardW; x++) {
             const float fx = x + 0.5f, fy = y + 0.5f;
@@ -394,6 +387,30 @@ void render_turn_card(const Maneuver &m, std::vector<uint8_t> *rgba, bool compac
             const float d = std::sqrt((fx - cx) * (fx - cx) + (fy - cy) * (fy - cy));
             c.blend(x, y, 16, 20, 28, edge(rad - d) * 0.88f);
         }
+}
+
+void render_eta_card(const Maneuver &m, std::vector<uint8_t> *rgba)
+{
+    rgba->assign(kTurnCardW * kTurnCardCompactH * 4, 0);
+    Canvas c{rgba, kTurnCardCompactH};
+    draw_plate(c, kTurnCardCompactH, 16);
+    int aw = 0, rw = 0;
+    const auto arrival = card_line(card_font_distance(), m.arrival, 140, &aw);
+    const auto remaining = card_line(card_font_road(), m.remaining, 168, &rw);
+    const int gap = remaining.empty() ? 0 : 18;
+    const int x = (int(kTurnCardW) - aw - gap - rw) / 2;
+    draw_line(&c, arrival, x, 25, 168, 225, 255);
+    draw_line(&c, remaining, x + aw + gap, 25, 255, 255, 255);
+}
+
+void render_turn_card(const Maneuver &m, std::vector<uint8_t> *rgba, bool compact)
+{
+    const unsigned h = compact ? kTurnCardCompactH : kTurnCardH;
+    rgba->assign((size_t)kTurnCardW * h * 4, 0);
+    if (m.kind == Maneuver::None)
+        return;
+    Canvas c{rgba, h};
+    draw_plate(c, h, compact ? 10 : 12);
     const CardFont &df = card_font_distance(), &rf = card_font_road();
     /* The arrival time's segment at the right end, after a thin divider:
      * the time in the distance's bold, the time left in grey (on the

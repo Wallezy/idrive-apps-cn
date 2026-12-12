@@ -210,12 +210,12 @@ public:
      * RGBA at x, y of the map's picture; rgba null: none. It has a layer
      * only while the map is shown and its video live (not stalled, before
      * its first frame or refused), on a cluster target of the feed's own
-     * where the picture is shown at its size (not hosted, not scaled, not
-     * the HUD); that layer never asks for or holds the slot or BMW's turn
+     * with central-slot or full-panel coordinates. The layer never asks for or holds the slot or BMW's turn
      * box. Pixels that differ from the last card's go as one rectangle. */
     void set_card(const std::vector<uint8_t> *rgba, unsigned w, unsigned h, int x, int y);
     /* The card has a layer (for the tests and the status). */
-    bool card_drawn() const { return card_layer_ != 0; }
+    bool card_drawn() const { return turn_.layer != 0; }
+    void set_eta(const std::vector<uint8_t> *rgba, unsigned w, unsigned h);
     const std::string &target() const { return cfg_.target; }
     bool gauge_supported() const;
     std::string physical_target() const { return cfg_.target == "panel_gauges" ? "panel" : cfg_.target; }
@@ -340,7 +340,17 @@ private:
     int64_t keep_every_ms() const;
     /* The card's layer made, moved, shown, hidden or dropped to match the
      * card set and the map's layer. */
+    struct Card {
+        std::vector<uint8_t> pixels;
+        unsigned w = 0, h = 0;
+        int x = 0, y = 0;
+        bool refused = false;
+        uint32_t layer = 0;
+        cr::LayerOptions options;
+    };
+    void update_card(Card &card, const std::vector<uint8_t> *rgba, unsigned w, unsigned h, int x, int y);
     void sync_card();
+    void sync_layer(Card &card);
 
     FeedConfig cfg_;
     cr::Client client_;
@@ -355,13 +365,7 @@ private:
     void remake_layer();
     uint32_t layer_ = 0;
     cr::LayerOptions lo_;   /* the layer's options as last sent */
-    /* the turn card as set, its layer (0: none) and its options as last sent */
-    std::vector<uint8_t> card_px_;
-    unsigned card_w_ = 0, card_h_ = 0;
-    int card_x_ = 0, card_y_ = 0;
-    bool card_refused_ = false;   /* the renderer refused its layer: none until the card is set again */
-    uint32_t card_layer_ = 0;
-    cr::LayerOptions card_lo_;
+    Card turn_, eta_;
     bool show_due_ = false;   /* visible once the frame waiting has gone */
     /* The newest frame, while held_new_; on a layer that scales, once there
      * is one, unless another feed or the worker has it. */

@@ -19,41 +19,34 @@ void main() {
     gl_Position = u_mvp * vec4(a_position, 0.0, 1.0);
 })";
 
-/* ID7 panel overlay contour. Coordinates describe the 1088x480 reference
- * layout in UV space, independently of the decoded video's resolution.
- * Both video paths use exactly the same alpha. The inner speed readout is
- * also kept clear; a transparent edge must never count as opaque coverage.
- * This is a fixed layout, not a detector for arbitrary warning messages. */
+/* ID7 contour in panel pixels. The central 560x500 guidance area and
+ * the side curves follow the FullView dials geometry. Keep the OEM
+ * speed readout clear on both packed and atlas video paths. */
 inline std::string gauge_video_shader(const char *source)
 {
     const char *mask = R"(
 uniform float u_gauge_mask;
 varying vec2 v_panel;
-float gauge_smooth_max(float a, float b) {
-    float h = clamp(0.5 + (a - b) / 64.0, 0.0, 1.0);
-    return mix(b, a, h) + 32.0 * h * (1.0 - h);
-}
-float gauge_alpha(vec2 uv) {
+float gauge_alpha(vec2 uv, vec3 color) {
     if (u_gauge_mask < 0.5) return 1.0;
     if (any(greaterThan(abs(v_uv - 0.5), vec2(0.5)))) return 0.0;
-    vec2 p = uv * vec2(1088.0, 480.0);
-    float x = min(p.x, 1088.0 - p.x);
-    float d = gauge_smooth_max(84.0 - p.y, p.y - 374.0);
-    d = gauge_smooth_max(d, 130.0 - x);
-    float lower = ((204.0 - x) * 94.0 + (p.y - 374.0) * 74.0) / length(vec2(94.0, 74.0));
-    float original = gauge_smooth_max(d, ((320.0 - x) * 42.0 + (84.0 - p.y) * 88.0) / length(vec2(42.0, 88.0)));
-    original = gauge_smooth_max(original, ((232.0 - x) * 112.0 + (126.0 - p.y) * 102.0) / length(vec2(112.0, 102.0)));
-    original = gauge_smooth_max(original, lower);
-    float refined = gauge_smooth_max(d, ((320.0 - x) * 20.0 + (84.0 - p.y) * 68.0) / length(vec2(20.0, 68.0)));
-    refined = gauge_smooth_max(refined, ((252.0 - x) * 42.0 + (104.0 - p.y) * 56.0) / length(vec2(42.0, 56.0)));
-    refined = gauge_smooth_max(refined, ((196.0 - x) * 92.0 + (146.0 - p.y) * 66.0) / length(vec2(92.0, 66.0)));
-    refined = gauge_smooth_max(refined, lower);
-    d = mix(refined, original, smoothstep(210.0, 238.0, p.y));
-    float border = 1.0 - smoothstep(-20.0, 4.0, d);
-    float band = smoothstep(32.0, 58.0, p.y) * (1.0 - smoothstep(414.0, 438.0, p.y));
-    vec2 speed = abs(p - vec2(275.0, 251.0)) - vec2(96.0, 23.0);
+    vec2 panel = uv * vec2(1920.0, 720.0);
+    float x = abs(panel.x - 960.0);
+    float t = min(x / 560.0, 1.4);
+    float top = 86.0 + 26.0 * t * t;
+    float bottom = 606.0 - 8.0 * min(t * t, 1.0);
+    if (panel.y <= top || panel.y >= bottom) return 0.0;
+    float u = max(360.0 - panel.y, 0.0) / 237.0;
+    float v = max(panel.y - 360.0, 0.0) / 239.0;
+    float halfWidth = 808.0 - u * (42.11 + u * (230.84 - u * (172.68 - 157.64 * u)))
+                            - v * (30.44 + v * (144.06 - 18.44 * v));
+    float day = smoothstep(0.60, 0.90, dot(color, vec3(0.299, 0.587, 0.114)));
+    float side = smoothstep(0.0, 52.0 + 18.2 * day, halfWidth - x);
+    float band = smoothstep(0.0, 44.2 + 13.0 * day, panel.y - top)
+               * smoothstep(0.0, 44.2, bottom - panel.y);
+    vec2 speed = abs(uv * vec2(1088.0, 480.0) - vec2(275.0, 251.0)) - vec2(96.0, 23.0);
     float speed_d = length(max(speed, vec2(0.0))) + min(max(speed.x, speed.y), 0.0) - 12.0;
-    return border * band * smoothstep(-5.0, 8.0, speed_d);
+    return side * band * smoothstep(-5.0, 8.0, speed_d);
 }
 )";
     std::string shader(source);
@@ -61,10 +54,11 @@ float gauge_alpha(vec2 uv) {
     if (main == std::string::npos)
         return {};
     shader.insert(main, mask);
-    const size_t alpha = shader.rfind(", u_opacity)");
+    const size_t alpha = shader.rfind(", u_opacity);");
     if (alpha == std::string::npos)
         return {};
-    shader.replace(alpha, std::string(", u_opacity)").size(), ", u_opacity * gauge_alpha(v_panel))");
+    shader.insert(alpha + std::string(", u_opacity);").size(),
+                  "\n    gl_FragColor.a *= gauge_alpha(v_panel, gl_FragColor.rgb);");
     return shader;
 }
 

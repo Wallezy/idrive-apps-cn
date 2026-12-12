@@ -84,6 +84,7 @@ bool MapFeeds::set_target(const std::string &name)
         return false;
     base_.target = t;
     follow();
+    send_card();
     return true;
 }
 
@@ -162,14 +163,25 @@ void MapFeeds::send_card()
     if (!cluster_)
         return;
     /* none to draw, or no map to draw it over: nothing rendered */
-    if (!card_on_ || maneuver_.kind == Maneuver::None || !card_has_map()) {
+    const bool panel = cluster_->target() == "panel_gauges";
+    const bool visible = card_on_ && card_has_map();
+    Maneuver turn = maneuver_;
+    if (panel && visible && !turn.arrival.empty()) {
+        render_eta_card(turn, &card_);
+        cluster_->set_eta(&card_, kTurnCardW, kTurnCardCompactH);
+        turn.arrival.clear();
+        turn.remaining.clear();
+    } else {
+        cluster_->set_eta(nullptr, 0, 0);
+    }
+    if (!visible || turn.kind == Maneuver::None) {
         cluster_->set_card(nullptr, 0, 0, 0, 0);
         return;
     }
     /* below the arrow the compact card, clear of the phone's street name
      * (turn_card.h) */
-    const bool compact = !card_top_;
-    render_turn_card(maneuver_, &card_, compact);
+    const bool compact = !panel && !card_top_;
+    render_turn_card(turn, &card_, compact);
     cluster_->set_card(&card_, kTurnCardW, compact ? kTurnCardCompactH : kTurnCardH, kTurnCardX,
                        card_top_ ? kTurnCardTopY : kTurnCardBottomY);
 }

@@ -538,7 +538,7 @@ static void expanded_gauges()
        r.st().target == "panel_gauges" && r.st().state == "showing");
     int shaders = 0;
     for (const auto &kv : r.gpu.effects)
-        if (kv.second.find("u_opacity * gauge_alpha(v_panel)") != std::string::npos &&
+        if (kv.second.find("gl_FragColor.a *= gauge_alpha(v_panel, gl_FragColor.rgb)") != std::string::npos &&
             kv.second.find("abs(v_uv - 0.5)") != std::string::npos)
             ++shaders;
     bool masked = false;
@@ -558,6 +558,29 @@ static void expanded_gauges()
         const_cast<crs::Layer *>(layer)->occlude(&coverage, shown);
     }
     ok("expanded map: transparent panel never hides underlying content as opaque", coverage.empty());
+    Maneuver turn;
+    turn.kind = Maneuver::Left;
+    turn.arrival = "16:28";
+    turn.remaining = "17 min";
+    std::vector<uint8_t> pixels;
+    render_eta_card(turn, &pixels);
+    r.feed->set_eta(&pixels, kTurnCardW, kTurnCardCompactH);
+    render_turn_card(turn, &pixels);
+    r.feed->set_card(&pixels, kTurnCardW, kTurnCardH, kTurnCardX, kTurnCardTopY);
+    r.pump(500, &frame);
+    bool top = false, bottom = false;
+    for (const crs::Layer *l : r.svc->compositor().layers()) {
+        if (l->target() != 1 || std::string(l->kind()) != "image" || l->params.rect.x != 780)
+            continue;
+        top |= l->params.rect.y == 18;
+        bottom |= l->params.rect.y == 628;
+    }
+    ok("expanded map: centred turn and ETA on a live panel", top && bottom && r.feed->card_drawn());
+    r.feed->set_stream(false, false, Picture::Shown);
+    r.pump(100);
+    ok("expanded map: navigation hides with video", !r.feed->card_drawn() && r.svc->compositor().layers().size() == 1);
+    r.feed->set_stream(true, false, Picture::Shown);
+    r.pump(1000, &frame);
     r.svc.reset();
     r.pump(100);
     r.sc.backend = "id8"; // An unsupported renderer after an upgrade or rollback.
