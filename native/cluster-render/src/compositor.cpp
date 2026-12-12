@@ -546,9 +546,9 @@ uint32_t Compositor::add_video(uint64_t owner, int target, const LayerParams &lp
             return 0;
         }
         if (!gauge_atlas_fx_)
-            gauge_atlas_fx_ = gpu_->effect(kQuadVertexShader, atlas.c_str(), err);
+            gauge_atlas_fx_ = gpu_->effect(crk::kGaugeVertexShader, atlas.c_str(), err);
         if (!gauge_block_fx_)
-            gauge_block_fx_ = gpu_->effect(kQuadVertexShader, block.c_str(), err);
+            gauge_block_fx_ = gpu_->effect(crk::kGaugeVertexShader, block.c_str(), err);
         if (!gauge_atlas_fx_ || !gauge_block_fx_)
             return 0;
     }

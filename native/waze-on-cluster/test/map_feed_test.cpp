@@ -538,7 +538,8 @@ static void expanded_gauges()
        r.st().target == "panel_gauges" && r.st().state == "showing");
     int shaders = 0;
     for (const auto &kv : r.gpu.effects)
-        if (kv.second.find("u_opacity * gauge_alpha(v_uv)") != std::string::npos)
+        if (kv.second.find("u_opacity * gauge_alpha(v_panel)") != std::string::npos &&
+            kv.second.find("abs(v_uv - 0.5)") != std::string::npos)
             ++shaders;
     bool masked = false;
     if (auto *g = r.gpu.graph("panel"))
