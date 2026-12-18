@@ -1,6 +1,15 @@
 {
   "cluster-render": [
     {
+      "version": "0.9.12",
+      "upstreamVersion": "0.9.11",
+      "cnRevision": 1,
+      "changes": [
+        "改善仪表链路变慢、断开或重启时的传输控制。",
+        "原厂转向提示接管画面时避免误判链路异常。"
+      ]
+    },
+    {
       "version": "0.9.9",
       "changes": [
         "修复 ID7 全屏地图比例，沿仪表轮廓渐隐。",
@@ -153,6 +162,15 @@
     }
   ],
   "waze-on-cluster": [
+    {
+      "version": "0.16.10",
+      "upstreamVersion": "0.16.9",
+      "cnRevision": 1,
+      "changes": [
+        "原厂导航引导时让出仪表和抬头显示。",
+        "保存日志时增加 Wi-Fi 和点对点连接诊断信息。"
+      ]
+    },
     {
       "version": "0.16.6",
       "changes": [
@@ -309,6 +327,14 @@
     }
   ],
   "robertn_waze_cluster": [
+    {
+      "version": "0.7.4",
+      "upstreamVersion": "0.7.2",
+      "cnRevision": 1,
+      "changes": [
+        "显示原厂导航引导时地图暂时隐藏的状态。"
+      ]
+    },
     {
       "version": "0.7.3",
       "changes": [

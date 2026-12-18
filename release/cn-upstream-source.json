@@ -1,23 +1,23 @@
 {
   "schema": 1,
   "repository": "robertnisipeanu/idrive-apps",
-  "commit": "1ab584a8c139e0892157c1b7d87d00e2a42be6ae",
+  "commit": "f726a238ff0fd5933f6be4c9b9d73b533b4a7c73",
   "scope": "Reviewed published component updates with CN compatibility adaptations",
   "components": {
     "cluster-render": {
-      "version": "0.9.9",
-      "upstreamVersion": "0.9.4",
-      "cnRevision": 2
+      "version": "0.9.12",
+      "upstreamVersion": "0.9.11",
+      "cnRevision": 1
     },
     "waze-on-cluster": {
-      "version": "0.16.6",
-      "upstreamVersion": "0.16.1",
-      "cnRevision": 2
+      "version": "0.16.10",
+      "upstreamVersion": "0.16.9",
+      "cnRevision": 1
     },
     "robertn_waze_cluster": {
-      "version": "0.7.3",
-      "upstreamVersion": "0.7.1",
-      "cnRevision": 2
+      "version": "0.7.4",
+      "upstreamVersion": "0.7.2",
+      "cnRevision": 1
     },
     "ambient_config": {
       "version": "2.8.14",

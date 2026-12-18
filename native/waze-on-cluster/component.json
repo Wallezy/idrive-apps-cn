@@ -1,13 +1,13 @@
 {
   "id": "waze-on-cluster",
   "kind": "tool",
-  "version": "0.16.6",
+  "version": "0.16.10",
   "license": "GPL-3.0-or-later",
   "title": "Maps on cluster",
   "description": "Runs the cluster map in the background. It is installed with the Maps on cluster app, which you use to control it.",
   "requires": {
     "mgu-deploy": "0.8.43",
-    "cluster-render": "0.9.9"
+    "cluster-render": "0.9.12"
   },
   "uninstallable": true,
   "mguHmi": [
@@ -28,21 +28,6 @@
     "target"
   ],
   "files": [
-    {
-      "path": "dashboard_cards.js",
-      "from": "cards_pro/dashboard_cards.js",
-      "mode": "0644"
-    },
-    {
-      "path": "CARDS_PRO_NOTICE",
-      "from": "cards_pro/NOTICE",
-      "mode": "0644"
-    },
-    {
-      "path": "CARDS_PRO_LICENSE",
-      "from": "cards_pro/LICENSE",
-      "mode": "0644"
-    },
     {
       "path": "waze-on-cluster",
       "from": "build/target/waze-on-cluster",
@@ -139,6 +124,11 @@
       "mode": "0644"
     },
     {
+      "path": "patch_report.js",
+      "from": "patch/patch_report.js",
+      "mode": "0644"
+    },
+    {
       "path": "file_mode.js",
       "from": "patch/file_mode.js",
       "mode": "0644"
@@ -201,6 +191,11 @@
     {
       "path": "wifi_band.js",
       "from": "patch/wifi_band.js",
+      "mode": "0644"
+    },
+    {
+      "path": "projection.js",
+      "from": "patch/projection.js",
       "mode": "0644"
     },
     {
@@ -276,10 +271,6 @@
   ],
   "units": [
     {
-      "name": "waze-on-cluster-cards.service",
-      "from": "systemd/waze-on-cluster-cards.service"
-    },
-    {
       "name": "waze-on-cluster.socket",
       "from": "systemd/waze-on-cluster.socket"
     },
@@ -328,10 +319,6 @@
     }
   ],
   "enable": [
-    {
-      "unit": "waze-on-cluster-cards.service",
-      "target": "waze-on-cluster.service"
-    },
     {
       "unit": "waze-on-cluster.socket",
       "target": "sockets.target"
@@ -383,7 +370,6 @@
     }
   ],
   "recmgr": [
-    "waze-on-cluster-cards",
     "carplay",
     "aapd",
     "waze-on-cluster",
@@ -401,7 +387,6 @@
   ],
   "restart": [
     "waze-on-cluster.service",
-    "waze-on-cluster-cards.service",
     "waze-on-cluster-patchd.service",
     "waze-on-cluster-recovery.service",
     "waze-on-cluster-journal.service"

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.7.4",
+    "upstreamVersion": "0.7.2",
+    "cnRevision": 1,
+    "changes": [
+      "显示原厂导航引导时地图暂时隐藏的状态。"
+    ]
+  },
+  {
     "version": "0.7.3",
     "changes": [
       "修复高清投屏生效后分辨率状态显示。"

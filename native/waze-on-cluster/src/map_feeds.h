@@ -31,8 +31,9 @@
  * A feed made while the other is there starts from its newest picture.
  *
  * The app's status is the cluster's (state off while it is off), with the
- * HUD's own state beside it (FeedStatus::hud_state): off, disabled by
- * cluster-render's mapping guard, or its feed's state. */
+ * HUD's own state beside it (FeedStatus::hud_state): off, disabled as
+ * cluster-render reports it, or its feed's state; and bmw_route while BMW's
+ * own route keeps both away (set_bmw_route). */
 #ifndef WOC_MAP_FEEDS_H
 #define WOC_MAP_FEEDS_H
 
@@ -60,6 +61,10 @@ public:
     /* The cluster and the HUD on or off, each at once. */
     void set_cluster(bool on);
     void set_hud(bool on);
+    /* While BMW's own route guides (GuidanceLink::bmw_route) neither feed
+     * exists, whatever the settings, so the cluster and the HUD show BMW's
+     * map and route; after, each is back as its setting says. */
+    void set_bmw_route(bool on);
     /* A feed takes frames: the cluster's, or the HUD's with its layer made
      * and not disabled. */
     bool wants_frames() const;
@@ -139,6 +144,7 @@ private:
     FeedConfig base_;
     unsigned hud_fps_;
     bool cluster_on_, hud_on_;
+    bool bmw_route_ = false;
     std::unique_ptr<MapFeed> cluster_, hud_;
     std::vector<uint8_t> copy_;   /* a picture on its way from one feed to the other */
     uint64_t id_ = 0;   /* the newest frame's */

@@ -578,11 +578,23 @@ within one budget (`src/governor.h`, `kit/upload_pacer.h`):
 
 - The cap starts at the ceiling: `upload_kb_per_s` (5500 KB/s), or the
   remembered ceiling below it. When the link shows congestion (a shown
-  scene removed, heartbeat replies stalling, refused or slow flushes) it
+  scene removed, heartbeat replies stalling or slow, the display not
+  taking data, refused or slow flushes) it
   steps down by 500 KB/s, to 2000 KB/s at the least, and recovers slowly, up
   to the ceiling. A shown scene the KOMBI removes while the cap is above
   4000 KB/s lowers the ceiling for the rest of the drive. Clients get a
   `budget` event when the cap changes.
+- **Link loss.** The display service gone with a target shown, within 5 s
+  of heartbeat replies going silent while writes went, and not back within
+  2 min of the head unit awake, counts as a removal at the cap (the cap
+  before a step down with no removal in the 30 s before the loss: the
+  link slowing as the KOMBI stops is the same loss). On the car
+  the KOMBI then stopped answering the head unit until the next drive. A
+  switch-off (heartbeats silent with nothing being written, or the head
+  unit asleep) and a KOMBI that restarts (back within 2 min) are not
+  counted. A loss still waiting when the service stops (the head unit
+  restarted by hand) is kept in `upload-ceiling.lost` beside the remembered
+  ceiling and counted at the next start within 10 min.
 - **Remembered ceiling.** A removal also lowers the ceiling for later
   drives to one step below the level it came at, kept in
   `/var/opt/cluster-render/state/upload-ceiling`. After 3 clean drives at
@@ -597,13 +609,38 @@ within one budget (`src/governor.h`, `kit/upload_pacer.h`):
   cluster). On a removal, and when the display service goes away while a
   target is shown, the 30 s before it second by second: KB written, budget
   holds, offer-to-flush time and the deepest TCP send queue on the head
-  unit with its peer; once a minute, a summary of the same. In the car
-  logs none of these rose reliably before a removal, so none steers the
-  cap.
+  unit with its peer; once a minute, a summary of the same. With them, on
+  iDrive 7:
+  - The TCP connection the writes go over (the one whose send queue held
+    the most in a second of writes), read from `/proc/net/tcp` every
+    100 ms while writes go (`src/link_probe.h`): how low its queue came,
+    how long it went without draining to 16 KB, its retransmission
+    timeouts in a row, time with a window probe pending, and its
+    congestion window.
+  - The head unit's TCP segments retransmitted (`/proc/net/snmp`).
+  - The slowest reply to a DCSM heartbeat.
+
+  A second with a sign a healthy link does not show is evidence that the
+  link to the display falls behind (3 points, as a heartbeat silence; two
+  within 30 s step the cap down): a heartbeat reply of 500 ms to 1.5 s
+  (14-40 ms on a test unit at full upload; slower ones are left to the
+  heartbeat silence), a retransmission timeout on that
+  connection, or window probes pending 500 ms or more in the second.
 - Within the cap the top layers write first. A video frame whose exact
   write the budget cannot cover (on the HUD: while the cluster's writes
   wait, below) goes as packed 4x4 blocks (with `pan_blocks`), the exact
   picture follows when the budget allows, and only the newest frame waits.
+- **Map updates.** A map can ask for smaller uploads with `map_updates` 1.
+  The service keeps at most one waiting shared slot and releases superseded
+  pictures without copying them. It trims exact writes to changed bytes,
+  subdividing small regions along 32-pixel luma and 16-sample chroma
+  boundaries when the savings cover the extra writes. A direct 1088×480
+  map compares each packed update with its destination buffer. When cheaper
+  it sends a table of distinct 4×4 blocks and their indices in that same
+  buffer. This preserves the packed colours and detail. A refused map shader
+  falls back to direct blocks. A whole exact refresh can span several
+  flushes while the packed picture stays visible. At 30 fps the map leaves
+  at least 16 ms between ordinary writes even when a deadline was missed.
 - **Always packed.** A video layer sent with `always_packed` 1 (optional,
   PROTOCOL.md; only to a service whose hello has `always_packed` 1) writes
   every update as packed 4x4 blocks, never the exact atlas, for about a
@@ -642,6 +679,10 @@ within one budget (`src/governor.h`, `kit/upload_pacer.h`):
 
 `cluster-render status` and `/run/cluster-render/status.txt` show the cap,
 why it is what it is, and the remembered ceiling.
+`/run/cluster-render/counters.txt` holds the bytes, frames and budget holds
+every layer has written since the start (`upload: bytes=… frames=…
+holds=…`), rewritten each second something is written, for the upload's
+rate a second.
 
 ### Layers
 

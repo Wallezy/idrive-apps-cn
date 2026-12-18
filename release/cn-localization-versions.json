@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "purpose": "Pinned cauliflowermossgrape application set with CN compatibility fixes",
-  "sourceCommit": "beffe76911bcf83df00a4b29332dc313bd574a65",
+  "sourceCommit": "f726a238ff0fd5933f6be4c9b9d73b533b4a7c73",
   "components": {
-    "cluster-render": "0.9.9",
-    "waze-on-cluster": "0.16.6",
-    "robertn_waze_cluster": "0.7.3",
+    "cluster-render": "0.9.12",
+    "waze-on-cluster": "0.16.10",
+    "robertn_waze_cluster": "0.7.4",
     "brake_test": "1.5.35",
     "car_vitals": "2.28.8",
     "doom": "1.7.34",
