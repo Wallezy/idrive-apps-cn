@@ -17,6 +17,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <unistd.h>
@@ -172,15 +173,6 @@ int guard_reset(const cld::Config &cfg)
     }
     std::printf("cluster-render: %s removed\n", path.c_str());
     return std::system("systemctl try-restart cluster-render.service") == 0 ? 0 : 1;
-}
-
-bool load_local(cld::Config *cfg, std::string *err)
-{
-    const std::string path = cfg->str("local_conf");
-    if (path.empty() || access(path.c_str(), F_OK) != 0)
-        return true;
-    ceiling_set = ceiling_set || sets_key(path, "upload_kb_per_s");
-    return cfg->load(path, err);
 }
 
 }  // namespace
