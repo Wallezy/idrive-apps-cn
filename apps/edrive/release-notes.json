@@ -1,5 +1,13 @@
 [
   {
+    "version": "2.11.25",
+    "changes": [
+      "同步车辆状态和显示语言处理，改善休眠兼容性。"
+    ],
+    "upstreamVersion": "2.11.24",
+    "cnRevision": 1
+  },
+  {
     "version": "2.11.24",
     "changes": [
       "改善车辆休眠判断及电池读取时机。",

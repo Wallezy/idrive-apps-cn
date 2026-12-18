@@ -1,5 +1,13 @@
 [
   {
+    "version": "2.15.11",
+    "changes": [
+      "同步车辆状态和显示语言处理，改善休眠兼容性。"
+    ],
+    "upstreamVersion": "2.15.10",
+    "cnRevision": 1
+  },
+  {
     "version": "2.15.10",
     "changes": [
       "改善车辆休眠判断及诊断读取恢复。"

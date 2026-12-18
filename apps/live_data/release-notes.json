@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.2.21",
+    "changes": [
+      "改善实时数据展示与行程统计。"
+    ],
+    "upstreamVersion": "1.2.20",
+    "cnRevision": 1
+  },
+  {
     "version": "1.2.18",
     "changes": [
       "完善车辆休眠状态与信号恢复，行程时间使用北京时间。"

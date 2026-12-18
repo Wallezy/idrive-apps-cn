@@ -1,7 +1,7 @@
 {
  "id": "ambient_config",
  "title": "\u6c1b\u56f4\u706f\u8bbe\u7f6e",
- "version": "2.8.14",
+ "version": "2.8.19",
  "screens": [
   {
    "name": "MAIN",
@@ -203,7 +203,7 @@
   },
   {
    "key": "strobeEvery",
-   "label": "\u9891\u95ea\u6b21\u6570\uff0f\u79d2",
+   "label": "\u6bcf\u79d2\u95ea\u70c1\u6b21\u6570\uff08\u6700\u591a\u7ea6 5 \u6b21\uff09",
    "type": "choice",
    "default": "0",
    "hidden": true,
@@ -232,9 +232,9 @@
   },
   {
    "key": "policeBurst",
-   "label": "\u8b66\u793a\u8fde\u95ea\u6b21\u6570",
+   "label": "\u4ea4\u66ff\u95ea\u70c1\u65f6\u5355\u4fa7\u95ea\u70c1\u6b21\u6570",
    "type": "choice",
-   "default": "4",
+   "default": "2",
    "hidden": true,
    "options": [
     [
@@ -257,14 +257,18 @@
   },
   {
    "key": "strobeFlashMs",
-   "label": "\u5355\u6b21\u95ea\u5149\u65f6\u957f",
+   "label": "\u6bcf\u6b21\u70b9\u4eae\u65f6\u957f",
    "type": "choice",
-   "default": "80",
+   "default": "60",
    "hidden": true,
    "options": [
     [
      "50",
      "50 ms"
+    ],
+    [
+     "60",
+     "60 ms"
     ],
     [
      "80",
@@ -351,6 +355,27 @@
     [
      "5",
      "5"
+    ]
+   ]
+  },
+  {
+   "key": "strobeLeverHold",
+   "label": "\u957f\u6309\u62e8\u6746\u505c\u6b62\u95ea\u70c1\u7684\u65f6\u957f",
+   "type": "choice",
+   "default": "2000",
+   "hidden": true,
+   "options": [
+    [
+     "500",
+     "0.5 s"
+    ],
+    [
+     "1000",
+     "1 s"
+    ],
+    [
+     "2000",
+     "2 s"
     ]
    ]
   },

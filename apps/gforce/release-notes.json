@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.7.10",
+    "changes": [
+      "同步车辆状态和显示语言处理，改善休眠兼容性。"
+    ],
+    "upstreamVersion": "1.7.8",
+    "cnRevision": 2
+  },
+  {
     "version": "1.7.9",
     "changes": [
       "改善旋钮操作和输入焦点，减少重复输入。"

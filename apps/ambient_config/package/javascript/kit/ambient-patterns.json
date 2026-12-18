@@ -1,5 +1,17 @@
 [
   [
+    "^On (\\d+) · dark (\\d+) · on (\\d+) ms a side, then (\\d+) ms dark$",
+    "单侧亮 $1、灭 $2、亮 $3 毫秒，间隔 $4 毫秒"
+  ],
+  [
+    "^Hold ([\\d.]+) s$",
+    "长按 $1 秒"
+  ],
+  [
+    "^Lever start: flash the high beam (\\d+) times quickly while parked to start it. Hold the stalk on ([\\d.]+) s to stop it.$",
+    "停车时快速闪远光 $1 次启动，长按拨杆 $2 秒停止。"
+  ],
+  [
     "^Lever start: flash the high beam (\\d+) times quickly while parked to start it\\. Hold the stalk on to stop it\\.$",
     "驻车时快速拨动远光拨杆 $1 次启动，按住拨杆停止。"
   ],

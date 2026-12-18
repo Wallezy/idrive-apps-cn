@@ -138,6 +138,19 @@
         "UnRegisterShutdownClient"
       ]
     },
+    "de.bmw.body.Light": {
+      "instances": "1",
+      "attributes": {
+        "StatusFunctionsIndicators": "s",
+        "Indicators": "s"
+      }
+    },
+    "de.bmw.chassis.VehicleStabilizationManagement": {
+      "instances": "1",
+      "attributes": {
+        "StandStillFunction": "s"
+      }
+    },
     "de.bmw.infotainment.vehicle.CDS": {
       "instances": "1",
       "attributes": {

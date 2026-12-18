@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/cauliflowermossgrape/idrive7-apps",
-  "commit": "3fed1429b8f77b0b46d3aec0aec455f03296d4e8",
+  "commit": "750dc9aa6bac347319728854e2cb99a695f3bb5d",
   "language": "zh-CN",
   "sdk": "Excluded; donor-linked by mgu-deploy",
   "adaptations": [
@@ -9,12 +9,12 @@
     "Numeric three-part CN versions"
   ],
   "component": "live_data",
-  "upstreamVersion": "1.2.17",
-  "releaseVersion": "1.2.18",
+  "upstreamVersion": "1.2.20",
+  "releaseVersion": "1.2.21",
   "cnRevision": 1,
   "adaptedSourceFilesSha256": {
-    "apps/live_data/README.md": "2485056ba6bcce538214ae0b9b31781a0633d2ff8f5e3748835762c94371f69e",
-    "apps/live_data/app.json": "4a19c3b25b61b326fdca8859c015a8f397614ba57319752e00950df255320437",
+    "apps/live_data/README.md": "83e722a73f985b43ee1c91778c829385495a3436ecf1897670ef508182ed897b",
+    "apps/live_data/app.json": "48ba56a2433cf7e619d08373119e356b67261d649ff06c901aa5b752e36b3dce",
     "apps/live_data/builtin/BATT48.json": "8d0cbc48d8003eac3eaae6fc718a48498ba3a4a25bd41054442a390aad44e305",
     "apps/live_data/builtin/BATT48.meta.json": "376299d8de8429395933eda93303bb6b4336c51b1b3a40884e8cb94430511a42",
     "apps/live_data/builtin/DME8FF_R.en.json": "607bc2affd6160eda4f1938995c1e2ce6d71161dadbf406a0ba57be058f06ce8",
@@ -23,7 +23,7 @@
     "apps/live_data/builtin/PCU48.json": "a97cc2f7a26a11159837e01f33fce89365880f81a562c99343d927a6c8e833ec",
     "apps/live_data/builtin/PCU48.meta.json": "ee1181e3df5e9d6f17a957b4c978b7fb92c944ae0d9b478f0f1358cffebd255e",
     "apps/live_data/builtin/sgbd_index.json": "8d1842dd7f9ccb961ade1d36cca6aa608a35e76784877dd5cab1ba4b39269faa",
-    "apps/live_data/demo.js": "72ba3059aab81452cb07a5e8f0c58727b4f8209dae363bfff44f9342fff16a9e",
+    "apps/live_data/demo.js": "0651002c6efe16fc03addf496d34d163eeebaf393ae9feb93c6822f73bf6a485",
     "apps/live_data/hunter.js": "b47f9193d418326f8d284d00da03aefba863e75170fe6c0bb94365b1a8d0b39e",
     "apps/live_data/hunter_demo.js": "816a2140bd714506d1184329fce196cfb0261fc3490f29c41323ab7ce9a20878",
     "apps/live_data/hunter_fields.js": "69af3c78de901b2807c387cca5b3abae3e95441c235675e485606d8787bb71d8",
@@ -31,15 +31,15 @@
     "apps/live_data/hunter_view.js": "6f80325aa2787ca50dc6235612537864592e10c1663dcd8a1d73fb8003d62308",
     "apps/live_data/hunter_windows.js": "965db5c77573618ed6d8a41edab0a6fb216e871ab693428c4005cf03fda96fbd",
     "apps/live_data/icon.png": "fdfa66fb8646a37d95c182b06802daeffe023af23d38d3b152c4e2aff2b9d08a",
-    "apps/live_data/main.js": "153bd6d7ae2810be946e5f6b8e5909caca41d2c106ba4d0ec5a6eb76bc0b6fbc",
+    "apps/live_data/main.js": "4728cd74400a4426a4ea8265e8711535b2a7223257fed9b2f727e196db968639",
     "apps/live_data/pages.js": "48082eef92dd9bc6a88b88de9b3bd406859966bedb4ba3d5d52140238ce68938",
     "apps/live_data/picker.js": "348d88165ba8aa8a5b246b3e8de6338666ad951632cff593cc91b6bc83219803",
     "apps/live_data/screens.js": "1f068f17dbf1b6226023b27d7e0107ed5f41db4aa43228d92d2ef2ea962851f4",
     "apps/live_data/signals.js": "88fef54fef75b448555356fe2815baa1d42a48b37b285b62bf24361dc445b29b",
     "apps/live_data/std.js": "df121e85c1b667736dd5b55846a83841996d87e849b087e5d91640c53f363ffb",
     "apps/live_data/trip-time.js": "15efb2247dc7afe08668303944b94e26815057ca604ff34ed1cca5a00998cb5d",
-    "apps/live_data/trips.js": "ac5da5987d7474982fca5a486aab094922870ae8849f4372c26a6673a18fd6e2",
+    "apps/live_data/trips.js": "ea4ce1015bdc7f9ee28cd27dd4e55811e144aee0238b829866b44d1dd8c1d9b5",
     "apps/live_data/units.js": "095b80058363bcef72d3a7cdb5aa8528718e267f2bcaeed7f3d57dc6ae72b705",
-    "apps/live_data/useful.js": "d01a8768a42cef8918c79ca59762c582fe28fe141bea44f109abb5522b225a52"
+    "apps/live_data/useful.js": "84fe47516f066838c1641efa1cbeaf107a6b6d82403e6ddc7b7f2293fab413bd"
   }
 }

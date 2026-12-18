@@ -1,7 +1,7 @@
 {
  "id": "cluster_metrics",
  "title": "\u7ec4\u5408\u4eea\u8868\u6570\u636e",
- "version": "0.9.15",
+ "version": "0.9.21",
  "screens": [
   {
    "name": "MAIN",
@@ -50,6 +50,7 @@
    "settings": [
     "enabled",
     "displayTarget",
+    "language",
     "unitSystem",
     "tempUnit",
     "evEffUnit",
@@ -71,6 +72,9 @@
     "alertElectrical",
     "alertBrakes",
     "alertColdRpm",
+    "oilWarnC",
+    "coolantWarnC",
+    "gearboxWarnC",
     [
      "tworow",
      "ALERT_PREVIEW_STATUS",
@@ -145,6 +149,8 @@
     "clusterTurnCard",
     "turnCardTriggerM",
     "clusterEtaPill",
+    "clusterLayout",
+    "clusterCallYield",
     "widgetMedia",
     "mediaShowAlbum",
     "widgetEfficiency",
@@ -344,6 +350,11 @@
     ],
     [
      "tworow",
+     "DIAG_LANG",
+     "\u663e\u793a\u8bed\u8a00"
+    ],
+    [
+     "tworow",
      "DIAG_RENDER",
      "\u4eea\u8868\u4e0e\u62ac\u5934\u663e\u793a\u670d\u52a1"
     ],
@@ -433,6 +444,30 @@
    ]
   },
   {
+   "key": "language",
+   "label": "\u8bed\u8a00",
+   "type": "choice",
+   "default": "zh-CN",
+   "options": [
+    [
+     "auto",
+     "\u81ea\u52a8\uff08\u8ddf\u968f\u8f66\u673a\uff09"
+    ],
+    [
+     "en",
+     "\u82f1\u8bed"
+    ],
+    [
+     "es",
+     "\u897f\u73ed\u7259\u8bed"
+    ],
+    [
+     "zh-CN",
+     "\u7b80\u4f53\u4e2d\u6587"
+    ]
+   ]
+  },
+  {
    "key": "clusterSlotMode",
    "label": "\u4eea\u8868\u663e\u793a\u65b9\u5f0f",
    "type": "choice",
@@ -448,6 +483,32 @@
      "\u4ec5\u4e2d\u592e\u5730\u56fe\u533a\uff08\u4fdd\u7559\u539f\u5382\u884c\u8f66\u4fe1\u606f\uff09"
     ]
    ]
+  },
+  {
+   "key": "clusterLayout",
+   "label": "\u4eea\u8868\u5e03\u5c40",
+   "type": "choice",
+   "default": "auto",
+   "options": [
+    [
+     "auto",
+     "\u81ea\u52a8\u8bc6\u522b M \u4eea\u8868"
+    ],
+    [
+     "standard",
+     "\u6807\u51c6\u4eea\u8868"
+    ],
+    [
+     "m_compat",
+     "M \u8fd0\u52a8\u6216 M \u4eea\u8868"
+    ]
+   ]
+  },
+  {
+   "key": "clusterCallYield",
+   "label": "\u901a\u8bdd\u671f\u95f4\u9690\u85cf\u4eea\u8868\u53e0\u52a0\u5185\u5bb9",
+   "type": "bool",
+   "default": false
   },
   {
    "key": "widgetMedia",
@@ -676,7 +737,7 @@
   },
   {
    "key": "cabinTempDisplay",
-   "label": "\u8f66\u5185\u6e29\u5ea6\uff08\u5916\u6e29\u5de6\u4fa7\uff09",
+   "label": "\u8f66\u5185\u6e29\u5ea6",
    "type": "bool",
    "default": true
   },
@@ -1003,6 +1064,56 @@
     75,
     80,
     85
+   ]
+  },
+  {
+   "key": "oilWarnC",
+   "label": "\u673a\u6cb9\u8b66\u544a\u6e29\u5ea6",
+   "type": "number",
+   "unit": "degC",
+   "default": 118,
+   "steps": [
+    105,
+    110,
+    115,
+    118,
+    120,
+    125,
+    130,
+    135
+   ]
+  },
+  {
+   "key": "coolantWarnC",
+   "label": "\u51b7\u5374\u6db2\u8b66\u544a\u6e29\u5ea6",
+   "type": "number",
+   "unit": "degC",
+   "default": 108,
+   "steps": [
+    95,
+    100,
+    105,
+    108,
+    110,
+    115,
+    120
+   ]
+  },
+  {
+   "key": "gearboxWarnC",
+   "label": "\u53d8\u901f\u7bb1\u8b66\u544a\u6e29\u5ea6",
+   "type": "number",
+   "unit": "degC",
+   "default": 105,
+   "steps": [
+    90,
+    95,
+    100,
+    105,
+    110,
+    115,
+    120,
+    125
    ]
   },
   {
@@ -1422,11 +1533,11 @@
  "stateIds": {
   "MAIN": 1,
   "GENERAL": 11,
-  "ALERTS": 26,
-  "CLUSTER": 47,
-  "BACKDROP_CAL": 78,
-  "WIDGET_ORDER": 96,
-  "HUD": 108,
-  "DIAG": 120
+  "ALERTS": 27,
+  "CLUSTER": 51,
+  "BACKDROP_CAL": 84,
+  "WIDGET_ORDER": 102,
+  "HUD": 114,
+  "DIAG": 126
  }
 }

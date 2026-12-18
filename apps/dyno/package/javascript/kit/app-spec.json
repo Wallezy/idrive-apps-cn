@@ -1,7 +1,7 @@
 {
  "id": "dyno",
  "title": "\u865a\u62df\u9a6c\u529b\u673a",
- "version": "1.6.16",
+ "version": "1.7.1",
  "screens": [
   {
    "name": "MAIN",
@@ -99,6 +99,42 @@
     18,
     20,
     25
+   ]
+  },
+  {
+   "key": "calc",
+   "label": "\u8ba1\u7b97\u65b9\u6cd5",
+   "type": "choice",
+   "default": "classic",
+   "options": [
+    [
+     "classic",
+     "\u4f20\u7edf\u7b97\u6cd5\uff08\u4ec5\u52a0\u901f\u5ea6\u4f20\u611f\u5668\uff09"
+    ],
+    [
+     "full",
+     "\u8bd5\u9a8c\u7b97\u6cd5\uff08\u65cb\u8f6c\u60ef\u91cf\u3001\u5761\u5ea6\u4e0e\u8f6e\u901f\u6821\u51c6\uff09"
+    ]
+   ]
+  },
+  {
+   "key": "air",
+   "label": "\u6309\u6807\u51c6\u5927\u6c14\u4fee\u6b63",
+   "type": "choice",
+   "default": "off",
+   "options": [
+    [
+     "off",
+     "\u5173\u95ed\uff08\u4e0d\u67e5\u8be2\u53d1\u52a8\u673a\u63a7\u5236\u5355\u5143\uff09"
+    ],
+    [
+     "sae",
+     "SAE J1349\uff08\u53d1\u52a8\u673a\u6c14\u538b\uff09"
+    ],
+    [
+     "din",
+     "DIN 70020"
+    ]
    ]
   },
   {
@@ -267,7 +303,32 @@
    ]
   }
  ],
- "config": null,
+ "config": {
+  "comment": "baro: the outside air pressure, kPa, read from the engine unit (baroEcu, decimal: 18 = DME 0x12) as Drag Timer and Car Vitals do, every 5 min at most and never during a pull; candidates in order, the first plausible one wins.",
+  "baroEcu": 18,
+  "baro": [
+   {
+    "did": "F433",
+    "bytes": 1,
+    "at": 0,
+    "factor": 1,
+    "offset": 0,
+    "min": 50,
+    "max": 115,
+    "note": "OBD PID 0x33 barometric pressure, kPa"
+   },
+   {
+    "obd": "33",
+    "bytes": 1,
+    "at": 0,
+    "factor": 1,
+    "offset": 0,
+    "min": 50,
+    "max": 115,
+    "note": "OBD service 01 PID 0x33 (same as F433)"
+   }
+  ]
+ },
  "startWidget": null,
  "stateIds": {
   "MAIN": 1,

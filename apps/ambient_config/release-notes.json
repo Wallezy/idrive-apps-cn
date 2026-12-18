@@ -1,5 +1,13 @@
 [
   {
+    "version": "2.8.19",
+    "changes": [
+      "改善按驾驶模式选色及灯光效果设置。"
+    ],
+    "upstreamVersion": "2.8.18",
+    "cnRevision": 1
+  },
+  {
     "version": "2.8.14",
     "changes": [
       "改善灯光秀触发、启停和旋钮操作。"
@@ -131,14 +139,5 @@
     ],
     "upstreamVersion": "2.4.4",
     "cnRevision": 2
-  },
-  {
-    "version": "2.4.5",
-    "changes": [
-      "新增完整简体中文界面与状态提示。",
-      "支持从国内商店安装和在线更新。"
-    ],
-    "upstreamVersion": "2.4.4",
-    "cnRevision": 1
   }
 ]

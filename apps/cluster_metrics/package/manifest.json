@@ -210,7 +210,8 @@
     "de.bmw.infrastructure.VehicleCondition": {
       "instances": "1",
       "attributes": {
-        "VehicleCondition": "s"
+        "VehicleCondition": "s",
+        "vehicleConditionNoCrc": "s"
       }
     },
     "de.bmw.infotainment.navigation.guiding.Guidance": {
@@ -327,7 +328,14 @@
     "de.bmw.infotainment.hmi.hmicontext.HMIContext": {
       "instances": "HMI_CID",
       "attributes": {
-        "currentTimeZone": "rs"
+        "currentTimeZone": "rs",
+        "currentDisplayLanguage": "rs"
+      }
+    },
+    "de.bmw.infotainment.hmi.hmicontext2.HMIContext2": {
+      "instances": "1",
+      "attributes": {
+        "currentDisplayLanguage": "rs"
       }
     },
     "de.bmw.infotainment.hmi.hmimediastate.HmiMediaState": {
@@ -425,7 +433,8 @@
     "de.bmw.infotainment.navigation.trafficwidget.TrafficWidget": {
       "instances": "Main_Instance",
       "attributes": {
-        "trafficLineForActiveGuidedRoute": "rs"
+        "trafficLineForActiveGuidedRoute": "rs",
+        "trafficWidgetPanel": "rs"
       }
     },
     "de.bmw.infotainment.navigation.foresight.connected.ConnectedForesight": {

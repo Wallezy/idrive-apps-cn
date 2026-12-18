@@ -1,11 +1,11 @@
 [
   {
     "version": "0.7.4",
-    "upstreamVersion": "0.7.2",
-    "cnRevision": 1,
     "changes": [
       "显示原厂导航引导时地图暂时隐藏的状态。"
-    ]
+    ],
+    "upstreamVersion": "0.7.2",
+    "cnRevision": 1
   },
   {
     "version": "0.7.3",

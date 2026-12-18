@@ -226,7 +226,7 @@ function harness() {
             watch(iface, instance, fields) {
                 if (iface.indexOf('Vehicle2') >= 0) Object.assign(handlers, fields);
                 return Promise.resolve({ available: true,
-                    proxy: { getValue() { getCalls++; return new Promise((resolve) => { resolveRead = resolve; }); } },
+                    proxy: { getValue(field) { if (field !== "statusCarSpeed2") return Promise.resolve(null); getCalls++; return new Promise((resolve) => { resolveRead = resolve; }); } },
                     shutdown() {},
                 });
             },

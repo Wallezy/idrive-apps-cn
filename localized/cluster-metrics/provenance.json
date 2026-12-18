@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "repository": "chyiz/idrive7-cluster-metrics",
-  "commit": "8427a12ec42ad442b738b90975097dec48c56c71",
-  "upstreamVersion": "0.9.14",
-  "releaseVersion": "0.9.15",
+  "commit": "a4de91058a5081b2352b23c271d30e8c0ef3b950",
+  "upstreamVersion": "0.9.20",
+  "releaseVersion": "0.9.21",
   "cnRevision": 1,
   "channel": "beta-and-stable",
   "authorization": "Owner reports author permission; current upstream application source is GPL-3.0-only.",
@@ -15,9 +15,8 @@
     "Fix upstream missing Canvas.disc calls when media art is absent; use supported filled circle"
   ],
   "releaseChanges": [
-    "同步仪表分页与显示校准，保留增强导航。",
-    "增强卡片感谢 Benn，全屏车速默认关闭。",
-    "主机检查通过，模拟器及实车运行待验证。"
+    "改善休眠判断、车道提示及媒体封面恢复。",
+    "保留中文设置与可选增强导航卡片。"
   ],
   "kitCommit": "8427a12ec42ad442b738b90975097dec48c56c71",
   "kitScope": "Reviewed upstream kit with CN localization, bundled open fonts and compatible background lifecycle",

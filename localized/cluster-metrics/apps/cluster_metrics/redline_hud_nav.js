@@ -17,7 +17,7 @@
  * and the exit bright, its number inside), destination flag, and a dot for anything else ("follow the route").
  * Black is see-through on the glass, like the tach.
  */
-const { withAlpha, mix } = require('./kit/canvas');
+const { withAlpha, mix } = require('./lib/canvas');
 let PALETTES = {};
 try { PALETTES = require('./hud-draw').PALETTES || {}; } catch (e) { PALETTES = {}; }
 

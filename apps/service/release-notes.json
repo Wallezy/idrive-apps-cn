@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.7.12",
+    "changes": [
+      "支持设置发动机读数刷新周期。"
+    ],
+    "upstreamVersion": "1.7.11",
+    "cnRevision": 1
+  },
+  {
     "version": "1.7.9",
     "changes": [
       "改善车辆状态读取、休眠判断及信号恢复。"

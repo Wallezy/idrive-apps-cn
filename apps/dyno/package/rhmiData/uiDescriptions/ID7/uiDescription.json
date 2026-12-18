@@ -395,7 +395,7 @@
     },
     "15": {
      "type": "dropDownMenu",
-     "name": "SET_POWERUNIT",
+     "name": "SET_CALC",
      "rows": [
       {
        "ItemText": {
@@ -408,17 +408,11 @@
         "value": "SID_CN_STATIC_0042",
         "type": "StringId"
        }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0043",
-        "type": "StringId"
-       }
       }
      ],
      "cells": {
       "HeaderText": {
-       "value": "SID_CN_STATIC_0044",
+       "value": "SID_CN_STATIC_0043",
        "type": "StringId"
       },
       "SelectedItem": {
@@ -429,8 +423,14 @@
     },
     "16": {
      "type": "dropDownMenu",
-     "name": "SET_TORQUEUNIT",
+     "name": "SET_AIR",
      "rows": [
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0044",
+        "type": "StringId"
+       }
+      },
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0045",
@@ -442,17 +442,11 @@
         "value": "SID_CN_STATIC_0046",
         "type": "StringId"
        }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0047",
-        "type": "StringId"
-       }
       }
      ],
      "cells": {
       "HeaderText": {
-       "value": "SID_CN_STATIC_0048",
+       "value": "SID_CN_STATIC_0047",
        "type": "StringId"
       },
       "SelectedItem": {
@@ -463,8 +457,14 @@
     },
     "17": {
      "type": "dropDownMenu",
-     "name": "SET_ENGINE",
+     "name": "SET_POWERUNIT",
      "rows": [
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0048",
+        "type": "StringId"
+       }
+      },
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0049",
@@ -476,17 +476,11 @@
         "value": "SID_CN_STATIC_0050",
         "type": "StringId"
        }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0051",
-        "type": "StringId"
-       }
       }
      ],
      "cells": {
       "HeaderText": {
-       "value": "SID_CN_STATIC_0052",
+       "value": "SID_CN_STATIC_0051",
        "type": "StringId"
       },
       "SelectedItem": {
@@ -497,8 +491,14 @@
     },
     "18": {
      "type": "dropDownMenu",
-     "name": "SET_MAXRPM",
+     "name": "SET_TORQUEUNIT",
      "rows": [
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0052",
+        "type": "StringId"
+       }
+      },
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0053",
@@ -510,13 +510,23 @@
         "value": "SID_CN_STATIC_0054",
         "type": "StringId"
        }
+      }
+     ],
+     "cells": {
+      "HeaderText": {
+       "value": "SID_CN_STATIC_0055",
+       "type": "StringId"
       },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0055",
-        "type": "StringId"
-       }
-      },
+      "SelectedItem": {
+       "value": 0,
+       "type": "UInt"
+      }
+     }
+    },
+    "19": {
+     "type": "dropDownMenu",
+     "name": "SET_ENGINE",
+     "rows": [
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0056",
@@ -534,13 +544,23 @@
         "value": "SID_CN_STATIC_0058",
         "type": "StringId"
        }
+      }
+     ],
+     "cells": {
+      "HeaderText": {
+       "value": "SID_CN_STATIC_0059",
+       "type": "StringId"
       },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0059",
-        "type": "StringId"
-       }
-      },
+      "SelectedItem": {
+       "value": 0,
+       "type": "UInt"
+      }
+     }
+    },
+    "20": {
+     "type": "dropDownMenu",
+     "name": "SET_MAXRPM",
+     "rows": [
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0060",
@@ -558,45 +578,13 @@
         "value": "SID_CN_STATIC_0062",
         "type": "StringId"
        }
-      }
-     ],
-     "cells": {
-      "HeaderText": {
-       "value": "SID_CN_STATIC_0063",
-       "type": "StringId"
       },
-      "SelectedItem": {
-       "value": 0,
-       "type": "UInt"
-      }
-     }
-    },
-    "19": {
-     "type": "checkBox",
-     "name": "SET_ECUTORQUE",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
       {
-       "Text": {
-        "value": "SID_DYNO_SET_ECUTORQUE",
+       "ItemText": {
+        "value": "SID_CN_STATIC_0063",
         "type": "StringId"
        }
-      }
-     ]
-    },
-    "20": {
-     "type": "dropDownMenu",
-     "name": "SET_THEME",
-     "rows": [
+      },
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0064",
@@ -620,39 +608,23 @@
         "value": "SID_CN_STATIC_0067",
         "type": "StringId"
        }
-      }
-     ],
-     "cells": {
-      "HeaderText": {
-       "value": "SID_CN_STATIC_0068",
-       "type": "StringId"
       },
-      "SelectedItem": {
-       "value": 1,
-       "type": "UInt"
-      }
-     }
-    },
-    "21": {
-     "type": "dropDownMenu",
-     "name": "SET_LAYOUT",
-     "rows": [
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0068",
+        "type": "StringId"
+       }
+      },
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0069",
         "type": "StringId"
        }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0070",
-        "type": "StringId"
-       }
       }
      ],
      "cells": {
       "HeaderText": {
-       "value": "SID_CN_STATIC_0071",
+       "value": "SID_CN_STATIC_0070",
        "type": "StringId"
       },
       "SelectedItem": {
@@ -661,10 +633,38 @@
       }
      }
     },
+    "21": {
+     "type": "checkBox",
+     "name": "SET_ECUTORQUE",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_DYNO_SET_ECUTORQUE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
     "22": {
      "type": "dropDownMenu",
-     "name": "SET_RENDERER",
+     "name": "SET_THEME",
      "rows": [
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0071",
+        "type": "StringId"
+       }
+      },
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0072",
@@ -676,29 +676,29 @@
         "value": "SID_CN_STATIC_0073",
         "type": "StringId"
        }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0074",
+        "type": "StringId"
+       }
       }
      ],
      "cells": {
       "HeaderText": {
-       "value": "SID_CN_STATIC_0074",
+       "value": "SID_CN_STATIC_0075",
        "type": "StringId"
       },
       "SelectedItem": {
-       "value": 0,
+       "value": 1,
        "type": "UInt"
       }
      }
     },
     "23": {
      "type": "dropDownMenu",
-     "name": "SET_DEMO",
+     "name": "SET_LAYOUT",
      "rows": [
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0075",
-        "type": "StringId"
-       }
-      },
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0076",
@@ -718,12 +718,74 @@
        "type": "StringId"
       },
       "SelectedItem": {
-       "value": 2,
+       "value": 0,
        "type": "UInt"
       }
      }
     },
     "24": {
+     "type": "dropDownMenu",
+     "name": "SET_RENDERER",
+     "rows": [
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0079",
+        "type": "StringId"
+       }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0080",
+        "type": "StringId"
+       }
+      }
+     ],
+     "cells": {
+      "HeaderText": {
+       "value": "SID_CN_STATIC_0081",
+       "type": "StringId"
+      },
+      "SelectedItem": {
+       "value": 0,
+       "type": "UInt"
+      }
+     }
+    },
+    "25": {
+     "type": "dropDownMenu",
+     "name": "SET_DEMO",
+     "rows": [
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0082",
+        "type": "StringId"
+       }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0083",
+        "type": "StringId"
+       }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0084",
+        "type": "StringId"
+       }
+      }
+     ],
+     "cells": {
+      "HeaderText": {
+       "value": "SID_CN_STATIC_0085",
+       "type": "StringId"
+      },
+      "SelectedItem": {
+       "value": 2,
+       "type": "UInt"
+      }
+     }
+    },
+    "26": {
      "type": "button",
      "name": "CN_CREDITS",
      "properties": {
@@ -749,7 +811,7 @@
       }
      ]
     },
-    "25": {
+    "27": {
      "type": "button",
      "name": "REPO_CREDITS",
      "properties": {
@@ -775,7 +837,7 @@
       }
      ]
     },
-    "26": {
+    "28": {
      "type": "title",
      "name": "SETTINGS_TITLE",
      "rows": [

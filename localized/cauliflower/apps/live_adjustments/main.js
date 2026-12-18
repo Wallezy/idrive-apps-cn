@@ -172,7 +172,7 @@ mgu.run({
             },
         }, log).then((s) => log.info('drive mode ' + (s && s.error ? 'error: ' + s.error : 'subscribed')));
         // the Close rpm guard, also while the app is not on screen
-        setInterval(() => { auto.tick().catch((e) => log.error('rpm', e)); }, 250);
+        setInterval(() => { auto.tick().catch((e) => log.error('rpm', e)); xdrive.watchIgnition(); }, 250);
 
         await controller.start();        // read-only: detect DME + read state, no actuation
         await tune.start(controller.link);   // nothing at all while "Tuning software" is Off

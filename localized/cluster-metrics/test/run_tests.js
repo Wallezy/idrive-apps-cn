@@ -11,29 +11,10 @@ const net = require('net');
 const os = require('os');
 const path = require('path');
 const vm = require('vm');
+const zlib = require('zlib');
 
 const ROOT = path.resolve(__dirname, '..');
 const APP_DIR = path.join(ROOT, 'apps', 'cluster_metrics');
-const VENDOR = path.join(ROOT, 'vendor', 'cauliflowermossgrape-idrive7-apps');
-const KIT_RT = path.join(ROOT, 'kit', 'runtime');
-const VENDOR_FILES = {
-    './cluster_render_client': path.join(APP_DIR, 'cluster_render_client.js'),
-    './redline_hud_nav': path.join(APP_DIR, 'redline_hud_nav.js'),
-    './redline_nav': path.join(APP_DIR, 'redline_nav.js'),
-    './jpeg_decoder': path.join(APP_DIR, 'jpeg_decoder.js'),
-};
-
-// Map ./kit/* and build-time vendor/npm modules just as kit/tools/build.py packages them
-const origLoad = Module._load;
-Module._load = function (req, parent, isMain) {
-    if (req.startsWith('./kit/')) {
-        return origLoad.call(this, path.join(KIT_RT, req.slice(6)), parent, isMain);
-    }
-    if (Object.prototype.hasOwnProperty.call(VENDOR_FILES, req)) {
-        return origLoad.call(this, VENDOR_FILES[req], parent, isMain);
-    }
-    return origLoad.call(this, req, parent, isMain);
-};
 
 const visible = require(path.join(ROOT, 'shared', 'visible'));
 const unitsMod = require(path.join(APP_DIR, 'units'));
@@ -42,7 +23,7 @@ const { VehicleProfile, coldRevCeilingRpm, detectAnomaly } = require(path.join(A
 const {
     OverlayRenderer, inspectClusterSlotConfig, resolveCornerRightMode, formatLeadHeadwayParts, cabinHvacPalette, CLUSTER_LAYER_NAMES,
 } = require(path.join(APP_DIR, 'overlay_renderer'));
-const { ClusterRender } = require(VENDOR_FILES['./cluster_render_client']);
+const { ClusterRender } = require(path.join(APP_DIR, 'lib', 'upstream', 'cluster_render_client'));
 const {
     SignalHub, FastKw, LeadVehicleTracker, decodeStatusBattery2, decodeCabinTemp,
     createHvacState, feedHvacClimate2, feedHvacClimateMaster, resolveHvacMode,
@@ -57,9 +38,9 @@ const {
 } = require(path.join(APP_DIR, 'hud_nav_renderer'));
 const { MediaTracker, parseHmiPlayerMetadata, paginateTitle } = require(path.join(APP_DIR, 'media_tracker'));
 const { decodeCoverThumb, buildStockBackdrop } = require(path.join(APP_DIR, 'image_decode'));
-const { Canvas } = require(path.join(KIT_RT, 'canvas'));
-const { check: diagCheck } = require(path.join(KIT_RT, 'readonly-diag'));
-const { headUnit } = require(path.join(ROOT, 'kit', 'tools', 'hu-stub.js'));
+const { Canvas } = require(path.join(APP_DIR, 'lib', 'canvas'));
+const { check: diagCheck } = require(path.join(APP_DIR, 'lib', 'upstream', 'readonly-diag'));
+const { headUnit } = require(path.join(ROOT, 'test', 'hu_mock.js'));
 
 let passed = 0;
 async function test(name, fn) {
@@ -111,7 +92,7 @@ function inBox(x, y, box) {
         const files = fs.readdirSync(APP_DIR).filter((f) => f.endsWith('.js'));
         for (let i = 0; i < files.length; i++) {
             const code = fs.readFileSync(path.join(APP_DIR, files[i]), 'utf8');
-            assert(!/require\(['"]\.\/kit\/diag['"]\)/.test(code), files[i] + ' must not require raw ./kit/diag');
+            assert(!/require\(['"]\.\/(?:kit|lib\/upstream)\/diag['"]\)/.test(code), files[i] + ' must not require raw diag');
         }
         diagCheck(0x12, 0x22, [0xF4, 0x0C], false);
         diagCheck(0x12, 0x01, [0x5E], false);
@@ -150,6 +131,20 @@ function inBox(x, y, box) {
         assert.strictEqual(unitsMod.formatFuelEff(7.0, true, unitsMod.US_PRESET).value, '99+');
         assert.strictEqual(unitsMod.formatFuelEff(7.0, true, unitsMod.METRIC_PRESET).value, '0.0');
         assert.strictEqual(unitsMod.formatTemp(23.5, unitsMod.US_PRESET).text, '74\u00B0F');
+
+        // Partial signals: Celsius or L/100km or statusUnitOfMeasurementSpeedBC without distance must infer km/kmh (never US mph)
+        const partialMetric = unitsMod.decodeCarUnits(null, { temperature: 1 }, { statusUnitOfMeasurementConsumptionBC: 'L_100KM' });
+        assert.strictEqual(partialMetric.distUnit, 'km');
+        assert.strictEqual(partialMetric.speedUnit, 'kmh');
+        assert.strictEqual(partialMetric.pressUnit, 'bar');
+        const speedBcOnly = unitsMod.decodeCarUnits(null, null, { statusUnitOfMeasurementSpeedBC: 'KM_H' });
+        assert.strictEqual(speedBcOnly.speedUnit, 'kmh');
+        assert.strictEqual(speedBcOnly.distUnit, 'km');
+        // UK mix (Celsius + MPG_UK) stays miles/mph
+        const partialUk = unitsMod.decodeCarUnits({ unitOfMeasurementTemperature: 1, unitOfMeasurementConsumptionFuel: 2 });
+        assert.strictEqual(partialUk.distUnit, 'mi');
+        assert.strictEqual(partialUk.speedUnit, 'mph');
+        assert.strictEqual(partialUk.tempUnit, 'C');
     });
 
     /* 4. Efficiency Raw Instantaneous (Shows '---' at 0 mph) & DFCO */
@@ -387,7 +382,7 @@ function inBox(x, y, box) {
                         if (a === 0) continue;
                         paintedCount++;
                         if (py < h / 2) topHalfPixels++; else bottomHalfPixels++;
-                        if (name === 'corner_right' && py < 26 && a > 180) {
+                        if (name === 'corner_right' && py >= 33 && px < 40 && a > 180) {
                             const blueness = d[off + 2] - d[off];
                             if (blueness > maxTagBlueness) maxTagBlueness = blueness;
                         }
@@ -403,9 +398,15 @@ function inBox(x, y, box) {
                     assert(maxTagBlueness <= 22, 'corner_right SOC label must stay neutral gray matching battery icon (not blue), got B-R=' + maxTagBlueness);
                 }
                 assert(paintedCount > 30, scenarios[si].name + ' ' + name + ' expected painted pixels');
-                if (name === 'corner_left' || name === 'corner_right') {
+                if (name === 'corner_left') {
                     assert(topHalfPixels > 25 && bottomHalfPixels > 40,
                         scenarios[si].name + ' ' + name + ' must render large two-line readout');
+                }
+                if (name === 'corner_right') {
+                    assert.strictEqual(topHalfPixels, 0,
+                        scenarios[si].name + ' corner_right upper half (py < 33) must stay transparent to clear ICE cold-start label');
+                    assert(bottomHalfPixels > 80,
+                        scenarios[si].name + ' corner_right must render crisp bottom-aligned horizontal readout');
                 }
                 if (name === 'brake_rail' && scenarios[si].telemetry.frictionG === 0) {
                     assert.strictEqual(topHalfPixels, 0, scenarios[si].name + ' idle brake_rail must omit text above segments');
@@ -700,7 +701,10 @@ function inBox(x, y, box) {
         rDefault.connect();
         await wait(60);
         rDefault.render(modelA, { enabled: true, gearDisplay: 'next_to_d' }, 5000);
-        await wait(60);
+        for (let tick = 0; tick < 100 && recorded.frames.length < rDefault.layerCount(); tick++) {
+            await wait(10);
+        }
+        assert(recorded.frames.length >= rDefault.layerCount(), 'first render must reach all layers');
 
         assert.strictEqual(recorded.layers.filter((l) => l.target === 'panel').length, 7, 'default PHEV panel_only must activate 5 outer zones + hv_soc_gauge + right_widget');
         assert(rDefault.layerCount() <= 16);
@@ -802,8 +806,8 @@ function inBox(x, y, box) {
         fs.rmSync(tmpDir, { recursive: true, force: true });
     });
 
-    /* 11. End-to-End Built App Runtime in hu-stub.js (3-Tab Native Settings + Widget Checkboxes + DIAG) */
-    await test('End-to-end built app runtime in hu-stub.js (3-tab General/Cluster/HUD + DIAG screen)', async () => {
+    /* 11. End-to-End Built App Runtime in hu_mock.js (3-Tab Native Settings + Widget Checkboxes + DIAG) */
+    await test('End-to-end built app runtime in hu_mock.js (3-tab General/Cluster/HUD + DIAG screen)', async () => {
         const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cluster-metrics-hu-'));
         const dataDir = path.join(tmpDir, 'data');
         const ipcDir = path.join(tmpDir, 'ipc');
@@ -860,13 +864,16 @@ function inBox(x, y, box) {
             hu.ui.comp('TAB_GENERAL').emit('action', {});
             await wait(20);
             assert(hu.stack.includes('GENERAL'), 'TAB_GENERAL must open GENERAL page');
-            assert.strictEqual(hu.settings.get('enabled'), false);
+            assert.strictEqual(hu.settings.get('enabled'), false, 'CN requires an explicit first activation');
             hu.ui.comp('SET_ENABLED').emit('action', {});
             await wait(15);
             assert.strictEqual(hu.settings.get('enabled'), true);
             hu.ui.comp('SET_ENABLED').emit('action', {});
             await wait(15);
             assert.strictEqual(hu.settings.get('enabled'), false);
+            hu.ui.comp('SET_ENABLED').emit('action', {});
+            await wait(15);
+            assert.strictEqual(hu.settings.get('enabled'), true);
 
             hu.ui.comp('TAB_CLUSTER').emit('action', {});
             await wait(20);
@@ -952,13 +959,7 @@ function inBox(x, y, box) {
             hu.feed('de.bmw.infotainment.vehicle.CDS', 'statusEngineSpeed2', { actualValueRPMEngineCrankshaft: 0 });
             hu.feed('de.bmw.infrastructure.VehicleInformation', 'statusGearboxDrive', { statusActualGearDrive: 'G5', statusActualStageDrive: 'D' });
             hu.feed('de.bmw.infotainment.vehicle.CDS', 'statusEngineTemperature', { temperatureEngineDrive: 74 + 48, temperatureEngineOilDrive: 52 + 48 });
-            // IPC sampling runs every 500 ms; the UI has its own 250 ms tick.
-            // Wait for the observed value across both clocks, with a hard deadline.
-            const batteryDeadline = Date.now() + 3000;
-            while (cellsUpdated.DIAG_BATTERY.Text2ndRow.indexOf('74.0%') < 0 &&
-                    Date.now() < batteryDeadline) {
-                await wait(25);
-            }
+            await wait(620);
             assert(cellsUpdated.DIAG_BATTERY.Text2ndRow.indexOf('74.0%') >= 0, 'DIAG_BATTERY must show live 74.0% SoC');
             assert.strictEqual(errors.length, 0, 'runtime interactions must produce zero errors: ' + errors.join('; '));
         } finally {
@@ -983,7 +984,7 @@ function inBox(x, y, box) {
             'de.bmw.infrastructure.analytics.BasicDataSet': ['basicDataSet'],
             'de.bmw.infrastructure.EnvironmentalInformation': ['ExteriorTemperature'],
             'de.bmw.infotainment.lsc.LSCDataSink': ['statusHighVoltageStorage'],
-            'de.bmw.infrastructure.VehicleCondition': ['VehicleCondition'],
+            'de.bmw.infrastructure.VehicleCondition': ['VehicleCondition', 'vehicleConditionNoCrc'],
             'de.bmw.body.Light': ['IndicatorSteeringColumn', 'IndicatorSteeringColumnComplete', 'StatusFunctionsIndicators'],
             'de.bmw.dass.GapVehicleAhead': ['GapVehicleDrivingAhead', 'DataFrontVehicle', 'DataFrontVehicleExtended'],
         };
@@ -1601,9 +1602,9 @@ function inBox(x, y, box) {
         assert.strictEqual(r.lastSummary.rightWidgetPage, 'efficiency');
         assert.strictEqual(r.layers.right_widget.visible, true);
 
-        // Cycle 2: Left-stalk momentary button pulse (operationColumnStalks 0 -> 4 -> 0) -> flips 'efficiency' -> 'off'
+        // Cycle 2: Left-stalk BC button bit 0x40 pulse (0 -> 0x40 -> 0) -> flips 'efficiency' -> 'off'
         mt.feedStalk({ operationColumnStalks: 0 }, 13000); // baseline rest
-        mt.feedStalk({ operationColumnStalks: 4 }, 13100); // press
+        mt.feedStalk({ operationColumnStalks: 0x40 }, 13100); // press BC bit
         assert.strictEqual(mt.feedStalk({ operationColumnStalks: 0 }, 13220), true); // release
         mSnap = mt.snapshot(13220, false);
         assert.strictEqual(mSnap.page, 'performance');
@@ -1626,42 +1627,45 @@ function inBox(x, y, box) {
         r.render(model, twoPageSet, 15150);
         assert.strictEqual(r.lastSummary.rightWidgetPage, 'media', '3rd genuine BC click must cycle right_widget back to media');
 
-        // Cycle 4: BC button reliability regression checks (zero polling, no dropped taps, no double-firing):
+        // Cycle 4: Hardware-verified 0x40 BC bitmask reliability regression checks:
         const mtRel = new MediaTracker();
         mtRel.feedStalk({ operationColumnStalks: 0 }, 1000, 'stalk');
-        // 4a. Cyclic StatusFunctionsIndicators with BLINKEN_AUS (0) must NOT suppress a BC press!
+        // 4a. BC bit 0x40 short tap during BLINKEN_AUS & staggered Complete frame registers on release
         mtRel.feedTurnSignal({ controlIndicateDirection: 'BLINKEN_AUS', activeFunctionIndicateDirection: 'BLINKEN_AUS' }, 1050);
-        mtRel.feedStalk({ operationColumnStalks: 4 }, 1100, 'stalk');
+        mtRel.feedStalk({ operationColumnStalks: 0x40 }, 1100, 'stalk');
         mtRel.feedTurnSignal({ controlIndicateDirection: 0, activeFunctionIndicateDirection: 0 }, 1130);
-        // Staggered older 0 frame from IndicatorSteeringColumnComplete must NOT cancel the active press!
         assert.strictEqual(mtRel.feedStalk({ operationColumnStalks: 0 }, 1140, 'stalk_complete'), false);
         assert.strictEqual(mtRel.feedStalk({ operationColumnStalks: 0 }, 1180, 'stalk'), true,
-            'BC press during BLINKEN_AUS heartbeat & staggered Complete frame must still register');
+            'BC press (0x40) during BLINKEN_AUS heartbeat & staggered Complete frame must register on release');
         assert.strictEqual(mtRel.bcClicks, 1);
 
-        // 4b. Cross-source delayed KombiIF status update within 450ms must NOT double-count the same press!
+        // 4b. Cross-source delayed KombiIF status update within 650ms must NOT double-count,
+        //     and PackContent-only popup changes must NOT trigger once PackBC is seen!
         mtRel.feedKombiSelection({ statusActivationInstrumentPackContent: 1, statusActivationInstrumentPackBC: 1 }, 1000);
         assert.strictEqual(mtRel.feedKombiSelection({ statusActivationInstrumentPackContent: 2, statusActivationInstrumentPackBC: 2 }, 1450), false,
             'delayed KombiIF update 270ms after stalk_bc must not double-count');
+        assert.strictEqual(mtRel.feedKombiSelection({ statusActivationInstrumentPackContent: 9, statusActivationInstrumentPackBC: 2 }, 3000), false,
+            'PackContent-only popup change without PackBC change must not trigger BC cycle');
         assert.strictEqual(mtRel.bcClicks, 1);
 
-        // 4c. Long hold (>= 160ms..1500ms) confirms ONCE while held and NEVER double-fires on release!
-        mtRel.feedStalk({ operationColumnStalks: 4 }, 2000, 'stalk');
-        assert.strictEqual(mtRel.feedStalk({ operationColumnStalks: 4 }, 2200, 'stalk'), true, 'hold >= 160ms fires once while held');
-        assert.strictEqual(mtRel.feedStalk({ operationColumnStalks: 4 }, 2600, 'stalk'), false, 'continued hold must not repeat');
-        assert.strictEqual(mtRel.feedStalk({ operationColumnStalks: 4 }, 3400, 'stalk'), false, 'long hold must not repeat');
-        assert.strictEqual(mtRel.feedStalk({ operationColumnStalks: 0 }, 3500, 'stalk'), false, 'release after hold-confirm must not double-fire');
-        assert.strictEqual(mtRel.bcClicks, 2);
+        // 4c. Long press (> 1200ms trip reset) must NOT trigger BC page cycle!
+        mtRel.feedStalk({ operationColumnStalks: 0x40 }, 3500, 'stalk');
+        assert.strictEqual(mtRel.feedStalk({ operationColumnStalks: 0x40 }, 4200, 'stalk'), false, 'held BC does not fire early');
+        assert.strictEqual(mtRel.feedStalk({ operationColumnStalks: 0 }, 4900, 'stalk'), false, 'long-press (>1200ms) trip reset must not cycle widget');
+        assert.strictEqual(mtRel.bcClicks, 1);
 
-        // 4d. Actual turn signal (TIPP_BLINKEN_LINKS_EIN) DOES suppress stalk click without corrupting _stalkRest
-        mtRel.feedTurnSignal({ controlIndicateDirection: 'TIPP_BLINKEN_LINKS_EIN', activeFunctionIndicateDirection: 'TIPPBLINKEN_LINKS' }, 4000);
-        mtRel.feedStalk({ operationColumnStalks: 1 }, 4020, 'stalk');
-        assert.strictEqual(mtRel.feedStalk({ operationColumnStalks: 0 }, 4120, 'stalk'), false, 'active turn signal must suppress stalk click');
-        mtRel.feedTurnSignal({ controlIndicateDirection: 'BLINKEN_AUS', activeFunctionIndicateDirection: 'BLINKEN_AUS' }, 4200);
-        // After turn signal clears (>250ms), next BC press works immediately (rest was NOT corrupted!)
-        mtRel.feedStalk({ operationColumnStalks: 4 }, 4600, 'stalk');
-        assert.strictEqual(mtRel.feedStalk({ operationColumnStalks: 0 }, 4680, 'stalk'), true, 'BC press after turn signal clears must work cleanly');
-        assert.strictEqual(mtRel.bcClicks, 3);
+        // 4d. High-beam flash (0x04), steady high-beam (0x08), turn signals (0x01/0x02), and HBA must NEVER trigger BC
+        [0x01, 0x02, 0x04, 0x08, 0x05].forEach((bits, idx) => {
+            const t0 = 5500 + idx * 300;
+            assert.strictEqual(mtRel.feedStalk({ operationColumnStalks: bits }, t0, 'stalk'), false);
+            assert.strictEqual(mtRel.feedStalk({ operationColumnStalks: 0 }, t0 + 100, 'stalk'), false,
+                'non-BC stalk bits 0x' + bits.toString(16) + ' must never trigger BC');
+        });
+        // Simultaneous turn signal + BC press (0x41 -> 0x01) still detects BC bit cleanly!
+        mtRel.feedStalk({ operationColumnStalks: 0x41 }, 7500, 'stalk');
+        assert.strictEqual(mtRel.feedStalk({ operationColumnStalks: 0x01 }, 7620, 'stalk'), true,
+            'BC tap while turn indicator is active (0x41 -> 0x01) must still register');
+        assert.strictEqual(mtRel.bcClicks, 2);
 
         // Fallback rendering when audio source has no cover art or is inactive
         model.telemetry.media = { active: true, title: 'FM 88.5 KQED', artist: 'Live Radio', cover: null, playing: true, page: 'media', bcStep: 0 };
@@ -2288,7 +2292,7 @@ function inBox(x, y, box) {
         const { decodeDescription } = require(path.join(APP_DIR, 'nav_tracker'));
         const { drawHudRoadBanner, ROAD_W, ROAD_H } = require(path.join(APP_DIR, 'hud_nav_renderer'));
         const { buildStockBackdrop } = require(path.join(APP_DIR, 'image_decode'));
-        const { Canvas } = require('./kit/canvas');
+        const { Canvas } = require(path.join(APP_DIR, 'lib', 'canvas'));
 
         // A. Text extraction: Exit + US-101
         const d1 = decodeDescription({ description: { elements: [{ text: 'Exit 399A US-101 N Bayshore Fwy' }] } }, true);
@@ -2382,7 +2386,7 @@ function inBox(x, y, box) {
     await test('v0.8.6: Two-level stacked HUD lane guidance (rows[0]+rows[1]), dtd ordering & promotion animation', () => {
         const { NavTracker, decodeLanes } = require(path.join(APP_DIR, 'nav_tracker'));
         const { drawHudNav, hudNavKey, NW, NH } = require(path.join(APP_DIR, 'hud_nav_renderer'));
-        const { Canvas } = require('./kit/canvas');
+        const { Canvas } = require(path.join(APP_DIR, 'lib', 'canvas'));
 
         const rowImmediate = {
             uid: '10',
@@ -2665,7 +2669,7 @@ function inBox(x, y, box) {
         assert.strictEqual(cleanMediaText('밤편지 - 아이유'), '밤편지 - 아이유', 'cleanMediaText must preserve NFC Korean Hangul');
         assert.strictEqual(cleanMediaText('Caf\u00E9 R\u00E9sum\u00E9'), 'Cafe Resume', 'cleanMediaText must still fold Latin accents');
 
-        const fontsMod = require('./kit/fonts');
+        const fontsMod = require(path.join(APP_DIR, 'lib', 'fonts'));
         const { getFontStatus } = require(path.join(APP_DIR, 'bmw_font'));
         const fSt = getFontStatus();
         assert(fSt.source === 'bmw_stock_ttf' || fSt.source === 'bundled_vector_sans',
@@ -3049,7 +3053,7 @@ function inBox(x, y, box) {
 
         // 5. Bold, full-height HUD lane guidance arrows (turning height matches straight; straight stem >= 7px wide)
         const { drawHudNav, NW, NH } = require(path.join(APP_DIR, 'hud_nav_renderer'));
-        const { Canvas } = require('./kit/canvas');
+        const { Canvas } = require(path.join(APP_DIR, 'lib', 'canvas'));
         const laneCv = new Canvas(NW, NH);
         drawHudNav(laneCv, {
             kind: 'turn', dir: 'RIGHT', dist: '500', unit: 'ft', road: '',
@@ -3105,7 +3109,8 @@ function inBox(x, y, box) {
         assert.strictEqual(gasStopped.fuelLPer100km, null, 'stopped gas engine must NOT fall back to bcFuelLPer100km');
         assert.strictEqual(gasStopped.isDfco, false);
 
-        // 2. KombiIF.statusBordcomputerTravelData.wayPassed is ALWAYS in km (never double-scaled on US cars!)
+        // 2. KombiIF.statusBordcomputerTravelData.wayPassed uses car display unit (mi on US cars, km on metric)
+        //    and rejects BMW BN2020 unavailable/invalid sentinels (0xFFFD=65533..0xFFFF=65535; speed 4093..4095)
         const appSpec = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'app.json'), 'utf8'));
         const watchHandlers = {};
         const fakeSigs = {
@@ -3123,12 +3128,62 @@ function inBox(x, y, box) {
         hub.start();
         await new Promise((res) => setTimeout(res, 20));
         watchHandlers['de.bmw.infotainment.KombiIF'].statusBordcomputerTravelData({
-            wayPassed: 100, rideDurationHours: 1, rideDurationMinutes: 25,
+            wayPassed: 291, rideDurationHours: 1, rideDurationMinutes: 25,
+        });
+        watchHandlers['de.bmw.infotainment.KombiIF'].statusBordcomputerAverage({
+            speedAverage1BC1: 298, statusUnitOfMeasurementSpeedBC: 'MPH',
         });
         const snapTrip = hub.snapshot(Date.now());
-        assert.strictEqual(snapTrip.tripDistKm, 100, 'wayPassed=100 must stay 100 km (62.1 mi), never 160.9 km on US cars');
-        assert.strictEqual(snapTrip.rawWayPassed, 100);
+        assert(Math.abs(snapTrip.tripDistKm * 0.6213711922 - 291) < 0.05,
+            'US car wayPassed=291 must display as 291.0 mi (not double-converted to 180.8 mi), got ' + (snapTrip.tripDistKm * 0.6213711922));
+        assert.strictEqual(snapTrip.rawWayPassed, 291);
         assert.strictEqual(snapTrip.tripMinutes, 85);
+        assert.strictEqual(unitsMod.formatSpeed(snapTrip.bcAvgSpeedKmh, unitsMod.US_PRESET).value, '30',
+            'speedAverage1BC1=298 MPH must display as 30 mph');
+
+        // Freshly unplugged "Since Charging": wayPassed=65533 (0xFFFD) & speedAverage=4094 (0xFFE) must clear to null (never 40720.3 mi / 409 mph!)
+        watchHandlers['de.bmw.infotainment.KombiIF'].statusBordcomputerTravelData({
+            wayPassed: 65533, rideDurationHours: 4095, rideDurationMinutes: 255,
+        });
+        watchHandlers['de.bmw.infotainment.KombiIF'].statusBordcomputerAverage({
+            speedAverage1BC1: 4094, statusUnitOfMeasurementSpeedBC: 'MPH',
+        });
+        const snapReset = hub.snapshot(Date.now());
+        assert.strictEqual(snapReset.tripDistKm, null, 'wayPassed=65533 (0xFFFD) must clear tripDistKm to null (never 40720.3 mi)');
+        assert.strictEqual(snapReset.bcAvgSpeedKmh, null, 'speedAverage1BC1=4094 (0xFFE) must clear bcAvgSpeedKmh to null (never 409 mph)');
+        assert.strictEqual(snapReset.tripMinutes, null, 'invalid rideDuration must clear tripMinutes to null');
+
+        // Metric car: UnitBN2020 distance=KM -> wayPassed=100 stays 100 km
+        watchHandlers['de.bmw.infrastructure.EnvironmentalInformation'].UnitBN2020({ distance: 1 });
+        watchHandlers['de.bmw.infotainment.KombiIF'].statusBordcomputerTravelData({
+            wayPassed: 100, rideDurationHours: 1, rideDurationMinutes: 10,
+        });
+        const snapMetricTrip = hub.snapshot(Date.now());
+        assert.strictEqual(snapMetricTrip.tripDistKm, 100, 'metric car wayPassed=100 must stay 100 km');
+
+        // ResetLogic3: reject 12-bit speedAverage sentinel 4094/4095, fall back to US miles when tachoDigital=0 (DEFAULT),
+        // and clear stale trip/avgSpeed when switching from Refueling to freshly unplugged Charging!
+        const { decodeResetLogicData } = require(path.join(APP_DIR, 'signals'));
+        const rlRefuel = decodeResetLogicData({
+            bcUnits: { tachoDigital: 0, averageConsumptionCombustion: 3, averageConsumptionElectric: 2 },
+            activeResetLogic: 2,
+            bcData3: [
+                { resetOption: 'REFUEL', counterDistance: 2908, speedAverage: 298, consumptionCombustionAverageDigit: 310, consumptionElectricAverageDigit: 36 },
+                { resetOption: 'CHARGE', counterDistance: 0, speedAverage: 4094, consumptionCombustionAverageDigit: 4094, consumptionElectricAverageDigit: 4094 },
+            ],
+        }, unitsMod.US_PRESET);
+        assert(Math.abs(rlRefuel.tripDistKm * 0.6213711922 - 290.8) < 0.05, 'ResetLogic3 tachoDigital=0 on US car must keep 290.8 mi');
+        assert.strictEqual(unitsMod.formatSpeed(rlRefuel.avgSpeedKmh, unitsMod.US_PRESET).value, '30');
+        const rlCharge = decodeResetLogicData({
+            bcUnits: { tachoDigital: 2, averageConsumptionCombustion: 3, averageConsumptionElectric: 2 },
+            activeResetLogic: 3,
+            bcData3: [
+                { resetOption: 'REFUEL', counterDistance: 2908, speedAverage: 298 },
+                { resetOption: 'CHARGE', counterDistance: 0, speedAverage: 4094 },
+            ],
+        }, unitsMod.US_PRESET);
+        assert.strictEqual(rlCharge.tripDistKm, 0, 'freshly reset CHARGE counterDistance=0 must decode to 0');
+        assert.strictEqual(rlCharge.avgSpeedKmh, null, 'ResetLogic3 speedAverage=4094 (0xFFE) must decode to null (never 409 mph)');
         hub.stop();
 
         // 3. Media wing backdrop calibration (direct 112-intersection grid homography against live 530e KOMBI4)
@@ -3375,7 +3430,7 @@ function inBox(x, y, box) {
         assert.strictEqual(sTi.activeAlert.unit, 'mi', '320m (~1050ft) should format cleanly in miles for US units');
         tracker.feedTrafficPopup('traffic_popup2', [false], tNow + 400);
 
-        // 6. ConnectedForesight.backendDataRoadCondition (unseen numeric code) -> yields + logs metadata
+        // 6. ConnectedForesight.backendDataRoadCondition (unseen numeric code) -> yields + logs raw payload
         assert.strictEqual(decodeConnectedRoadCondition([{ backendDataRoadConditionEventtype: 15, backendDataRoadConditionDistance: 1023 }]).active, false);
         tracker.feedConnectedRoadCondition([{
             backendDataRoadConditionEventtype: 4,
@@ -4100,7 +4155,7 @@ function inBox(x, y, box) {
         const noMediaFallbackSet = Object.assign({}, customSet, { widgetOrder: 'media,efficiency,performance,health' });
         assert.strictEqual(resolveRightWidgetPage(noMediaFallbackSet, { active: false, bcStep: 0 }, false, 0, {}), 'efficiency');
 
-        // 3. End-to-end WIDGET_ORDER RHMI screen in hu-stub.js (4 clean positions!)
+        // 3. End-to-end WIDGET_ORDER RHMI screen in hu_mock.js (4 clean positions!)
         const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-worder-'));
         const dataDir = path.join(tmpDir, 'data');
         fs.mkdirSync(dataDir);
@@ -4277,7 +4332,7 @@ function inBox(x, y, box) {
     /* 34. Drive-Mode-Matched Frameless Performance Widget (ZF 8HP EV/ICE Gearbox + G-Force + Limiters) */
     await test('Drive-mode-matched frameless Performance widget (Sport/Eco/Comfort palettes, EV/ICE gearbox & clearance)', () => {
         const { OverlayRenderer, performanceDrivePalette } = require(path.join(APP_DIR, 'overlay_renderer'));
-        const { Canvas } = require(path.join(KIT_RT, 'canvas'));
+        const { Canvas } = require(path.join(APP_DIR, 'lib', 'canvas'));
 
         // 1. Verify drive-mode palettes match BMW cluster themes & preserve neutral nominal thermal bars in Sport
         const pSport = performanceDrivePalette('sport', false, false);
@@ -4390,30 +4445,109 @@ function inBox(x, y, box) {
         checkClear('Performance ICE At-The-Limit');
     });
 
-    await test('CN donor-linked source package, upstream provenance and Node 8 kit guard', () => {
-        const cnRoot = path.resolve(ROOT, '../..');
-        const app = path.join(cnRoot, 'apps/cluster_metrics');
-        const release = JSON.parse(fs.readFileSync(path.join(app, 'release.json'), 'utf8'));
-        const provenance = JSON.parse(fs.readFileSync(path.join(ROOT, 'provenance.json'), 'utf8'));
-        assert.strictEqual(release.build, 'node ../../tools/build_localized.js');
-        assert.strictEqual(release.requires['cluster-render'], '0.9.5');
-        assert.strictEqual(provenance.commit, '8427a12ec42ad442b738b90975097dec48c56c71');
-        assert(!fs.existsSync(path.join(app, 'package/javascript/app.js')));
-        assert(!fs.existsSync(path.join(app, 'package/node_modules')));
-        assert(fs.existsSync(path.join(app, 'package/javascript/localized-entry.js')));
-
-        // 3. Node 8.16.2 regex guard on packaged kit/*.js (no ES2018 \p{...} Unicode property escapes)
-        const kitStage = path.join(ROOT, 'dist', 'cluster_metrics', 'source', 'javascript', 'kit');
-        if (fs.existsSync(kitStage)) {
-            fs.readdirSync(kitStage).filter((f) => f.endsWith('.js')).forEach((f) => {
-                const lines = fs.readFileSync(path.join(kitStage, f), 'utf8').split('\n');
-                lines.forEach((line, idx) => {
-                    const s = line.trim();
-                    if (s.startsWith('//') || s.startsWith('*')) return;
-                    const code = line.split('//')[0];
-                    assert(!/\\[pP]\{/.test(code), 'kit/' + f + ':' + (idx + 1) + ' uses Node 10+ Unicode property escape');
+    await test('CN offline kit build, packaged modules and Node 8 guard', async () => {
+        const cp = require('child_process');
+        const buildCfg = { python: 'kit/tools/build.py', shared: ['kit/platform', 'kit/runtime', 'kit/tools/oapgen', 'kit/tools/pack_data.py', 'kit/tools/localize.py'] };
+        const isoDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-mgu-offline-'));
+        const copyTree = (srcPath, dstPath) => {
+            const st = fs.statSync(srcPath);
+            if (st.isDirectory()) {
+                fs.mkdirSync(dstPath, { recursive: true });
+                fs.readdirSync(srcPath).forEach((entry) => {
+                    copyTree(path.join(srcPath, entry), path.join(dstPath, entry));
                 });
+            } else {
+                fs.mkdirSync(path.dirname(dstPath), { recursive: true });
+                fs.copyFileSync(srcPath, dstPath);
+            }
+        };
+        try {
+            copyTree(APP_DIR, path.join(isoDir, 'apps', 'cluster_metrics'));
+            copyTree(path.join(ROOT, buildCfg.python), path.join(isoDir, buildCfg.python));
+            buildCfg.shared.forEach((rel) => copyTree(path.join(ROOT, ...rel.split('/')), path.join(isoDir, ...rel.split('/'))));
+            cp.execFileSync('python3', [buildCfg.python, '--omit-sdk', 'cluster_metrics'], {
+                cwd: isoDir,
+                env: Object.assign({}, process.env, { MGU_OUT: '1' }),
+                stdio: ['ignore', 'pipe', 'pipe'],
             });
+            const ver = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'app.json'), 'utf8')).version;
+            const isoTgz = path.join(isoDir, 'dist', 'cluster_metrics@' + ver + '.tgz');
+            assert(fs.existsSync(isoTgz), 'isolated offline MGU Store build must emit .tgz');
+            const files = cp.execFileSync('tar', ['-tzf', isoTgz], { encoding: 'utf8' }).split('\n');
+            assert(!files.some(file => file.includes('node_modules/oap-sdk')), 'donor SDK must stay on the unit');
+            for (const folder of ['lib', 'locales', 'cards_pro']) {
+                assert(files.some(file => file.startsWith('package/javascript/' + folder + '/')
+                    && /\.(js|json)$/.test(file)), 'missing packaged files for ' + folder);
+            }
+        } finally {
+            const rmTree = (p) => {
+                if (!fs.existsSync(p)) return;
+                if (fs.statSync(p).isDirectory()) {
+                    fs.readdirSync(p).forEach((e) => rmTree(path.join(p, e)));
+                    fs.rmdirSync(p);
+                } else {
+                    fs.unlinkSync(p);
+                }
+            };
+            rmTree(isoDir);
+        }
+
+        const node8Files = [];
+        const collectJs = (dir, prefix) => {
+            if (!fs.existsSync(dir)) return;
+            fs.readdirSync(dir).forEach((entry) => {
+                const full = path.join(dir, entry);
+                const st = fs.statSync(full);
+                if (st.isDirectory()) collectJs(full, prefix + entry + '/');
+                else if (entry.endsWith('.js')) node8Files.push([prefix + entry, full]);
+            });
+        };
+        collectJs(path.join(APP_DIR, 'lib'), 'lib/');
+        node8Files.push(['kit/tools/oapgen/gen.js', path.join(ROOT, 'kit', 'tools', 'oapgen', 'gen.js')]);
+        node8Files.forEach((pair) => {
+            const label = pair[0], fp = pair[1];
+            const src = fs.readFileSync(fp, 'utf8');
+            new vm.Script(src, { filename: label });
+            const codeNoComments = src.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/.*$/gm, ' ');
+            assert(!/\\[pP]\{/.test(codeNoComments), label + ' uses Node 10+ RegExp Unicode property escape');
+            assert(!/\(\?<(?![=!])[A-Za-z_$]/.test(codeNoComments), label + ' uses Node 10+ RegExp named capture group');
+            assert(!/\bcatch\s*\{/.test(codeNoComments), label + ' uses Node 10.3+ optional catch binding');
+            const stripped = stripCommentsAndStrings(src);
+            assert(!/\?\.(?!\d)/.test(stripped), label + ' uses forbidden optional chaining ?.');
+            assert(!/\?\?/.test(stripped), label + ' uses forbidden nullish coalescing ??');
+            assert(!/\.finally\s*\(/.test(stripped), label + ' uses Node 10+ Promise.prototype.finally');
+            assert(!/Object\.fromEntries\b/.test(stripped), label + ' uses Node 12+ Object.fromEntries');
+            assert(!/\.(?:flat|flatMap)\s*\(/.test(stripped), label + ' uses Node 11+ Array.flat/flatMap');
+            assert(!/mkdirSync\s*\([^;\n]*recursive/.test(stripped), label + ' uses Node 10.12+ mkdirSync recursive');
+            assert(!/\bfs\.(?:rmSync|promises)\b/.test(stripped), label + ' uses Node 10+/14+ fs.rmSync/promises');
+        });
+
+        // 4. ReadOnlyDiag sleep-guard & vehicleConditionNoCrc lock/wake check
+        const { ReadOnlyDiag } = require(path.join(APP_DIR, 'lib', 'upstream', 'readonly-diag'));
+        const watches = {};
+        const roSig = {
+            calls: 0,
+            proxy: async () => ({}),
+            on: async () => {},
+            onAvailable: async (_p, fn) => fn(true),
+            call: async () => { roSig.calls++; return 'NO_ERROR'; },
+            watch: async (iface, inst, handlers) => { watches[iface + '@' + inst] = handlers; return { shutdown() {} }; },
+        };
+        const roLog = { info() {}, warn() {}, error() {} };
+        const realNow = Date.now;
+        let fakeNow = realNow();
+        Date.now = () => fakeNow;
+        try {
+            const ro = await new ReadOnlyDiag(roSig, roLog, { gapMs: 1, silentAfter: 3 }).init();
+            watches['de.bmw.infrastructure.VehicleCondition@1'].vehicleConditionNoCrc({ statusConditionVehicle: 'STANDFUNKTIONEN_KUNDE_NICHT_IM_FZG' });
+            fakeNow += 61000;
+            assert.strictEqual(ro.parked, true, 'ReadOnlyDiag.parked must activate after 60s on vehicleConditionNoCrc');
+            for (let i = 0; i < 5; i++) await ro.read(0x07, 0x4304, 10);
+            assert.strictEqual(ro.stats.sent, 0, 'sleep-guard holds must not increment ReadOnlyDiag stats.sent');
+            assert.strictEqual(ro.stats.missed, 0, 'sleep-guard holds must not increment ReadOnlyDiag stats.missed');
+            assert.strictEqual(ro.silent(0x07), false, 'sleep-guard holds must never mark healthy ECUs silent');
+        } finally {
+            Date.now = realNow;
         }
     });
 
@@ -4945,7 +5079,7 @@ function inBox(x, y, box) {
                 'legacy JSON without WING_HANDLE_BOTTOM_Y must auto-split pan-handle underside');
             imgMod.resetWingGeometry();
 
-            // 2. End-to-end BACKDROP_CAL RHMI screen inside hu-stub.js
+            // 2. End-to-end BACKDROP_CAL RHMI screen inside hu_mock.js
             const builtRoot = path.join(ROOT, 'dist', 'cluster_metrics');
             Object.keys(require.cache).forEach((k) => {
                 if (k.indexOf(builtRoot) === 0) delete require.cache[k];
@@ -5299,7 +5433,7 @@ function inBox(x, y, box) {
         assert(redRear >= 25, 'rear tail must show distinct red taillight cues (got ' + redRear + ')');
 
         const { OverlayRenderer: HealthRenderer, RIGHT_WIDGET_BASE: RW_BASE } = require(path.join(APP_DIR, 'overlay_renderer'));
-        const { Canvas: HealthCanvas } = require(path.join(KIT_RT, 'canvas'));
+        const { Canvas: HealthCanvas } = require(path.join(APP_DIR, 'lib', 'canvas'));
         const r = new HealthRenderer({ log: () => {} });
         const cv = new HealthCanvas(RW_BASE.w, RW_BASE.h);
         const checkBounds = (label) => {
@@ -5368,6 +5502,1900 @@ function inBox(x, y, box) {
         }, { id: 'tpms', severity: 'red', corner: 'FL', title: 'FRONT LEFT TIRE LOW', detail: '19 psi (target 35 psi)' },
         unitsMod.US_PRESET, {});
         checkBounds('TPMS Critical Alert');
+    });
+
+    await test('HUD special-lane badges (HOV, BUS, BIKE, SCOOTER, TOLL_*) render across straight, turn, combo, hard-turn, standalone, and stacked rows', () => {
+        const {
+            NW,
+            NH,
+            drawHudNav,
+            drawBoldLaneArrows,
+            hasSpecialLaneBadge,
+            hudNavKey,
+        } = require(path.join(APP_DIR, 'hud_nav_renderer'));
+        const { Canvas: LaneCanvas } = require(path.join(APP_DIR, 'lib', 'canvas'));
+
+        const BADGES = ['HOV', 'BUS', 'BIKE', 'SCOOTER', 'TOLL_ETC', 'TOLL_CASH', 'TOLL_ETC_CASH'];
+        BADGES.forEach((b) => assert.strictEqual(hasSpecialLaneBadge(b), true, b + ' must be recognized as special lane badge'));
+        ['NONE', 'ELLIPSIS', 'BLOCKED', '', null, undefined].forEach((b) => {
+            assert.strictEqual(hasSpecialLaneBadge(b), false, String(b) + ' must not be treated as special lane badge');
+        });
+
+        const COL = [245, 249, 255, 255];
+        const DIM = [96, 126, 158, 255];
+        const cellW = 42, cellH = 54, W = 72, H = 72, cx = 36, cy = 36;
+        const renderCell = (lane) => {
+            const cv = new LaneCanvas(W, H);
+            drawBoldLaneArrows(cv, lane, cx, cy, cellW, cellH, COL, DIM);
+            return cv;
+        };
+        const countLit = (cv, x0, y0, x1, y1) => {
+            let n = 0;
+            for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(cv.h - 1, Math.ceil(y1)); y++) {
+                for (let x = Math.max(0, Math.floor(x0)); x <= Math.min(cv.w - 1, Math.ceil(x1)); x++) {
+                    if (cv.d[(y * cv.w + x) * 4 + 3] > 60) n++;
+                }
+            }
+            return n;
+        };
+        const diffPixels = (a, b, x0, y0, x1, y1) => {
+            let n = 0;
+            for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(a.h - 1, Math.ceil(y1)); y++) {
+                for (let x = Math.max(0, Math.floor(x0)); x <= Math.min(a.w - 1, Math.ceil(x1)); x++) {
+                    const o = (y * a.w + x) * 4;
+                    if (Math.abs(a.d[o + 3] - b.d[o + 3]) > 40) n++;
+                }
+            }
+            return n;
+        };
+
+        // 1. Straight HOV lane: shorter upper arrow + hollow diamond below (regression for old !hasArrows bypass)
+        const regularStr = renderCell({ follow: 'STRAIGHT_ON', follows: ['STRAIGHT_ON'], others: [], hi: true, info: 'NONE' });
+        const hovStr = renderCell({ follow: 'STRAIGHT_ON', follows: ['STRAIGHT_ON'], others: [], hi: true, info: 'HOV' });
+        assert(Buffer.compare(Buffer.from(regularStr.d), Buffer.from(hovStr.d)) !== 0, 'HOV straight lane must differ from regular straight lane');
+        assert(countLit(hovStr, cx - 14, cy - 28, cx + 14, cy - 2) >= 60, 'HOV straight lane must keep upper straight arrow visible');
+        assert(countLit(hovStr, cx - 12, cy + 5, cx + 12, cy + 28) >= 24, 'HOV straight lane must draw diamond below arrow');
+        // Center of hollow diamond at (cx, cy + 21*s) where s = min(54/78, 42/60) = 0.6923 -> y = 36 + 14.5 = 50..51 must stay hollow
+        const sCell = Math.min(cellH / 78, cellW / 60);
+        const dCy = Math.round(cy + 21 * sCell);
+        assert(hovStr.d[(dCy * W + cx) * 4 + 3] < 40, 'HOV diamond interior must remain hollow');
+
+        // 2. One-sided 90/45 turns & combos tuck badge on the turning side beside the stem
+        const leftReg = renderCell({ follow: 'LEFT', follows: ['LEFT'], others: [], hi: true, info: 'NONE' });
+        const leftHov = renderCell({ follow: 'LEFT', follows: ['LEFT'], others: [], hi: true, info: 'HOV' });
+        assert(diffPixels(leftReg, leftHov, cx - 18, cy + 2, cx - 1, cy + 26) >= 18,
+            'HOV LEFT turn must tuck diamond into the left-side pocket below the turn arm');
+
+        const rightReg = renderCell({ follow: 'SLIGHT_RIGHT', follows: ['SLIGHT_RIGHT'], others: [], hi: true, info: 'NONE' });
+        const rightHov = renderCell({ follow: 'SLIGHT_RIGHT', follows: ['SLIGHT_RIGHT'], others: [], hi: true, info: 'HOV' });
+        assert(diffPixels(rightReg, rightHov, cx + 1, cy + 2, cx + 18, cy + 26) >= 18,
+            'HOV SLIGHT_RIGHT turn must tuck diamond into the right-side pocket beside the stem');
+
+        const comboReg = renderCell({ follow: 'RIGHT', follows: ['RIGHT', 'STRAIGHT_ON'], others: [], hi: true, info: 'NONE' });
+        const comboHov = renderCell({ follow: 'RIGHT', follows: ['RIGHT', 'STRAIGHT_ON'], others: [], hi: true, info: 'HOV' });
+        assert(diffPixels(comboReg, comboHov, cx + 1, cy + 4, cx + 19, cy + 27) >= 18,
+            'HOV STRAIGHT+RIGHT combo must tuck diamond below the right branch');
+
+        // 3. Hard turn / U-turn lifts arrow and centers compact diamond cleanly below
+        const hardReg = renderCell({ follow: 'HARD_LEFT', follows: ['HARD_LEFT'], others: [], hi: true, info: 'NONE' });
+        const hardHov = renderCell({ follow: 'HARD_LEFT', follows: ['HARD_LEFT'], others: [], hi: true, info: 'HOV' });
+        assert(diffPixels(hardReg, hardHov, cx - 12, cy + 8, cx + 12, cy + 28) >= 16,
+            'HOV HARD_LEFT must place diamond cleanly below lifted turn arrow');
+
+        // 4. All international special-lane badges render non-empty, bounded, and distinct glyphs (both standalone & with straight arrow)
+        const straightBufs = {};
+        BADGES.forEach((badge) => {
+            const solo = renderCell({ follow: 'NONE', follows: [], others: [], hi: true, info: badge });
+            assert(countLit(solo, cx - 18, cy - 22, cx + 18, cy + 22) >= 24, badge + ' standalone badge must render crisp pixels');
+            // Must stay within lane divider clearance
+            assert.strictEqual(countLit(solo, 0, 0, cx - cellW / 2 - 2, H - 1), 0, badge + ' standalone must not overflow left lane divider');
+            assert.strictEqual(countLit(solo, cx + cellW / 2 + 2, 0, W - 1, H - 1), 0, badge + ' standalone must not overflow right lane divider');
+
+            const withStr = renderCell({ follow: 'STRAIGHT_ON', follows: ['STRAIGHT_ON'], others: [], hi: true, info: badge });
+            assert(Buffer.compare(Buffer.from(regularStr.d), Buffer.from(withStr.d)) !== 0,
+                badge + ' straight lane must render visibly different from regular straight lane');
+            straightBufs[badge] = Buffer.from(withStr.d);
+        });
+        // Distinct badge designs (BIKE and SCOOTER intentionally share the universal bicycle silhouette)
+        const distinctSet = ['HOV', 'BUS', 'BIKE', 'TOLL_ETC', 'TOLL_CASH', 'TOLL_ETC_CASH'];
+        for (let i = 0; i < distinctSet.length; i++) {
+            for (let j = i + 1; j < distinctSet.length; j++) {
+                assert(Buffer.compare(straightBufs[distinctSet[i]], straightBufs[distinctSet[j]]) !== 0,
+                    distinctSet[i] + ' and ' + distinctSet[j] + ' must render distinct pictograms');
+            }
+        }
+
+        // 5. Full drawHudNav integration + stacked upper HOV row + hudNavKey cache invalidation
+        const mkNav = (infoPrimary, infoNext) => ({
+            kind: 'branch', dir: 'HIGHWAY_OUT_RIGHT', dist: '0.4', unit: 'mi',
+            exitBadge: '20', road: 'Page Mill Rd',
+            lanes: {
+                lanes: [
+                    { follow: 'NONE', follows: [], others: ['STRAIGHT_ON'], hi: false, info: infoPrimary },
+                    { follow: 'STRAIGHT_ON', follows: ['STRAIGHT_ON'], others: [], hi: true, info: 'NONE' },
+                    { follow: 'SLIGHT_RIGHT', follows: ['SLIGHT_RIGHT'], others: [], hi: true, info: 'NONE' },
+                ],
+                markers: ['SOLID', 'SOLID', 'DASHED', 'SOLID'],
+                carPos: 1,
+                next: {
+                    lanes: [
+                        { follow: 'NONE', follows: [], others: ['STRAIGHT_ON'], hi: false, info: infoNext },
+                        { follow: 'NONE', follows: [], others: ['STRAIGHT_ON'], hi: false, info: 'NONE' },
+                        { follow: 'RIGHT', follows: ['RIGHT'], others: [], hi: true, info: 'NONE' },
+                    ],
+                    markers: ['SOLID', 'SOLID', 'DASHED', 'SOLID'],
+                },
+            },
+        });
+        const navPlain = mkNav('NONE', 'NONE');
+        const navHov = mkNav('HOV', 'HOV');
+        assert.notStrictEqual(hudNavKey(navPlain), hudNavKey(navHov), 'hudNavKey must invalidate when lane info changes to HOV');
+        const cvPlain = new LaneCanvas(NW, NH);
+        const cvHov = new LaneCanvas(NW, NH);
+        drawHudNav(cvPlain, navPlain);
+        drawHudNav(cvHov, navHov);
+        assert(diffPixels(cvPlain, cvHov, 40, 175, 130, 226) >= 20, 'primary foreground HOV lane must render diamond in drawHudNav');
+        assert(diffPixels(cvPlain, cvHov, 60, 136, 130, 172) >= 12, 'stacked upper HOV lane must render compact diamond in drawHudNav');
+
+        // 6. nav_tracker.decodeLanes decodes both numeric & string AdditionalLaneInfo values cleanly
+        const { decodeLanes } = require(path.join(APP_DIR, 'nav_tracker'));
+        const decLanes = decodeLanes({
+            carPositionLaneIndex: 1,
+            rows: [{
+                uid: 'hov-test',
+                recommendedCarPositionLaneIndex: 1,
+                laneMarkers: ['SOLID', 'SOLID', 'DASHED', 'SOLID'],
+                lanes: [
+                    { directionToFollow: 'NONE', otherDirections: ['STRAIGHT_ON'], isHighlighted: false, additionalLaneInfo: 3 },
+                    { directionToFollow: 'STRAIGHT_ON', otherDirections: [], isHighlighted: true, additionalLaneInfo: 'BUS' },
+                    { directionToFollow: 'RIGHT', otherDirections: [], isHighlighted: true, additionalLaneInfo: 6 },
+                ],
+            }],
+        });
+        assert(decLanes && decLanes.lanes && decLanes.lanes.length === 3, 'decodeLanes must expose decoded lane row');
+        assert.deepStrictEqual(decLanes.lanes.map((l) => l.info), ['HOV', 'BUS', 'TOLL_ETC'],
+            'decodeLanes must decode both numeric (3->HOV, 6->TOLL_ETC) and string (BUS) AdditionalLaneInfo values');
+    });
+
+    await test('SignalHub watches vehicleConditionNoCrc and pauses eDrive wanted IPC & UDS timers while sleep guard is parked', async () => {
+        const tmpWanted = path.join(os.tmpdir(), 'cm-sleep-wanted-' + process.pid + '.json');
+        try { fs.unlinkSync(tmpWanted); } catch (e) { /* ignore */ }
+        const watched = {};
+        let wokeCount = 0;
+        const fakeDiag = {
+            available: true,
+            busy: 0,
+            parked: false,
+            stats: { sent: 0, replies: 0, missed: 0, blocked: 0 },
+            silent: () => false,
+            wake: () => { wokeCount++; },
+            cancel: () => {},
+            async physical() { fakeDiag.stats.sent++; return null; },
+        };
+        const hub = new SignalHub({
+            log: { info() {}, warn() {}, error() {} },
+            spec: JSON.parse(fs.readFileSync(path.join(APP_DIR, 'app.json'), 'utf8')),
+            settings: { values: { demo: 'off', vehicle: 'auto' }, get: (k) => (k === 'demo' ? 'off' : (k === 'enabled' ? true : 'auto')) },
+            signals: {
+                watch: async (iface, _inst, handlers) => { watched[iface] = handlers; return { shutdown() {} }; },
+            },
+        }, {
+            diagLink: fakeDiag,
+            ipcDir: path.join(os.tmpdir(), 'nonexistent-ipc-sleep-' + process.pid),
+            edriveWantedPath: tmpWanted,
+        });
+        try {
+            hub.start();
+            const vc = watched['de.bmw.infrastructure.VehicleCondition'];
+            assert(vc && typeof vc.VehicleCondition === 'function' && typeof vc.vehicleConditionNoCrc === 'function',
+                'SignalHub must watch both VehicleCondition and vehicleConditionNoCrc');
+            try { fs.unlinkSync(tmpWanted); } catch (e) { /* ignore */ }
+
+            // Lock via vehicleConditionNoCrc alone -> carLocked=true, no wanted file written
+            vc.vehicleConditionNoCrc({ statusConditionVehicle: 'STANDFUNKTIONEN_KUNDE_NICHT_IM_FZG' });
+            assert.strictEqual(hub.live.carLocked, true, 'STANDFUNKTIONEN_KUNDE_NICHT_IM_FZG on vehicleConditionNoCrc must set carLocked=true');
+            hub._lastWantedWrite = 0;
+            hub._scanIpc();
+            assert(!fs.existsSync(tmpWanted), 'must not write /tmp/mgu-edrive-wanted.json while carLocked');
+
+            // Unlock via vehicleConditionNoCrc (WOHNEN), but ReadOnlyDiag.parked=true (head unit screen off) -> still suppressed
+            const wokeBefore = wokeCount;
+            fakeDiag.parked = true;
+            vc.vehicleConditionNoCrc({ statusConditionVehicle: 'WOHNEN' });
+            assert.strictEqual(hub.live.carLocked, false, 'WOHNEN on vehicleConditionNoCrc must clear carLocked');
+            assert(wokeCount > wokeBefore, 'unlocking via vehicleConditionNoCrc must wake UDS');
+            hub._lastWantedWrite = 0;
+            hub._scanIpc();
+            assert(!fs.existsSync(tmpWanted), 'must not write /tmp/mgu-edrive-wanted.json while ReadOnlyDiag.parked is true');
+
+            // Sleep guard lifts -> wanted file resumes
+            fakeDiag.parked = false;
+            hub._lastWantedWrite = 0;
+            hub._scanIpc();
+            assert(fs.existsSync(tmpWanted), 'must resume writing /tmp/mgu-edrive-wanted.json once car and head unit are awake');
+        } finally {
+            hub.stop();
+            try { fs.unlinkSync(tmpWanted); } catch (e) { /* ignore */ }
+        }
+    });
+
+    await test('i18n.js decodes CommonTypes.Language enums, resolves auto/manual overrides & loads locales.pack + Spanish TTF glyphs', () => {
+        const i18n = require(path.join(APP_DIR, 'i18n'));
+        const esCat = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'locales', 'es.json'), 'utf8'));
+
+        const spEs = i18n.parseHmiLanguage('SPANISCH');
+        assert(spEs && spEs.valid && spEs.locale === 'es-ES' && spEs.sdkFile === 'es_ES' && spEs.appLang === 'es');
+        const spMx = i18n.parseHmiLanguage('SPANISCH__US');
+        assert(spMx && spMx.valid && spMx.locale === 'es-MX' && spMx.sdkFile === 'es_MX' && spMx.appLang === 'es');
+        const spMxNum = i18n.parseHmiLanguage(16);
+        assert(spMxNum && spMxNum.valid && spMxNum.enumName === 'SPANISCH__US' && spMxNum.locale === 'es-MX' && spMxNum.appLang === 'es');
+        const spMxObj = i18n.parseHmiLanguage({ value: 4 });
+        assert(spMxObj && spMxObj.valid && spMxObj.enumName === 'SPANISCH' && spMxObj.sdkFile === 'es_ES');
+
+        const enUk = i18n.parseHmiLanguage('ENGLISCH__UK');
+        assert(enUk && enUk.valid && enUk.locale === 'en-GB' && enUk.appLang === 'en');
+        const enUs = i18n.parseHmiLanguage('ENGLISCH__US');
+        assert(enUs && enUs.valid && enUs.locale === 'en-US' && enUs.appLang === 'en');
+        const de = i18n.parseHmiLanguage('DEUTSCH');
+        assert(de && de.valid && de.locale === 'de-DE' && de.appLang === 'en');
+        const inv = i18n.parseHmiLanguage('KEINE_SPRACHE');
+        assert(inv && inv.valid === false && inv.appLang === '');
+        assert.strictEqual(i18n.parseHmiLanguage(255).valid, false);
+
+        assert.strictEqual(i18n.resolveLanguage('auto', spMx), 'es');
+        assert.strictEqual(i18n.resolveLanguage('auto', enUs), 'en');
+        assert.strictEqual(i18n.resolveLanguage('en', spMx), 'en');
+        assert.strictEqual(i18n.resolveLanguage('es', enUs), 'es');
+        assert.strictEqual(i18n.resolveLanguage('auto', null), 'en');
+
+        assert.strictEqual(i18n.tr('es', 'ov.noMedia', 'No Media Playing'), esCat.runtime['ov.noMedia']);
+        assert.strictEqual(i18n.tr('en', 'ov.noMedia', 'No Media Playing'), 'No Media Playing');
+        assert.strictEqual(i18n.trRhmi('es', 'Display Language'), esCat.rhmi['Display Language']);
+
+        const dWait = i18n.formatDiagLanguage(null, 'auto', 'en');
+        assert(dWait.title.includes('Display Language') && dWait.detail.includes('Waiting for HMIContext'));
+        const dMx = i18n.formatDiagLanguage(Object.assign({ source: 'HMIContext' }, spMx), 'auto', 'es');
+        assert(dMx.detail.includes('SPANISCH__US -> es-MX') && dMx.detail.includes('HMIContext'));
+
+        // Built locales/es.json loads directly & matches source locales/es.json (no locales.pack / kit/pack needed)
+        const builtJsDir = path.join(ROOT, 'dist', 'cluster_metrics', 'source', 'javascript');
+        const builtEsPath = path.join(builtJsDir, 'locales', 'es.json');
+        assert(fs.existsSync(builtEsPath), 'built javascript/locales/es.json must exist');
+        assert(!fs.existsSync(path.join(builtJsDir, 'locales.pack')), 'built package must not ship redundant locales.pack');
+        const packedEs = JSON.parse(fs.readFileSync(builtEsPath, 'utf8'));
+        assert.deepStrictEqual(packedEs, esCat, 'built locales/es.json must equal apps/cluster_metrics/locales/es.json');
+
+        // Bundled latin_auto.pack TTF supports every Spanish diacritic/punctuation natively (zero new fonts added)
+        const packBuf = fs.readFileSync(path.join(APP_DIR, 'latin_auto.pack'));
+        assert.strictEqual(packBuf.toString('ascii', 0, 5), 'LAUT1');
+        const ttf = require(path.join(APP_DIR, 'bmw_font')).parseTtf(zlib.inflateSync(packBuf.slice(12)));
+        assert(ttf, 'latin_auto.pack must decode as valid TTF');
+        const esChars = 'áéíóúüñÁÉÍÓÚÜÑ¿¡°';
+        for (let i = 0; i < esChars.length; i++) {
+            const cp = esChars.charCodeAt(i);
+            assert(ttf.cmapLookup(cp) !== 0, 'latin_auto.pack missing native TTF glyph for U+' + cp.toString(16));
+        }
+        assert.deepStrictEqual(
+            fs.readdirSync(path.join(APP_DIR)).filter((f) => /\.(ttf|otf|pack)$/i.test(f)).sort(),
+            ['cjk_gothic.pack', 'latin_auto.pack'],
+            'cluster_metrics must not ship extra font files beyond existing bundled packs'
+        );
+    });
+
+    await test('Built multilingual package ships es_ES.json & es_MX.json with identical StringIds (<= 1024) and compact size inside .tgz', () => {
+        const spec = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'app.json'), 'utf8'));
+        assert(!/-\w+\.\d+$/.test(spec.version), 'multilingual MGU Store version must remain plain x.y.z semver: ' + spec.version);
+        const esCat = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'locales', 'es.json'), 'utf8'));
+        const distStage = path.join(ROOT, 'dist', 'cluster_metrics');
+        const enStrings = JSON.parse(fs.readFileSync(path.join(distStage, 'rhmiData', 'strings', 'en_GB.json'), 'utf8'));
+        const esEsStrings = JSON.parse(fs.readFileSync(path.join(distStage, 'rhmiData', 'strings', 'es_ES.json'), 'utf8'));
+        const esMxStrings = JSON.parse(fs.readFileSync(path.join(distStage, 'rhmiData', 'strings', 'es_MX.json'), 'utf8'));
+        const enPkgTexts = JSON.parse(fs.readFileSync(path.join(distStage, 'source', 'rhmiData', 'variantGroups', 'Common', 'texts', 'en_GB.json'), 'utf8'));
+        const esEsPkgTexts = JSON.parse(fs.readFileSync(path.join(distStage, 'source', 'rhmiData', 'variantGroups', 'Common', 'texts', 'es_ES.json'), 'utf8'));
+        const esMxPkgTexts = JSON.parse(fs.readFileSync(path.join(distStage, 'source', 'rhmiData', 'variantGroups', 'Common', 'texts', 'es_MX.json'), 'utf8'));
+
+        const enKeys = Object.keys(enStrings).sort();
+        assert(enKeys.length <= 1024, 'RHMI StringId table exceeds 1024 limit: ' + enKeys.length);
+        assert.deepStrictEqual(Object.keys(esEsStrings).sort(), enKeys, 'es_ES strings keys must match en_GB');
+        assert.deepStrictEqual(Object.keys(esMxStrings).sort(), enKeys, 'es_MX strings keys must match en_GB');
+        assert.deepStrictEqual(esEsPkgTexts, esEsStrings, 'package variantGroups es_ES must match installed rhmiData');
+        assert.deepStrictEqual(esMxPkgTexts, esMxStrings, 'package variantGroups es_MX must match installed rhmiData');
+        assert.deepStrictEqual(Object.keys(enPkgTexts).sort(), enKeys);
+
+        // Every non-empty non-offset string has Spanish translation matching locales/es.json
+        for (let i = 0; i < enKeys.length; i++) {
+            const k = enKeys[i];
+            if (k.indexOf('SID_CN_DYNAMIC_') === 0 || !enStrings[k]) continue;
+            if (/^-?\d+\s*px$/i.test(enStrings[k])) continue;
+            assert(Object.prototype.hasOwnProperty.call(esCat.rhmi, enStrings[k]),
+                'Missing Spanish rhmi translation for app.json string: ' + JSON.stringify(enStrings[k]));
+            assert.strictEqual(esEsStrings[k], esCat.rhmi[enStrings[k]]);
+            assert.strictEqual(esMxStrings[k], esCat.rhmi[enStrings[k]]);
+        }
+
+        // Verify .tgz archive itself (what MGU Store installs) carries es_ES.json, es_MX.json, locales.pack & fits << 20 MB maxDiskUsage
+        const tgzPath = path.join(ROOT, 'dist', 'cluster_metrics@' + spec.version + '.tgz');
+        assert(fs.existsSync(tgzPath), 'Expected MGU Store archive: ' + tgzPath);
+        const tarBuf = zlib.gunzipSync(fs.readFileSync(tgzPath));
+        const entries = Object.create(null);
+        let extractedBytes = 0;
+        let off = 0;
+        while (off + 512 <= tarBuf.length) {
+            const hdr = tarBuf.subarray(off, off + 512);
+            if (hdr.every((b) => b === 0)) break;
+            const rawName = hdr.subarray(0, 100).toString('utf8').replace(/\0.*$/, '');
+            const prefix = hdr.subarray(345, 500).toString('utf8').replace(/\0.*$/, '');
+            const fullName = prefix ? (prefix + '/' + rawName) : rawName;
+            const sizeStr = hdr.subarray(124, 136).toString('utf8').replace(/\0.*$/, '').trim();
+            const size = sizeStr ? parseInt(sizeStr, 8) : 0;
+            const typeFlag = String.fromCharCode(hdr[156] || 48);
+            off += 512;
+            const data = tarBuf.subarray(off, off + size);
+            off += Math.ceil(size / 512) * 512;
+            if (typeFlag === '0' || typeFlag === '\0') {
+                extractedBytes += size;
+                entries[fullName] = data;
+            }
+        }
+        assert(extractedBytes < 20 * 1024 * 1024, 'Uncompressed .tgz footprint must stay well below 20 MB: ' + extractedBytes);
+        assert(entries['package/rhmiData/variantGroups/Common/texts/es_ES.json'], '.tgz must contain es_ES.json');
+        assert(entries['package/rhmiData/variantGroups/Common/texts/es_MX.json'], '.tgz must contain es_MX.json');
+        assert(entries['package/javascript/locales/es.json'], '.tgz must contain javascript/locales/es.json');
+        assert(!entries['package/javascript/locales.pack'], '.tgz must not contain redundant locales.pack');
+        assert.deepStrictEqual(
+            JSON.parse(entries['package/rhmiData/variantGroups/Common/texts/es_MX.json'].toString('utf8')),
+            esMxStrings
+        );
+    });
+
+    await test('End-to-end hu_mock.js language auto-detection (SPANISCH__US / HMIContext2), live switcher, StringBundle & DIAG_LANG', async () => {
+        const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-i18n-e2e-'));
+        const dataDir = path.join(tmpDir, 'data');
+        fs.mkdirSync(dataDir);
+        const builtRoot = path.join(ROOT, 'dist', 'cluster_metrics');
+        Object.keys(require.cache).forEach((k) => {
+            if (k.indexOf(builtRoot) === 0) delete require.cache[k];
+        });
+
+        const prevIpc = process.env.CLUSTER_INFO_DIR;
+        const prevSock = process.env.CLUSTER_METRICS_SOCKET;
+        const prevBench = process.env.CLUSTER_METRICS_BENCH;
+        process.env.CLUSTER_INFO_DIR = path.join(tmpDir, 'no-ipc');
+        process.env.CLUSTER_METRICS_SOCKET = path.join(tmpDir, 'unused.sock');
+        process.env.CLUSTER_METRICS_BENCH = '1';
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const hu = headUnit(builtRoot, {
+            live: true, dataDir, sets: { demo: 'on', enabled: true, language: 'auto' },
+            log: { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} },
+        });
+        const cellWrites = {};
+        const textWrites = {};
+        const bundlePatches = [];
+        const origCells = hu.ui.cells;
+        const origText = hu.ui.text;
+        hu.ui.cells = (n, row, obj) => {
+            cellWrites[n + ':' + row] = Object.assign({}, obj);
+            return origCells(n, row, obj);
+        };
+        hu.ui.text = (n, txt, row, cell) => {
+            textWrites[n + (row ? (':' + row) : '')] = txt;
+            return origText(n, txt, row, cell);
+        };
+        const origBundle = hu.bundle;
+        hu.ui.comp('GENERAL').getStringBundle = () => ({
+            setStrings: (patch) => {
+                bundlePatches.push(Object.assign({}, patch));
+                return origBundle.setStrings(patch);
+            },
+        });
+
+        try {
+            hu.start();
+            await wait(120);
+            await hu.ui.open('DIAG');
+            await wait(40);
+
+            // Initial default before HMIContext arrives: fallback en
+            let diagLang = cellWrites['DIAG_LANG:0'];
+            assert(diagLang && diagLang.Text2ndRow.includes('Waiting for HMIContext'),
+                'Initial DIAG_LANG must report waiting state, got: ' + JSON.stringify(diagLang));
+
+            // Feed North America BMW Spanish (SPANISCH__US -> es-MX) on HMIContext
+            hu.feed('de.bmw.infotainment.hmi.hmicontext.HMIContext', 'currentDisplayLanguage', 'SPANISCH__US');
+            await wait(60);
+            diagLang = cellWrites['DIAG_LANG:0'];
+            assert(diagLang && diagLang.Text1stRow.includes('Idioma de pantalla') && diagLang.Text2ndRow.includes('SPANISCH__US -> es-MX'),
+                'SPANISCH__US must trigger Spanish DIAG_LANG with es-MX detail, got: ' + JSON.stringify(diagLang));
+            assert.strictEqual(textWrites.SET_ENABLED, 'Activar Cluster+',
+                'SET_ENABLED button label must switch live to Spanish');
+            assert(bundlePatches.some((p) => Object.keys(p).some((k) => p[k] === 'Cuadro' || p[k] === 'Idioma')),
+                'StringBundle.setStrings must receive Spanish RHMI strings');
+
+            // Fallback to HMIContext2 ('1') when HMIContext yields KEINE_SPRACHE
+            hu.feed('de.bmw.infotainment.hmi.hmicontext.HMIContext', 'currentDisplayLanguage', 'KEINE_SPRACHE');
+            hu.feed('de.bmw.infotainment.hmi.hmicontext2.HMIContext2', 'currentDisplayLanguage', 4);
+            await wait(60);
+            diagLang = cellWrites['DIAG_LANG:0'];
+            assert(diagLang && diagLang.Text2ndRow.includes('SPANISCH -> es-ES') && diagLang.Text2ndRow.includes('HMIContext2'),
+                'HMIContext2 fallback must detect SPANISCH -> es-ES, got: ' + JSON.stringify(diagLang));
+
+            // Manual override to English via SET_LANGUAGE row 1 even while iDrive stays Spanish
+            bundlePatches.length = 0;
+            hu.ui.comp('SET_LANGUAGE').emit('action', { row: 1 });
+            await wait(60);
+            assert.strictEqual(hu.settings.get('language'), 'en');
+            assert.strictEqual(textWrites.SET_ENABLED, 'Enable Cluster+');
+            diagLang = cellWrites['DIAG_LANG:0'];
+            assert(diagLang && diagLang.Text1stRow.includes('Display Language (Manual: English)'),
+                'Manual EN override must show Manual: English, got: ' + JSON.stringify(diagLang));
+            assert(bundlePatches.some((p) => Object.keys(p).some((k) => p[k] === 'Cluster')),
+                'Manual EN override must restore English StringBundle entries');
+
+            // Feed car back to ENGLISCH__US, then manually switch SET_LANGUAGE row 2 ('es')
+            hu.feed('de.bmw.infotainment.hmi.hmicontext.HMIContext', 'currentDisplayLanguage', 'ENGLISCH__US');
+            await wait(40);
+            hu.ui.comp('SET_LANGUAGE').emit('action', { row: 2 });
+            await wait(60);
+            assert.strictEqual(hu.settings.get('language'), 'es');
+            assert.strictEqual(textWrites.SET_ENABLED, 'Activar Cluster+');
+            diagLang = cellWrites['DIAG_LANG:0'];
+            assert(diagLang && diagLang.Text1stRow.includes('Idioma de pantalla (Manual: Español)') && diagLang.Text2ndRow.includes('ENGLISCH__US -> en-US'),
+                'Manual ES override must show Español UI while still reporting car ENGLISCH__US -> en-US, got: ' + JSON.stringify(diagLang));
+
+            // Direct runtime dropdown localization: HeaderText + every ItemText must be written via static StringId (0 dynamic slots)
+            const ddTarget = hu.ui.comp('SET_DISPLAYTARGET');
+            const ddLang = hu.ui.comp('SET_LANGUAGE');
+            assert.strictEqual(ddTarget.cellTypes.HeaderText, 'StringId');
+            assert.strictEqual(ddTarget.cellTypes['1:ItemText'], 'StringId');
+            assert.strictEqual(ddTarget.resolveCell('HeaderText'), 'Pantalla de destino');
+            assert.strictEqual(ddTarget.resolveCell('1:ItemText'), 'Solo cuadro');
+            assert.strictEqual(ddLang.resolveCell('HeaderText'), 'Idioma');
+            assert.strictEqual(ddLang.resolveCell('0:ItemText'), 'Auto (seguir iDrive)');
+            assert.strictEqual(hu.hmiText.slots.size, 0, 'Static dropdown localization must consume 0 dynamic StringId slots');
+            assert.strictEqual(hu.settings.item('enabled').label, 'Enable Cluster+',
+                'settings.schema English labels must remain immutable');
+
+            // Switch back to English and verify dropdown HeaderText + ItemText restore live
+            hu.ui.comp('SET_LANGUAGE').emit('action', { row: 1 });
+            await wait(60);
+            assert.strictEqual(ddTarget.resolveCell('HeaderText'), 'Display target');
+            assert.strictEqual(ddTarget.resolveCell('1:ItemText'), 'Cluster only');
+            assert.strictEqual(ddLang.resolveCell('HeaderText'), 'Language');
+            assert.strictEqual(hu.hmiText.slots.size, 0, 'Restoring English dropdowns must consume 0 dynamic slots');
+
+            // Back to Auto (row 0) follows ENGLISCH__US -> English, then SPANISCH__US -> Spanish
+            hu.ui.comp('SET_LANGUAGE').emit('action', { row: 0 });
+            await wait(60);
+            assert.strictEqual(hu.settings.get('language'), 'auto');
+            assert.strictEqual(textWrites.SET_ENABLED, 'Enable Cluster+');
+            hu.feed('de.bmw.infotainment.hmi.hmicontext.HMIContext', 'currentDisplayLanguage', 'SPANISCH__US');
+            await wait(60);
+            assert.strictEqual(textWrites.SET_ENABLED, 'Activar Cluster+');
+        } finally {
+            try { await hu.stop(); } catch (e) { /* ignore */ }
+            if (prevIpc === undefined) delete process.env.CLUSTER_INFO_DIR; else process.env.CLUSTER_INFO_DIR = prevIpc;
+            if (prevSock === undefined) delete process.env.CLUSTER_METRICS_SOCKET; else process.env.CLUSTER_METRICS_SOCKET = prevSock;
+            if (prevBench === undefined) delete process.env.CLUSTER_METRICS_BENCH; else process.env.CLUSTER_METRICS_BENCH = prevBench;
+            try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (e) { /* ignore */ }
+        }
+    });
+
+    await test('OverlayRenderer, VehicleProfile & hud_nav_renderer render Spanish overlays, alerts & HUD cards with zero errors', () => {
+        const {
+            detectAnomalies,
+        } = require(path.join(APP_DIR, 'vehicle_profile'));
+        const { formatEfficiencyStatus, performanceDrivePalette } = require(path.join(APP_DIR, 'overlay_renderer'));
+        const {
+            drawHudAlertPill, drawHudTrafficPill, drawHudAlertStandalonePill, drawHudAlertCard,
+        } = require(path.join(APP_DIR, 'hud_nav_renderer'));
+
+        // 1. VehicleProfile & detectAnomalies emit Spanish copy across alert domains
+        const vp = new VehicleProfile();
+        const tpmsSettings = { tpmsAlert: true, thermalAlert: true, electricalAlert: true, brakeAlert: true, coldRpmAlert: true };
+        const alertSample = {
+            speedKmh: 72, rpm: 0, engineTorqueNm: 0, edrivePowerKw: 12,
+            oilTempC: 75, coolantTempC: 85, battTempC: 25,
+            tpms: { FL: { pressureBar: 1.4, targetBar: 2.3, tempC: 35 } },
+            gearboxOilC: 118,
+            soc12: 32,
+            v12: 11.4,
+        };
+        vp.evaluate(alertSample, tpmsSettings, unitsMod.US_PRESET, 1000, 'es');
+        const evResp = vp.evaluate(alertSample, tpmsSettings, unitsMod.US_PRESET, 7000, 'es');
+        assert(evResp.alerts.some((a) => a.title === 'NEUMÁTICO DESINFLADO'), 'TPMS critical alert must be translated to Spanish');
+        assert(evResp.alerts.some((a) => a.title === 'TEMP. CAMBIO CRÍTICA'), 'Gearbox critical alert must be translated to Spanish');
+        assert(evResp.alerts.some((a) => a.title === 'VOLTAJE 12V CRÍTICO'), '12V critical alert must be translated to Spanish');
+
+        const brakeDet = detectAnomalies(
+            { speedKmh: 65, oilTempC: 90, coolantTempC: 90, gearboxOilC: 70 },
+            tpmsSettings,
+            unitsMod.US_PRESET,
+            { tpmsHist: {}, tpmsCooldown: {}, alertSince: {} },
+            5000,
+            { lang: 'es', vehicleType: 'ice', isCold: false, brakeHeatPct: 90 }
+        );
+        assert(brakeDet.alerts.some((a) => a.title === 'FRENOS MUY CALIENTES'), 'Brake alert must be translated to Spanish');
+
+        // 2. Helper exports formatEfficiencyStatus & performanceDrivePalette
+        assert.strictEqual(
+            formatEfficiencyStatus({ sailing: true }, {}, { vehicleType: 'phev', isEv: true }, unitsMod.US_PRESET, 'es').text,
+            'VELA  -  INERCIA LIBRE'
+        );
+        assert.strictEqual(
+            performanceDrivePalette('sport', false, false, 'es').headerText,
+            'RENDIMIENTO  -  SPORT'
+        );
+
+        // 3. HUD road alert cards & pills render in Spanish without errors
+        const countPix = (cv) => {
+            let n = 0;
+            for (let i = 3; i < cv.d.length; i += 4) if (cv.d[i] > 10) n++;
+            return n;
+        };
+        const cvCard = new Canvas(HUD_NAV_W, HUD_NAV_H);
+        drawHudAlertCard(cvCard, { kind: 'speedcam', label: 'MOBILE SPEED CAMERA', severity: 'amber', distanceM: 120 }, { lang: 'es' });
+        assert(countPix(cvCard) > 100, 'Spanish HUD alert card must draw pixels');
+
+        const cvPill = new Canvas(HUD_NAV_W, HUD_NAV_H);
+        drawHudAlertStandalonePill(cvPill, { kind: 'traffic', isTraffic: true, severity: 'amber', distanceM: 350, delaySec: 240, lang: 'es' }, { lang: 'es' });
+        assert(countPix(cvPill) > 60, 'Spanish HUD traffic pill must draw pixels');
+
+        const cvRoadPill = new Canvas(220, 44);
+        drawHudAlertPill(cvRoadPill, { kind: 'hazard', label: 'ANIMAL ON ROAD', severity: 'amber', distanceM: 50 }, 10, 4, { lang: 'es' });
+        assert(countPix(cvRoadPill) > 30, 'Spanish inline HUD alert pill must draw pixels');
+
+        // 4. OverlayRenderer paints all right widgets, corners, map overlays & alert views in Spanish
+        const r = new OverlayRenderer({ allowPanel: true });
+        const baseTel = {
+            speedKmh: 84, rpm: 2400, hvKw: 12.5, soc: 64, stage: 'D', program: 'D', gear: 4, driveMode: 'sport',
+            oilTempC: 92, coolantTempC: 88, gearboxOilC: 76, battTempC: 28, iatC: 24, cabinTempC: 21.5, ambientC: 19,
+            v12: 12.6, soc12: 88, hvVolts: 372, erangeKm: 28, frangeKm: 410, tripDistKm: 42.3,
+            bcResetLabel: 'SINCE CHARGE', bcEdriveKm: 18.2, bcCoastingKm: 4.1, bcAvgSpeedKmh: 58,
+            tpms: {
+                FL: { pressureBar: 2.3, targetBar: 2.3, tempC: 31 },
+                FR: { pressureBar: 2.3, targetBar: 2.3, tempC: 31 },
+                RL: { pressureBar: 2.4, targetBar: 2.4, tempC: 30 },
+                RR: { pressureBar: 2.4, targetBar: 2.4, tempC: 30 },
+            },
+            gearbox: { gear: 4, clutchState: 'locked', shaftRpm: 2400, inputTorqueNm: 310, lastShift: { from: 3, to: 4, durationMs: 180 } },
+            charging: { active: false, connected: false },
+            media: { active: true, playing: false, source: 'FM Radio', title: 'Canción de Prueba', artist: 'Artista', bcStep: 0 },
+        };
+        const pages = ['media', 'efficiency', 'performance', 'health', 'trip', 'charging', 'tpms', 'thermals', 'electrical', 'brakes'];
+        for (let i = 0; i < pages.length; i++) {
+            const p = pages[i];
+            const tel = Object.assign({}, baseTel, {
+                charging: p === 'charging' ? { active: true, connected: true, plugLocked: true, remainText: '1h 15m', finishTimeText: '20:30', currentAmps: 16 } : baseTel.charging,
+                media: Object.assign({}, baseTel.media, { bcStep: i }),
+            });
+            const alertObj = (p === 'tpms' || p === 'thermals' || p === 'electrical' || p === 'brakes') ? evResp.alerts[0] : null;
+            r.render({
+                lang: 'es',
+                units: unitsMod.US_PRESET,
+                profile: {
+                    vehicleType: 'phev', engineOn: p !== 'efficiency', mode: p === 'efficiency' ? 'ev_drive' : 'hybrid',
+                    isEv: p === 'efficiency', isCold: false, coldCeilingRpm: null, alert: alertObj, alerts: alertObj ? [alertObj] : [],
+                },
+                efficiency: { evKmPerKwh: 6.4, fuelLPer100km: 7.2, isDfco: false },
+                telemetry: tel,
+            }, {
+                enabled: true,
+                displayTarget: 'both',
+                clusterSlotMode: 'panel_only',
+                clusterWidget: p,
+                widgetOrder: pages.join(','),
+                belowSpeedLine1: 'efficiency',
+                belowSpeedLine2: 'power',
+                gearDisplay: 'bottom',
+                cornerLeft: 'oil_coolant',
+                cornerRight: 'v12_pct',
+                cabinTemp: true,
+                hvGaugeSoc: true,
+                brakeBar: 'bar_num',
+                hudLine1: 'efficiency_gear',
+                hudLine2: 'temps',
+                hudLine3: 'soc12',
+            }, 2000 + i * 200);
+            assert(r.layers.right_widget && countPix(r.layers.right_widget.cv) > 80,
+                'Spanish right_widget ' + p + ' must draw non-zero pixels');
+            assert(r.layers.hud_main && countPix(r.layers.hud_main.cv) > 40,
+                'Spanish hud_main must draw non-zero pixels');
+            assert(r.layers.corner_left && countPix(r.layers.corner_left.cv) > 40,
+                'Spanish corner_left must draw non-zero pixels');
+            assert(r.layers.corner_right && countPix(r.layers.corner_right.cv) > 40,
+                'Spanish corner_right must draw non-zero pixels');
+            assert(r.layers.cabin_temp && countPix(r.layers.cabin_temp.cv) > 40,
+                'Spanish cabin_temp must draw non-zero pixels');
+        }
+
+        // Also verify Center Map Area Only mode (map_left + map_right) renders in Spanish
+        const tmpWaze = path.join(os.tmpdir(), 'cm-waze-i18n-' + process.pid + '.json');
+        fs.writeFileSync(tmpWaze, JSON.stringify({ state: 'showing', target: 'map' }));
+        try {
+            const rMap = new OverlayRenderer({ allowPanel: true, wazeStatusPath: tmpWaze });
+            rMap.render({
+                lang: 'es',
+                units: unitsMod.US_PRESET,
+                profile: { vehicleType: 'ice', engineOn: true, mode: 'ice', isEv: false, isCold: false, coldCeilingRpm: null, alert: null, alerts: [] },
+                efficiency: { evKmPerKwh: null, fuelLPer100km: 8.1, isDfco: false },
+                telemetry: baseTel,
+            }, {
+                enabled: true,
+                displayTarget: 'cluster',
+                clusterSlotMode: 'map_only',
+                belowSpeedLine1: 'efficiency',
+                belowSpeedLine2: 'power',
+                cornerLeft: 'oil_coolant',
+                cornerRight: 'v12_pct',
+                gearDisplay: 'next_to_d',
+                brakeBar: 'bar_num',
+            }, 5000);
+            assert(rMap.layers.map_left && countPix(rMap.layers.map_left.cv) > 40,
+                'Spanish map_left must draw non-zero pixels');
+            assert(rMap.layers.map_right && countPix(rMap.layers.map_right.cv) > 40,
+                'Spanish map_right must draw non-zero pixels');
+        } finally {
+            try { fs.unlinkSync(tmpWaze); } catch (e) { /* ignore */ }
+        }
+    });
+
+    await test('MediaTracker recovers cold-boot cover art when CarPlayMedia queues late or HmiMediaState needs one-shot re-subscribe', async () => {
+        const { MediaTracker } = require(path.join(APP_DIR, 'media_tracker'));
+        const iconPng = fs.readFileSync(path.join(APP_DIR, 'icon.png'));
+        const tmpCover = path.join(os.tmpdir(), 'cm-coldboot-cover-' + process.pid + '.png');
+        fs.writeFileSync(tmpCover, iconPng);
+        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+        try {
+            // Case A: Cold-boot slow-queue CarPlayMedia — HmiMediaState metadata arrives BEFORE CarPlayMedia resolves,
+            // mismatch timer fires while CarPlayMedia is still connecting; CarPlayMedia must NOT be killed or excluded!
+            const mtA = new MediaTracker();
+            let carplayShutdowns = 0;
+            let carplayReady = null;
+            const ctxA = {
+                signals: {
+                    watch(iface, inst, handlers) {
+                        if (iface.indexOf('HmiMediaState') >= 0) {
+                            const sub = { proxy: { getValue: () => Promise.resolve({ totalSize: 0 }) }, shutdown() {} };
+                            setTimeout(() => {
+                                handlers.playerMetadata({ firstLineText: 'Cold Boot Song', firstLineType: 'TITLE', secondLineText: 'The Artist', secondLineType: 'ARTIST' });
+                            }, 5);
+                            return Promise.resolve(sub);
+                        }
+                        if (iface.indexOf('MediaPlayer') >= 0 && inst === 'CarPlayMedia') {
+                            return new Promise((resolve) => {
+                                carplayReady = () => {
+                                    const sub = {
+                                        proxy: {
+                                            getValue: (field) => {
+                                                if (field === 'currentItemMetadata') {
+                                                    return Promise.resolve([
+                                                        { key: 3, value: 'Cold Boot Song' },
+                                                        { key: 5, value: 'The Artist' },
+                                                        { key: 17, value: tmpCover },
+                                                    ]);
+                                                }
+                                                if (field === 'playerState') return Promise.resolve('PLAYER_STATE_PLAY');
+                                                return Promise.resolve(null);
+                                            },
+                                        },
+                                        shutdown() { carplayShutdowns++; },
+                                    };
+                                    resolve(sub);
+                                };
+                            });
+                        }
+                        return Promise.resolve({ proxy: { getValue: () => Promise.resolve(null) }, shutdown() {} });
+                    },
+                },
+            };
+            mtA.start(ctxA, null, { skipStalk: true, mismatchDelayMs: 30, probeStepMs: 25, coverRetryDelaysMs: [40, 80, 120] });
+            await wait(70); // let mismatchDelayMs fire while CarPlayMedia is still queued (!this._mpSub)
+            assert.strictEqual(carplayShutdowns, 0, 'cold-boot CarPlayMedia still connecting must NOT be killed by mismatch timer');
+            assert.strictEqual(mtA.activeMpInstance, 'CarPlayMedia', 'CarPlayMedia must remain active while connecting');
+            carplayReady();
+            await wait(120);
+            const snapA = mtA.snapshot(Date.now(), false);
+            assert(snapA.cover && snapA.cover.w > 0, 'cold-boot CarPlayMedia COVER_FILE must load automatically once proxy resolves');
+            assert.strictEqual(snapA.coverSource, 'file');
+            mtA.stop();
+
+            // Case B: HmiMediaState pushes empty coverArt on initial cold-boot subscribe and poll:empty on getValue,
+            // then pushes real PNG cover bytes on fresh second subscription (mirrors manual off->on widget toggle)
+            const mtB = new MediaTracker();
+            let hmiWatchCount = 0;
+            let hmiShutdownCount = 0;
+            const ctxB = {
+                signals: {
+                    watch(iface, inst, handlers) {
+                        if (iface.indexOf('HmiMediaState') >= 0) {
+                            const n = ++hmiWatchCount;
+                            const sub = {
+                                proxy: { getValue: () => Promise.resolve({ totalSize: 0 }) },
+                                shutdown() { hmiShutdownCount++; },
+                            };
+                            setTimeout(() => {
+                                handlers.playerMetadata({ firstLineText: 'Bluetooth Jam', firstLineType: 'TITLE', secondLineText: 'BT Artist', secondLineType: 'ARTIST' });
+                                if (n === 1) {
+                                    handlers.coverArt({ totalSize: 0, offset: 0, coverArt: [] });
+                                } else {
+                                    handlers.coverArt({ totalSize: iconPng.length, offset: 0, coverArtId: 99, coverArt: iconPng });
+                                }
+                            }, 5);
+                            return Promise.resolve(sub);
+                        }
+                        return Promise.resolve({ proxy: { getValue: () => Promise.resolve(null) }, shutdown() {} });
+                    },
+                },
+            };
+            mtB.start(ctxB, null, { skipStalk: true, mismatchDelayMs: 500, probeStepMs: 20, coverRetryDelaysMs: [25, 35, 80, 140] });
+            await wait(240);
+            const snapB = mtB.snapshot(Date.now(), false);
+            assert.strictEqual(hmiWatchCount, 2, 'MediaTracker must perform exactly one silent HmiMediaState re-subscribe for missing cold-boot art');
+            assert.strictEqual(hmiShutdownCount, 1, 'old HmiMediaState subscription must be cleanly shut down before re-subscribe');
+            assert(snapB.cover && snapB.cover.w > 0, 'one-shot silent re-subscribe must recover HmiMediaState coverArt');
+            assert.strictEqual(snapB.title, 'Bluetooth Jam', 'silent re-subscribe must never wipe visible track metadata');
+            mtB.stop();
+        } finally {
+            try { fs.unlinkSync(tmpCover); } catch (e) { /* ignore */ }
+        }
+
+        // Paused state in media widget must render neutral silver (zero orange/amber pixels in label & progress bar)
+        const { OverlayRenderer: PausedMediaRenderer, RIGHT_WIDGET_BASE: PM_BASE } = require(path.join(APP_DIR, 'overlay_renderer'));
+        const { Canvas: PMCanvas } = require(path.join(APP_DIR, 'lib', 'canvas'));
+        const pmr = new PausedMediaRenderer({ log: () => {} });
+        const pmCv = new PMCanvas(PM_BASE.w, PM_BASE.h);
+        pmr._paintRightMedia(pmCv, {
+            active: true, playing: false, source: 'CarPlay', title: 'Midnight City', artist: 'M83',
+            elapsedSec: 75, totalSec: 200, remainSec: 125, frac: 0.375, cover: null,
+        }, null, 1244, 88, { lang: 'en', showAlbum: false });
+        let orangePx = 0;
+        let neutralBarPx = 0;
+        for (let y = 402; y <= 454; y++) {
+            for (let x = 40; x <= 402; x++) {
+                const o = (y * pmCv.w + x) * 4;
+                const rr = pmCv.d[o], gg = pmCv.d[o + 1], bb = pmCv.d[o + 2], aa = pmCv.d[o + 3];
+                if (aa > 120 && rr > 210 && gg > 120 && bb < 110) orangePx++;
+                if (y >= 440 && y <= 451 && aa > 180 && rr >= 135 && gg >= 155 && bb >= 175 && Math.abs(rr - bb) <= 55) neutralBarPx++;
+            }
+        }
+        assert.strictEqual(orangePx, 0, 'paused media widget must use neutral color (zero orange/amber pixels)');
+        assert(neutralBarPx >= 200, 'paused progress bar must render neutral cool-silver fill (got ' + neutralBarPx + ')');
+    });
+
+    await test('HUD traffic segments survive >30s RTTI gaps, 2nd-half route ccp, single-span jams & fallback time in traffic', () => {
+        const {
+            HudAlertTracker,
+            decodeTrafficLine,
+            matchTrafficLineDetails,
+            decodeTrafficPopupArgs,
+            decodeNaviDelaySec,
+        } = require(path.join(APP_DIR, 'hud_alert_tracker'));
+        const { NavTracker } = require(path.join(APP_DIR, 'nav_tracker'));
+        const { measureHudTrafficPillHeight } = require(path.join(APP_DIR, 'hud_nav_renderer'));
+
+        // 1. decodeNaviDelaySec handles 30..59s (1 min), wrapped {value}, and rejects 0xFFFFFF/0xFFFD sentinels
+        assert.strictEqual(decodeNaviDelaySec(45), 45);
+        assert.strictEqual(decodeNaviDelaySec({ value: 240 }), 240);
+        assert.strictEqual(decodeNaviDelaySec(16777215), 0);
+        assert.strictEqual(decodeNaviDelaySec(65533), 0);
+
+        // 2. Second half of route (ccp=6000 <= totalLen*0.5=10000) countdown spans + TrafficWidgetPanel wrapper + tf.delay
+        const panelLine = decodeTrafficLine({
+            activeGuidedRoute: {
+                trafficLine: {
+                    ccpDistanceToHorizont: 6000,
+                    length: 20000,
+                    items: [
+                        { trafficFlow: { startDistanceToHorizont: 6000, endDistanceToHorizont: 5300, levelOfService: 'FREE_TRAFFIC_FLOW' } },
+                        {
+                            trafficFlow: {
+                                startDistanceToHorizont: 5300,
+                                endDistanceToHorizont: 3800,
+                                levelOfService: 'QUEUING_TRAFFIC',
+                                delay: { valid: true, timebase: 'MINUTES', duration: 5 },
+                            },
+                        },
+                        { trafficFlow: { startDistanceToHorizont: 3800, endDistanceToHorizont: 1000, levelOfService: 'FREE_TRAFFIC_FLOW' } },
+                    ],
+                },
+            },
+        });
+        assert(panelLine && panelLine.spans.length === 3, '2nd-half countdown TrafficWidgetPanel must decode all 3 spans ahead');
+        const singleDet = matchTrafficLineDetails(panelLine, 700, 1500);
+        assert(singleDet && singleDet.segments.length === 1 && singleDet.segments[0].flow === 'red',
+            'single-section real BMW jam must keep 1 red weighted segment instead of dropping <2');
+        assert.strictEqual(singleDet.delaySec, 300, 'TrafficWidget TrafficFlow.delay must extract 5 min (300s)');
+
+        // 3. TrafficWidget survives >30s RTTI gap (e.g. 2 min later) and enriches alert with ribbon + delay, then clears when route ends
+        const hat = new HudAlertTracker({ logPath: '' });
+        hat.feedTrafficLine({
+            activeGuidedRoute: {
+                trafficLine: {
+                    ccpDistanceToHorizont: 6000,
+                    length: 20000,
+                    items: [
+                        { trafficFlow: { startDistanceToHorizont: 5300, endDistanceToHorizont: 3800, levelOfService: 'QUEUING_TRAFFIC', delay: { valid: true, timebase: 'SECONDS', duration: 300 } } },
+                    ],
+                },
+            },
+        }, 10000);
+        const rawSummaryAlert = {
+            id: 'gel:traffic:I-280', source: 'guidance_traffic', icon: 'traffic', title: 'TRAFFIC AHEAD',
+            dist: '0.4', unit: 'mi', metres: 640, severity: 'amber', presentation: 'pill_only', inside: false,
+            traffic: { lengthM: 1500, lengthDist: '0.9', lengthUnit: 'mi', delaySec: 0, delayText: '', segments: null },
+        };
+        const snap2MinLater = hat.snapshot(130000, {
+            units: unitsMod.US_PRESET,
+            hudNav: { routeActive: true, navAlerts: [rawSummaryAlert], unknownEvents: [], hudSlots: '' },
+        });
+        assert(snap2MinLater.activeAlert && snap2MinLater.activeAlert.traffic.segments && snap2MinLater.activeAlert.traffic.segments.length === 1,
+            'TrafficWidget data must remain valid 2 minutes later while route stays active');
+        assert.strictEqual(snap2MinLater.activeAlert.traffic.delayText, '+5 min',
+            'TrafficWidget TrafficFlow.delay must populate missing delayText');
+        assert.strictEqual(measureHudTrafficPillHeight(snap2MinLater.activeAlert), 54,
+            'single-span real BMW flow data must render 54px progress ribbon pill');
+
+        // Ending route clears cached TrafficWidget line cleanly
+        hat.snapshot(131000, { units: unitsMod.US_PRESET, hudNav: { routeActive: false, navAlerts: [], unknownEvents: [], hudSlots: '' } });
+        const snapNoLine = hat.snapshot(132000, {
+            units: unitsMod.US_PRESET,
+            hudNav: {
+                routeActive: true,
+                navAlerts: [rawSummaryAlert],
+                trafficMessageCount: 1,
+                routeTrafficDelaySec: 360,
+                unknownEvents: [],
+                hudSlots: '',
+            },
+        });
+        assert.strictEqual(snapNoLine.activeAlert.traffic.segments, null, 'cleared TrafficWidget falls back cleanly to text-only pill');
+        assert.strictEqual(measureHudTrafficPillHeight(snapNoLine.activeAlert), 42, 'fallback text-only pill remains compact 42px');
+        assert.strictEqual(snapNoLine.activeAlert.traffic.delayText, '+6 min',
+            'single-jam fallback pill must pull estimated time from Guidance.nextDestinationInfo.delayTime');
+
+        // 4. TrafficInformation2 fallback estimates time in traffic from length + averageSpeed when eventDelay is 0
+        const popEst = decodeTrafficPopupArgs([{
+            showPopup: true,
+            popupType: 'WARNING',
+            trafficMessage: {
+                eventName: 'Traffic jam',
+                distanceToEvent: { rawDistance: 800, displayLength: 0.5, unit: 'MILE_US' },
+                eventLength: { rawDistance: 1600, displayLength: 1.0, unit: 'MILE_US' },
+                eventDelay: { valid: false, duration: 0 },
+                averageSpeed: { valid: true, value: 12, unit: 'KMH' },
+            },
+        }], 'traffic_popup2');
+        assert(popEst && popEst.alert && popEst.alert.traffic && popEst.alert.traffic.delaySec === 480,
+            'TrafficInformation2 must compute 480s (8 min) from 1.6 km @ 12 km/h when eventDelay is missing');
+
+        // 5. NavTracker exposes flowItems & nextDestinationInfo.delayTime for currentTrafficSituation enrichment
+        const nt = new NavTracker({ log: () => {} });
+        nt.feedField('guidance', 'guidanceState', 'ACTIVE', 1000);
+        nt.feedField('guidance', 'guidingProvider', 'BMW', 1000);
+        nt.feedField('guidance', 'nextDestinationInfo', { delayTime: 420 }, 1000);
+        nt.feedField('guidance', 'currentTrafficSituation', {
+            numberOfTrafficMessages: 1,
+            trafficFlow: 'RED',
+            trafficEvent: {
+                uid: 77,
+                distanceToDestination: 8000,
+                formattedDistance: { rawDistance: 500, distance: '0.3', unit: 'MILE_US' },
+                formattedLength: { rawDistance: 1200, distance: '0.7', unit: 'MILE_US' },
+                length: 1200,
+                description: { elements: [{ text: 'Traffic jam' }] },
+                delay: 0,
+            },
+        }, 1050);
+        nt.feedEvents({
+            GuidanceEventListError: 'NO_ERROR',
+            viewContent: [{
+                eventsInView: [
+                    { trafficFlowItem: { distanceToDestination: 8000, length: 700, flowStatus: 'YELLOW' } },
+                    { trafficFlowItem: { distanceToDestination: 7300, length: 500, flowStatus: 'RED' } },
+                ],
+            }],
+        }, 1060, 1055);
+        const navSnap = nt.snapshot(1100, 1100);
+        assert.strictEqual(navSnap.trafficMessageCount, 1);
+        assert.strictEqual(navSnap.routeTrafficDelaySec, 420);
+        assert.strictEqual(navSnap.flowItems.length, 2, 'NavTracker must expose live GuidanceEventList flowItems');
+
+        const hatFlow = new HudAlertTracker({ disableFileLog: true });
+        const snapEnriched = hatFlow.snapshot(1100, { units: unitsMod.US_PRESET, hudNav: navSnap });
+        assert(snapEnriched.activeAlert && snapEnriched.activeAlert.traffic &&
+            Array.isArray(snapEnriched.activeAlert.traffic.segments) && snapEnriched.activeAlert.traffic.segments.length === 2,
+            'currentTrafficSituation alert must be enriched with GuidanceEventList flowItems segments');
+        assert.strictEqual(snapEnriched.activeAlert.traffic.delayText, '+7 min',
+            'currentTrafficSituation alert without per-event delay must fall back to nextDestinationInfo.delayTime');
+        assert.strictEqual(measureHudTrafficPillHeight(snapEnriched.activeAlert), 54,
+            'enriched currentTrafficSituation alert must render 54px segmented progress pill');
+    });
+
+    /* 49. Standalone lib/ runtime, HmiText, carclock, SafeBoot & zero kit/* app imports */
+    await test('Owned lib/ runtime (Settings, HmiText, carclock, SafeBoot) works cleanly with zero ./kit/* app imports', async () => {
+        const appFiles = fs.readdirSync(APP_DIR).filter((f) => f.endsWith('.js'));
+        appFiles.forEach((f) => {
+            const code = fs.readFileSync(path.join(APP_DIR, f), 'utf8');
+            assert(!/require\(['"]\.\/kit\//.test(code), f + ' must not require ./kit/*');
+        });
+
+        const { HmiText, SLOT_COUNT } = require(path.join(APP_DIR, 'lib', 'hmi_text'));
+        assert.strictEqual(SLOT_COUNT, 128);
+        const written = [];
+        const bundleStrings = {};
+        const fakeComp = {
+            getStringBundle: () => ({ setStrings: (s) => { Object.assign(bundleStrings, s); return Promise.resolve(); } }),
+            setValue: (a, b, c, d) => { written.push([a, b, c, d]); return Promise.resolve(); },
+        };
+        const ht = new HmiText();
+        await ht.set(fakeComp, 'ROW1', 0, 'Text', 'Plain ASCII');
+        await ht.set(fakeComp, 'ROW2', 0, 'Text', 'Español 中文');
+        await ht.set(fakeComp, 'DD1', null, 'HeaderText', 'Idioma');
+        assert.deepStrictEqual(written[0], [0, 'Text', 'Plain ASCII', 'Text']);
+        assert.strictEqual(written[1][3], 'StringId');
+        assert.strictEqual(bundleStrings[written[1][2]], 'Español 中文');
+        assert.deepStrictEqual(written[2], ['HeaderText', 'Idioma', 'Text', undefined]);
+
+        const carclock = require(path.join(APP_DIR, 'lib', 'carclock'));
+        assert.strictEqual(carclock.tzOf(-480), 'CAR8');
+        assert.strictEqual(carclock.tzOf(120), 'CAR-2');
+        assert.strictEqual(carclock.tzOf(330), 'CAR-5:30');
+        const utcNoon = Date.UTC(2026, 5, 1, 12, 0, 0);
+        assert.strictEqual(carclock.offsetOf({ statusDisplayClockTimeDate: 1, displayHour: 5, displayMinute: 0, displaySecond: 0 }, utcNoon), -420);
+        assert.strictEqual(carclock.offsetOf({ statusDisplayClockTimeDate: 15, displayHour: 5, displayMinute: 0 }, utcNoon), null);
+
+        const { SafeBoot } = require(path.join(APP_DIR, 'lib', 'safeboot'));
+        const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-lib-rt-'));
+        try {
+            const sb = new SafeBoot(tmpDir);
+            assert.strictEqual(sb.begin().safe, false);
+            sb.fail(new Error('boom 1'));
+            assert.strictEqual(sb.begin().safe, false);
+            sb.fail(new Error('boom 2'));
+            assert.strictEqual(sb.begin().safe, true);
+            sb.retry();
+            assert.strictEqual(sb.ok(), true);
+            assert.strictEqual(sb.begin().safe, false);
+            sb.stopped();
+            assert.strictEqual(sb.begin().fails, 0);
+
+            const { Settings } = require(path.join(APP_DIR, 'lib', 'runtime'));
+            const st = new Settings([
+                { key: 'a', type: 'bool', default: true },
+                { key: 'b', type: 'choice', default: 'x', options: [['x', 'X'], ['y', 'Y']], aliases: { old: 'y' } },
+            ], tmpDir, { info: () => {}, warn: () => {}, error: () => {} });
+            assert.strictEqual(st.get('a'), true);
+            st.set('b', 'y', 'user');
+            const st2 = new Settings(st.schema, tmpDir, { info: () => {}, warn: () => {}, error: () => {} });
+            assert.strictEqual(st2.get('b'), 'y');
+        } finally {
+            fs.readdirSync(tmpDir).forEach((f) => { try { fs.unlinkSync(path.join(tmpDir, f)); } catch (e) {} });
+            try { fs.rmdirSync(tmpDir); } catch (e) {}
+        }
+    });
+
+    /* 50. Native BMW iDrive 7 RHMI Sliders (LT_Slider_LeftJustified_Fill_Steps) */
+    await test('Native RHMI sliders build cleanly, respond to step turns, format live units & localize cleanly', async () => {
+        const id7Dir = path.join(ROOT, 'dist', 'cluster_metrics', 'source', 'rhmiData', 'uiDescriptions', 'ID7');
+        const xml = fs.readFileSync(path.join(id7Dir, 'application.xml'), 'utf8');
+        const uiDesc = JSON.parse(fs.readFileSync(path.join(id7Dir, 'uiDescription.json'), 'utf8'));
+
+        const sliderMatches = xml.match(/type="slider" widget="LT_Slider_LeftJustified_Fill_Steps"/g) || [];
+        assert.strictEqual(sliderMatches.length, 8, 'Expected all 8 numeric settings as native LT_Slider_LeftJustified_Fill_Steps');
+
+        const byName = {};
+        Object.values(uiDesc.containers).forEach((cont) => {
+            Object.values(cont.components || {}).forEach((c) => { byName[c.name] = c; });
+        });
+        [
+            ['SET_COLDOILC', 4, false],
+            ['SET_OILWARNC', 7, false],
+            ['SET_COOLANTWARNC', 6, false],
+            ['SET_GEARBOXWARNC', 7, false],
+            ['SET_HUDNUDGEX', 8, true],
+            ['SET_HUDNUDGEY', 8, true],
+            ['SET_CLUSTERNUDGEX', 6, true],
+            ['SET_CLUSTERNUDGEY', 6, true],
+        ].forEach((row) => {
+            const c = byName[row[0]];
+            assert(c && c.type === 'slider', row[0] + ' must be native slider in uiDescription.json');
+            assert.strictEqual(c.rows[0].MinValue.value, 0);
+            assert.strictEqual(c.rows[0].MaxValue.value, row[1]);
+            assert.strictEqual(c.rows[0].NumberOfSteps.value, row[1]);
+            assert.strictEqual(c.rows[0].MiddleIndicatorVisible.value, row[2]);
+            assert.strictEqual(c.rows[0].TextDescriptionVisible.value, true);
+        });
+
+        const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-slider-e2e-'));
+        const dataDir = path.join(tmpDir, 'data');
+        fs.mkdirSync(dataDir);
+        const builtRoot = path.join(ROOT, 'dist', 'cluster_metrics');
+        const prevIpc = process.env.CLUSTER_INFO_DIR;
+        const prevSock = process.env.CLUSTER_METRICS_SOCKET;
+        const prevBench = process.env.CLUSTER_METRICS_BENCH;
+        process.env.CLUSTER_INFO_DIR = path.join(tmpDir, 'no-ipc');
+        process.env.CLUSTER_METRICS_SOCKET = path.join(tmpDir, 'unused.sock');
+        process.env.CLUSTER_METRICS_BENCH = '1';
+
+        const hu = headUnit(builtRoot, {
+            live: true, dataDir, sets: { demo: 'on', enabled: true, unitSystem: 'us', language: 'en' },
+            log: { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} },
+        });
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        try {
+            hu.start();
+            await wait(120);
+
+            // Initial US-unit coldOilC slider (75°C -> 167°F, step 2) and centered HUD offset (0 px, step 4)
+            const oilComp = hu.ui.comp('SET_COLDOILC');
+            const hudXComp = hu.ui.comp('SET_HUDNUDGEX');
+            const clusXComp = hu.ui.comp('SET_CLUSTERNUDGEX');
+            assert.strictEqual(oilComp.cells['0:Value'], 2, 'coldOilC default 75C must map to step 2');
+            assert.strictEqual(oilComp.cells['0:TextDescription'], 'Warm oil threshold: 167\u00b0F');
+            assert.strictEqual(hudXComp.cells['0:Value'], 4, 'hudNudgeX default 0 must map to center step 4');
+            assert.strictEqual(hudXComp.cells['0:TextDescription'], 'HUD horizontal offset: 0 px');
+            assert.strictEqual(clusXComp.cells['0:Value'], 3, 'clusterNudgeX default 0 must map to center step 3');
+
+            // Turn HUD horizontal slider right (+10 px -> step 5) and left twice (-10 px -> step 3)
+            hudXComp.turn(+1);
+            await wait(30);
+            assert.strictEqual(hu.settings.get('hudNudgeX'), 10);
+            assert.strictEqual(hudXComp.cells['0:TextDescription'], 'HUD horizontal offset: +10 px');
+            hudXComp.turn(-1);
+            hudXComp.turn(-1);
+            await wait(30);
+            assert.strictEqual(hu.settings.get('hudNudgeX'), -10);
+            assert.strictEqual(hudXComp.cells['0:TextDescription'], 'HUD horizontal offset: -10 px');
+
+            // Switch units to Metric and turn warm oil threshold slider to 80°C (step 3)
+            hu.ui.comp('SET_UNITSYSTEM').emit('action', { row: 2 }); // metric
+            await wait(30);
+            assert.strictEqual(oilComp.cells['0:TextDescription'], 'Warm oil threshold: 75\u00b0C');
+            oilComp.turn(+1);
+            await wait(30);
+            assert.strictEqual(hu.settings.get('coldOilC'), 80);
+            assert.strictEqual(oilComp.cells['0:TextDescription'], 'Warm oil threshold: 80\u00b0C');
+
+            // Switch language to Spanish -> slider TextDescription updates live to Spanish
+            hu.ui.comp('SET_LANGUAGE').emit('action', { row: 2 }); // es
+            await wait(50);
+            assert.strictEqual(oilComp.cells['0:TextDescription'], 'Umbral de aceite caliente: 80\u00b0C');
+            assert.strictEqual(hudXComp.cells['0:TextDescription'], 'Desplazamiento horizontal HUD: -10 px');
+        } finally {
+            if (hu.ctx && typeof hu.ctx.stop === 'function') hu.ctx.stop();
+            if (prevIpc === undefined) delete process.env.CLUSTER_INFO_DIR; else process.env.CLUSTER_INFO_DIR = prevIpc;
+            if (prevSock === undefined) delete process.env.CLUSTER_METRICS_SOCKET; else process.env.CLUSTER_METRICS_SOCKET = prevSock;
+            if (prevBench === undefined) delete process.env.CLUSTER_METRICS_BENCH; else process.env.CLUSTER_METRICS_BENCH = prevBench;
+            try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (e) {}
+        }
+    });
+
+    await test('BasicDataSet gearbox temp applies -48C BN2020 offset, ignores 255 sentinel, and prioritizes fresh EGS UDS', async () => {
+        const watchers = {};
+        const fakeSignals = {
+            watch(iface, _inst, handlers) {
+                watchers[iface] = handlers;
+                return { close() {} };
+            },
+        };
+        let egsReply = [0x62, 0x60, 0x00, 122]; // 82C
+        const fakeDiag = {
+            available: true,
+            busy: 0,
+            parked: false,
+            stats: { sent: 0, replies: 0, missed: 0, blocked: 0 },
+            init: async () => {},
+            silent: () => false,
+            wake: () => {},
+            cancel: () => {},
+            physical: async (ecu, sid, data) => {
+                if (ecu === 24 && sid === 0x22 && data[0] === 0x60 && data[1] === 0x00) return egsReply;
+                return null;
+            },
+        };
+        const appSpecGbx = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'app.json'), 'utf8'));
+        const ctxStub = {
+            log: { info: () => {}, warn: () => {}, error: () => {} },
+            spec: appSpecGbx,
+            settings: { values: { demo: 'off', vehicle: 'auto' }, get: (k) => (k === 'demo' ? 'off' : (k === 'enabled' ? true : 'auto')) },
+            signals: fakeSignals,
+        };
+        const hub = new SignalHub(ctxStub, {
+            diagLink: fakeDiag,
+            ipcDir: path.join(os.tmpdir(), 'nonexistent-gbx-ipc-' + process.pid),
+            edriveWantedPath: path.join(os.tmpdir(), 'nonexistent-gbx-wanted-' + process.pid + '.json'),
+        });
+        hub.start();
+        try {
+            const bds = watchers['de.bmw.infrastructure.analytics.BasicDataSet'];
+            assert(bds && typeof bds.basicDataSet === 'function', 'BasicDataSet watcher must be registered');
+
+            // Sentinel 255 must be ignored
+            bds.basicDataSet({ valueTemperatureTransmissionOil: 255 });
+            assert.strictEqual(hub.snapshot(Date.now()).gearboxOilC, null, '255 sentinel must not populate gearboxOilC');
+
+            // Raw 128 -> 128 - 48 = 80C when EGS has not answered yet
+            bds.basicDataSet({ valueTemperatureTransmissionOil: 128 });
+            assert.strictEqual(hub.snapshot(Date.now()).gearboxOilC, 80, 'raw 128 must decode to 80C (raw - 48)');
+
+            // Fresh EGS UDS (82C) overrides BDS (even when BDS updates to 138 -> 90C)
+            await hub.pollNow();
+            bds.basicDataSet({ valueTemperatureTransmissionOil: 138 });
+            assert.strictEqual(hub.snapshot(Date.now()).gearboxOilC, 82, 'fresh EGS UDS reading must take priority over BDS');
+
+            // Once EGS goes stale (> 20s) and BDS has moved, BDS fallback (90C) applies
+            assert.strictEqual(hub.snapshot(Date.now() + 25000).gearboxOilC, 90, 'moving BDS fallback must apply after EGS ages out');
+        } finally {
+            hub.stop();
+        }
+    });
+
+    await test('Issue #11 charging sleep guard: VehicleCondition=15 never wakes UDS, Lifecycle *_USER_OFF & locked charging release cluster/HUD layers', async () => {
+        const watchers = {};
+        const logs = [];
+        const fakeSignals = {
+            watch(iface, inst, handlers) {
+                watchers[iface + '@' + inst] = handlers;
+                return { close() {} };
+            },
+        };
+        let udsSent = 0;
+        let wakeCalls = 0;
+        const fakeDiag = {
+            available: true,
+            busy: 0,
+            parked: false,
+            stats: { sent: 0, replies: 0, missed: 0, blocked: 0 },
+            init: async () => {},
+            silent: () => false,
+            wake: () => { wakeCalls++; },
+            cancel: () => {},
+            physical: async () => { udsSent++; return null; },
+        };
+        const tmpWanted = path.join(os.tmpdir(), 'sleep-issue11-wanted-' + process.pid + '.json');
+        try { fs.unlinkSync(tmpWanted); } catch (e) {}
+        const appSpecSleep = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'app.json'), 'utf8'));
+        const ctxStub = {
+            log: { info: (m) => logs.push(String(m)), warn: () => {}, error: () => {} },
+            spec: appSpecSleep,
+            settings: { values: { demo: 'off', vehicle: 'phev', enabled: true }, get: (k) => (k === 'demo' ? 'off' : (k === 'vehicle' ? 'phev' : true)) },
+            signals: fakeSignals,
+        };
+        const hub = new SignalHub(ctxStub, {
+            diagLink: fakeDiag,
+            ipcDir: path.join(os.tmpdir(), 'nonexistent-sleep-ipc-' + process.pid),
+            edriveWantedPath: tmpWanted,
+        });
+        let sleepCallbacks = 0;
+        hub.onSleepStateChange = () => { sleepCallbacks++; };
+        hub.start();
+        await new Promise((res) => setTimeout(res, 20)); // allow watchPower Promise to attach
+
+        const r = new OverlayRenderer({
+            allowPanel: false,
+            confDir: path.join(os.tmpdir(), 'nonexistent-sleep-conf-' + process.pid),
+            log: { info: (m) => logs.push(String(m)), warn: () => {}, error: () => {} },
+        });
+        const eff = { evKmPerKwh: null, fuelLPer100km: null, isDfco: false };
+        const prof = { vehicleType: 'phev', engineOn: false, mode: 'ev_drive', isEv: true, isCold: false, coldCeilingRpm: null, alert: null };
+
+        try {
+            const vc = watchers['de.bmw.infrastructure.VehicleCondition@1'];
+            const lc = watchers['de.bmw.infotainment.lifecycle.lifecycle.Lifecycle@Front'];
+            assert(vc && typeof vc.VehicleCondition === 'function', 'VehicleCondition watcher must exist');
+            assert(lc && typeof lc.powerStateDetailed === 'function', 'Lifecycle powerStateDetailed watcher must exist');
+
+            // 1. Driver inside car while plugged in (WOHNEN = 5, FULL_ON_USER_ON): active & rendering
+            vc.VehicleCondition({ statusConditionVehicle: 5 });
+            lc.powerStateDetailed({ powerStateDetailed: 'FULL_ON_USER_ON' });
+            const snapAwake = hub.snapshot(Date.now());
+            assert.strictEqual(snapAwake.sleepActive, false);
+            r.render({ telemetry: snapAwake, units: unitsMod.US_PRESET, profile: prof, efficiency: eff }, { enabled: true }, Date.now());
+            assert.strictEqual(r.lastSummary.panelAllowed, true, 'panel 0x203 active while user is in car');
+            assert.strictEqual(r.lastSummary.showHud, true, 'HUD active while user is in car');
+
+            // 2. Driver locks car during PHEV charging (STANDFUNKTIONEN_KUNDE_NICHT_IM_FZG = 3, COMMUNICATION_MODE_USER_OFF)
+            try { fs.unlinkSync(tmpWanted); } catch (e) {}
+            udsSent = 0;
+            wakeCalls = 0;
+            vc.VehicleCondition({ statusConditionVehicle: 3 });
+            lc.powerStateDetailed({ powerStateDetailed: 'COMMUNICATION_MODE_USER_OFF' });
+            const snapChgLocked = hub.snapshot(Date.now());
+            assert.strictEqual(snapChgLocked.carLocked, true);
+            assert.strictEqual(snapChgLocked.huOff, true);
+            assert.strictEqual(snapChgLocked.sleepActive, true);
+            await hub.pollNow();
+            hub._scanIpc();
+            assert.strictEqual(udsSent, 0, 'no UDS requests may be sent while locked/charging');
+            assert.strictEqual(fs.existsSync(tmpWanted), false, 'edrive wanted IPC must not be written while locked/charging');
+
+            r.render({ telemetry: snapChgLocked, units: unitsMod.US_PRESET, profile: prof, efficiency: eff }, { enabled: true }, Date.now());
+            assert.strictEqual(r.lastSummary.panelAllowed, false, 'panel 0x203 MUST be released while locked/charging so KOMBI can sleep');
+            assert.strictEqual(r.lastSummary.showHud, false, 'HUD 0x323 MUST be released while locked/charging');
+            assert.strictEqual(r.lastSummary.sleepYield, true);
+            Object.keys(r.layers).forEach((name) => {
+                assert.strictEqual(r.layers[name].visible, false, 'layer ' + name + ' must be hidden during sleep');
+            });
+
+            // 3. Body bus shuts down and sends VehicleCondition = 15 (SIGNAL_UNBEFUELLT) -> MUST NOT unlock or call wakeUds!
+            vc.VehicleCondition({ statusConditionVehicle: 15 });
+            vc.vehicleConditionNoCrc({ statusConditionVehicle: 'SIGNAL_UNBEFUELLT' });
+            assert.strictEqual(wakeCalls, 0, 'VehicleCondition=15 MUST NEVER call wakeUds()');
+            const snapShuttingDown = hub.snapshot(Date.now());
+            assert.strictEqual(snapShuttingDown.carLocked, true, 'VehicleCondition=15 must keep carLocked=true');
+            assert.strictEqual(snapShuttingDown.sleepActive, true, 'VehicleCondition=15 must keep sleepActive=true');
+
+            // 4. Ignition ending (12) + huOff -> both copies go 15 -> ignition expires after 3001ms -> sleepActive flips true!
+            vc.VehicleCondition({ statusConditionVehicle: 12 });
+            vc.vehicleConditionNoCrc({ statusConditionVehicle: 12 });
+            const tIgn = Date.now();
+            assert.strictEqual(hub.isSleepActive(tIgn), false, 'state 12 keeps awake briefly while ignition ending');
+            vc.VehicleCondition({ statusConditionVehicle: 15 });
+            vc.vehicleConditionNoCrc({ statusConditionVehicle: 15 });
+            assert.strictEqual(hub.isSleepActive(tIgn + 3500), true, 'stale ignition=12 must expire after 3001ms once unavailable');
+
+            // 5. Driver returns and unlocks (WOHNEN = 5, WELCOME_SCREEN) -> immediately restores!
+            vc.VehicleCondition({ statusConditionVehicle: 5 });
+            lc.powerStateDetailed({ powerStateDetailed: 'WELCOME_SCREEN' });
+            const snapWake = hub.snapshot(Date.now());
+            assert.strictEqual(snapWake.sleepActive, false);
+            r.render({ telemetry: snapWake, units: unitsMod.US_PRESET, profile: prof, efficiency: eff }, { enabled: true }, Date.now());
+            assert.strictEqual(r.lastSummary.panelAllowed, true, 'panel 0x203 must restore immediately when driver unlocks');
+            assert(sleepCallbacks >= 2, 'onSleepStateChange should fire on sleep/wake transitions');
+            assert(logs.some((l) => l.indexOf('[sleep-diag]') >= 0), 'transition-only [sleep-diag] logs must be emitted');
+        } finally {
+            hub.stop();
+            try { fs.unlinkSync(tmpWanted); } catch (e) {}
+        }
+    });
+
+    /* 53. Optional cluster phone-call yield (disabled by default, 2s post-call hold, shared call watcher) */
+    await test('Optional cluster phone-call yield defaults off, yields cluster when enabled, and preserves HUD call yield', () => {
+        const appJson = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'app.json'), 'utf8'));
+        const callYieldDef = (appJson.settings || []).find((s) => s.key === 'clusterCallYield');
+        assert(callYieldDef && callYieldDef.type === 'bool' && callYieldDef.default === false,
+            'clusterCallYield setting must exist and default to false');
+
+        const { decodeCallState } = require(path.join(APP_DIR, 'hud_alert_tracker'));
+        assert.strictEqual(decodeCallState({ aggregatedCallState: 'INCOMING' }), 1);
+        assert.strictEqual(decodeCallState({ callState: 'RINGING' }), 1);
+        assert.strictEqual(decodeCallState({ value: 'CONNECTED' }), 2);
+        assert.strictEqual(decodeCallState('OUTGOING'), 3);
+        assert.strictEqual(decodeCallState('ON_HOLD'), 4);
+        assert.strictEqual(decodeCallState('IDLE'), 0);
+
+        const watchers = {};
+        let callSubCount = 0;
+        const settingsValues = { enabled: true, displayTarget: 'cluster', demo: 'off', clusterCallYield: false };
+        const fakeCtx = {
+            log: { info() {}, warn() {}, error() {}, debug() {} },
+            settings: { values: settingsValues, get: (k) => settingsValues[k] },
+            signals: {
+                watch: (iface, inst, handlers) => {
+                    if (iface.indexOf('ConnectivityAggregator') !== -1) callSubCount++;
+                    watchers[iface] = handlers;
+                    return { stop: () => {}, shutdown: () => {} };
+                },
+                proxy: () => Promise.resolve(null),
+                on: () => {},
+            },
+        };
+        const hub = new SignalHub(fakeCtx, { disableFileLog: true });
+        let callEvents = 0;
+        hub.onCallStateChange = () => { callEvents++; };
+        try {
+            hub.start();
+            // Cluster-only with clusterCallYield=false -> zero ConnectivityAggregator subscription
+            hub.syncDemand(settingsValues);
+            assert.strictEqual(hub.activeWatchers().callState, false, 'callState watcher stays off when HUD off and clusterCallYield=false');
+            assert.strictEqual(callSubCount, 0);
+
+            // Enable HUD + clusterCallYield -> exactly ONE shared ConnectivityAggregator subscription
+            settingsValues.displayTarget = 'both';
+            settingsValues.clusterCallYield = true;
+            hub.syncDemand(settingsValues);
+            assert.strictEqual(hub.activeWatchers().callState, true);
+            assert.strictEqual(callSubCount, 1, 'must share a single ConnectivityAggregator watcher between SignalHub and HudAlertTracker');
+
+            const r = new OverlayRenderer({ info() {}, warn() {} }, { isBench: false });
+            const prof = new VehicleProfile().evaluate({ speedKmh: 50, rpm: 0, hvKw: 12, soc: 70, smeAnswered: true, stage: 'D', gear: 4 }, {}, unitsMod.US_PRESET, 10000);
+            const eff = { evKmPerKwh: 5.5, fuelLPer100km: null, isDfco: false };
+
+            // Incoming call -> snapshot reports callActive + callHoldActive + HUD alert yield
+            hub.feedCallState({ aggregatedCallState: 'INCOMING' }, 10000);
+            assert.strictEqual(callEvents, 1);
+            const snapRing = hub.snapshot(10000);
+            assert.strictEqual(snapRing.callActive, true);
+            assert.strictEqual(snapRing.callRinging, true);
+            assert.strictEqual(snapRing.callHoldActive, true);
+            assert.strictEqual(snapRing.hudAlerts.yieldHud, true, 'HUD incoming-call yield still works via shared watcher');
+
+            // Default (clusterCallYield=false) MUST NOT hide cluster panel during call
+            r.render({ telemetry: snapRing, units: unitsMod.US_PRESET, profile: prof, efficiency: eff }, { enabled: true, clusterCallYield: false }, 10000);
+            assert.strictEqual(r.lastSummary.phoneCallYield, false);
+            assert.strictEqual(r.lastSummary.panelAllowed, true, 'default clusterCallYield=false keeps cluster panel visible');
+
+            // Opt-in (clusterCallYield=true) yields cluster panel during ringing & active call + 2s hold after hangup
+            r.render({ telemetry: snapRing, units: unitsMod.US_PRESET, profile: prof, efficiency: eff }, { enabled: true, clusterCallYield: true }, 10000);
+            assert.strictEqual(r.lastSummary.phoneCallYield, true);
+            assert.strictEqual(r.lastSummary.panelAllowed, false, 'clusterCallYield=true yields cluster panel during call');
+
+            hub.feedCallState({ aggregatedCallState: 'ACTIVE' }, 12000);
+            r.render({ telemetry: hub.snapshot(15000), units: unitsMod.US_PRESET, profile: prof, efficiency: eff }, { enabled: true, clusterCallYield: true }, 15000);
+            assert.strictEqual(r.lastSummary.panelAllowed, false, 'clusterCallYield=true yields during active call');
+
+            // Hang up -> holds for 2s, then restores cleanly
+            hub.feedCallState({ aggregatedCallState: 'DISCONNECTED' }, 20000);
+            const snapHold = hub.snapshot(21500);
+            assert.strictEqual(snapHold.callActive, false);
+            assert.strictEqual(snapHold.callHoldActive, true, '2s post-call hold keeps cluster yielded while BMW clears call card');
+            r.render({ telemetry: snapHold, units: unitsMod.US_PRESET, profile: prof, efficiency: eff }, { enabled: true, clusterCallYield: true }, 21500);
+            assert.strictEqual(r.lastSummary.panelAllowed, false);
+
+            const snapAfter = hub.snapshot(22500);
+            assert.strictEqual(snapAfter.callHoldActive, false);
+            r.render({ telemetry: snapAfter, units: unitsMod.US_PRESET, profile: prof, efficiency: eff }, { enabled: true, clusterCallYield: true }, 22500);
+            assert.strictEqual(r.lastSummary.panelAllowed, true, 'cluster panel restores after 2s post-call hold');
+
+            // Stale ringing guard (>120s stuck INCOMING) clears automatically
+            hub.feedCallState({ aggregatedCallState: 'INCOMING' }, 30000);
+            assert.strictEqual(hub.snapshot(30000 + 125000).callActive, false, 'stale ringing >120s must auto-clear');
+        } finally {
+            hub.stop();
+        }
+    });
+
+    /* 54. Cached left-trim gear digit next to D, BEV hide & M-cluster guard */
+    await test('Gear digit left-trims flush to x=1461 with 1-time per-digit cache, hides on BEV, and guards M-clusters cleanly', () => {
+        const { decodeMDriveGearbox } = require(path.join(APP_DIR, 'signals'));
+        assert.strictEqual(decodeMDriveGearbox({ displayProgramGearbox: 'D_PROGRAMM' }).drivelogicActive, false);
+        assert.strictEqual(decodeMDriveGearbox({ displayProgramGearbox: 'S_MINUS_PROGRAMM', displayDriveLogicGearbox: 'DUNKELSCHALTUNG' }).drivelogicActive, false);
+        assert.strictEqual(decodeMDriveGearbox({ displayProgramGearbox: 0, displayDriveLogicGearbox: 15 }).drivelogicActive, false);
+        assert.strictEqual(decodeMDriveGearbox({ displayProgramGearbox: 'S_MINUS_PROGRAMM', displayDriveLogicGearbox: '_2' }).drivelogicActive, true);
+        assert.strictEqual(decodeMDriveGearbox({ displayProgramGearbox: 1, displayDriveLogicGearbox: 3 }).drivelogicActive, true);
+
+        const r = new OverlayRenderer({ allowPanel: true });
+        const baseModel = {
+            units: unitsMod.US_PRESET,
+            profile: { vehicleType: 'phev', engineOn: false, mode: 'ev_drive', isEv: true, isCold: false, coldCeilingRpm: null, alert: null },
+            efficiency: { evKmPerKwh: 5.8, fuelLPer100km: null, isDfco: false },
+            telemetry: { speedKmh: 65, rpm: 0, hvKw: 12, soc: 70, soc12: 86, cabinTempC: 22, oilTempC: 50, coolantTempC: 72, stage: 'D', program: 'D', gear: 1, mdriveActive: false },
+        };
+
+        // 1. All digits 1..8 left-trim flush to local x=0 (world x=1461) and cache once per digit
+        for (let pass = 0; pass < 3; pass++) {
+            for (let g = 1; g <= 8; g++) {
+                baseModel.telemetry.gear = g;
+                r.render(baseModel, { enabled: true, gearDisplay: 'next_to_d', clusterLayout: 'auto' }, 1000 + pass * 100 + g);
+                assert.strictEqual(r.layers.gear_d.visible, true);
+                assert.strictEqual(r.layers.gear_d.rect.x, 1461);
+                const d = r.layers.gear_d.cv.d;
+                const w = r.layers.gear_d.rect.w;
+                const h = r.layers.gear_d.rect.h;
+                let minPx = w;
+                for (let py = 0; py < h; py++) {
+                    for (let px = 0; px < minPx; px++) {
+                        if (d[(py * w + px) * 4 + 3] > 0) {
+                            minPx = px;
+                            break;
+                        }
+                    }
+                }
+                assert.strictEqual(minPx, 0, 'digit ' + g + ' must have first inked pixel flush at local x=0 (world 1461), got ' + minPx);
+            }
+        }
+        assert.strictEqual(r._gearDigitCacheStats.misses, 8, 'must rasterize & alpha-trim each digit 1..8 exactly once');
+        assert.strictEqual(r._gearDigitCacheStats.hits, 16, 'repeated renders must hit cached digit bitmaps');
+
+        // 2. BEV automatically hides gear_d and suppresses gear display
+        baseModel.telemetry.gear = 4;
+        const bevModel = Object.assign({}, baseModel, {
+            profile: Object.assign({}, baseModel.profile, { vehicleType: 'bev' }),
+        });
+        r.render(bevModel, { enabled: true, gearDisplay: 'next_to_d', clusterLayout: 'auto' }, 2000);
+        assert.strictEqual(r.layers.gear_d.visible, false, 'BEV must hide gear_d');
+        assert.strictEqual(r.lastSummary.gearDisplay, 'off');
+
+        // 3. Real M Drivelogic (mdriveActive=true) in auto mode moves gear from next_to_d -> below_speed
+        const mModel = Object.assign({}, baseModel, {
+            telemetry: Object.assign({}, baseModel.telemetry, { mdriveActive: true }),
+        });
+        r.render(mModel, { enabled: true, gearDisplay: 'next_to_d', clusterLayout: 'auto' }, 2100);
+        assert.strictEqual(r.lastSummary.mClusterSafe, true);
+        assert.strictEqual(r.lastSummary.gearDisplay, 'below_speed');
+        assert.strictEqual(r.layers.gear_d.visible, false, 'M-cluster guard must hide gear_d to protect GEAR_WIN');
+        assert.strictEqual(r.layers.below_speed.visible, true, 'gear moves cleanly to below_speed');
+
+        // 4. Explicit 'standard' overrides auto M-guard; explicit 'm_compat' enables M-guard on non-M cars (e.g. coded M gauges)
+        r.render(mModel, { enabled: true, gearDisplay: 'next_to_d', clusterLayout: 'standard' }, 2200);
+        assert.strictEqual(r.lastSummary.mClusterSafe, false);
+        assert.strictEqual(r.layers.gear_d.visible, true);
+
+        r.render(baseModel, { enabled: true, gearDisplay: 'next_to_d', clusterLayout: 'm_compat' }, 2300);
+        assert.strictEqual(r.lastSummary.mClusterSafe, true);
+        assert.strictEqual(r.lastSummary.gearDisplay, 'below_speed');
+        assert.strictEqual(r.layers.gear_d.visible, false);
+    });
+
+    /* 55. Adaptive 3-pocket Cabin Temp placement (US PHEV stays 1488, Metric PHEV/BEV/M-guard -> 1170, ICE -> 1712) */
+    await test('Adaptive cabin_temp placement keeps US PHEV at 1488, moves Metric PHEV/BEV/M-guard to 1170 & ICE to 1712', () => {
+        const { resolveCabinTempX } = require(path.join(APP_DIR, 'overlay_renderer'));
+        assert.strictEqual(resolveCabinTempX({ vehicleType: 'phev', tempUnit: 'F', mClusterSafe: false }), 1488);
+        assert.strictEqual(resolveCabinTempX({ vehicleType: 'phev', tempUnit: 'C', mClusterSafe: false }), 1170);
+        assert.strictEqual(resolveCabinTempX({ vehicleType: 'phev', tempUnit: 'F', mClusterSafe: true }), 1170);
+        assert.strictEqual(resolveCabinTempX({ vehicleType: 'bev', tempUnit: 'F', mClusterSafe: false }), 1170);
+        assert.strictEqual(resolveCabinTempX({ vehicleType: 'ice', tempUnit: 'C', mClusterSafe: false }), 1712);
+        assert.strictEqual(resolveCabinTempX({ vehicleType: 'ice', tempUnit: 'F', mClusterSafe: false }), 1712);
+        assert.strictEqual(resolveCabinTempX({ vehicleType: 'ice', tempUnit: 'C', mClusterSafe: true }), 1712);
+
+        const r = new OverlayRenderer({ allowPanel: true });
+        const mkModel = (vt, unitsObj, mdriveActive) => ({
+            units: unitsObj,
+            profile: { vehicleType: vt, engineOn: vt === 'ice', mode: vt === 'ice' ? 'gas_warm' : 'ev_drive', isEv: vt !== 'ice', isCold: false, coldCeilingRpm: null, alert: null },
+            efficiency: { evKmPerKwh: 5.5, fuelLPer100km: 7.4, isDfco: false },
+            telemetry: { speedKmh: 60, rpm: vt === 'ice' ? 1800 : 0, hvKw: 10, soc: 65, soc12: 86, cabinTempC: 21.5, cabinHvacMode: 'cooling', oilTempC: 90, coolantTempC: 88, stage: 'D', program: 'D', gear: 4, mdriveActive: Boolean(mdriveActive) },
+        });
+
+        // 1. US °F PHEV stays at 1488..1539
+        r.render(mkModel('phev', unitsMod.US_PRESET, false), { enabled: true }, 1000);
+        assert.strictEqual(r.layers.cabin_temp.rect.x, 1488, 'US PHEV cabin_temp must stay at x=1488');
+
+        // 2. Metric °C PHEV moves to 1170..1221 (left of COMFORT/HYBRID at 1230+, clear of +15.0 °C)
+        r.render(mkModel('phev', unitsMod.METRIC_PRESET, false), { enabled: true }, 1100);
+        assert.strictEqual(r.layers.cabin_temp.rect.x, 1170, 'Metric PHEV cabin_temp must sit at x=1170');
+        assert(r.layers.cabin_temp.rect.x + r.layers.cabin_temp.rect.w < visible.DRIVE_MODE_STOCK_D[0],
+            '1170..1221 must stay strictly left of DRIVE_MODE_STOCK_D (1230)');
+
+        // 3. BEV & M-cluster PHEV move to 1170..1221
+        r.render(mkModel('bev', unitsMod.US_PRESET, false), { enabled: true }, 1200);
+        assert.strictEqual(r.layers.cabin_temp.rect.x, 1170, 'BEV cabin_temp must sit at x=1170');
+        r.render(mkModel('phev', unitsMod.US_PRESET, true), { enabled: true, clusterLayout: 'auto' }, 1300);
+        assert.strictEqual(r.layers.cabin_temp.rect.x, 1170, 'M-cluster PHEV cabin_temp must sit at x=1170');
+
+        // 4. ICE (both °C and °F) moves to 1712..1763 (open pocket right of ambient temp & left of 12V)
+        r.render(mkModel('ice', unitsMod.METRIC_PRESET, false), { enabled: true }, 1400);
+        assert.strictEqual(r.layers.cabin_temp.rect.x, 1712, 'Metric ICE cabin_temp must sit at x=1712');
+        assert(r.layers.cabin_temp.rect.x > visible.AMBIENT_TEMP[2], '1712 must clear AMBIENT_TEMP right edge');
+        assert(r.layers.cabin_temp.rect.x + r.layers.cabin_temp.rect.w < 1816, '1712..1763 must clear 12V corner_right (1816)');
+
+        r.render(mkModel('ice', unitsMod.US_PRESET, false), { enabled: true }, 1500);
+        assert.strictEqual(r.layers.cabin_temp.rect.x, 1712, 'US ICE cabin_temp must sit at x=1712');
+    });
+
+    /* 56. Bottom-right cold-start clearance (all corner_right modes stay strictly in lower half py >= 33) */
+    await test('Bottom-right corner_right keeps upper half transparent across all modes to clear ICE cold-start label', () => {
+        const r = new OverlayRenderer({ allowPanel: true });
+        const modes = ['soc12', 'soc', 'v12', 'batt', 'gbx', 'iat'];
+        const model = {
+            units: unitsMod.US_PRESET,
+            profile: { vehicleType: 'ice', engineOn: true, mode: 'gas_cold', isEv: false, isCold: true, coldCeilingRpm: 3800, alert: null },
+            efficiency: { evKmPerKwh: null, fuelLPer100km: 8.1, isDfco: false },
+            telemetry: { speedKmh: 45, rpm: 1600, soc: 100, soc12: 100, v12: 14.2, battTempC: 24, gearboxOilC: 92, iatC: 39, cabinTempC: 22, oilTempC: 55, coolantTempC: 52, stage: 'D', program: 'D', gear: 3 },
+        };
+        for (let i = 0; i < modes.length; i++) {
+            const m = modes[i];
+            r.render(model, { enabled: true, cornerRightDisplay: m }, 1000 + i * 100);
+            const cr = r.layers.corner_right;
+            assert(cr && cr.visible, 'corner_right visible for ' + m);
+            let upper = 0;
+            let lower = 0;
+            for (let py = 0; py < cr.rect.h; py++) {
+                for (let px = 0; px < cr.rect.w; px++) {
+                    if (cr.cv.d[(py * cr.rect.w + px) * 4 + 3] > 0) {
+                        if (py < 33) upper++; else lower++;
+                    }
+                }
+            }
+            assert.strictEqual(upper, 0, 'corner_right mode ' + m + ' must keep py < 33 transparent (got ' + upper + ' px)');
+            assert(lower > 80, 'corner_right mode ' + m + ' must paint legible lower row (got ' + lower + ' px)');
+        }
+    });
+
+    /* 57. Async CJK pack pre-warming & true LRU glyph cache promotion */
+    await test('bmw_font async CJK pre-warming resolves cleanly and glyph cache uses true LRU eviction', async () => {
+        const bf = require(path.join(APP_DIR, 'bmw_font'));
+        assert.strictEqual(typeof bf.warmupCjkAsync, 'function');
+
+        // 1. Async CJK warmup resolves cleanly and is idempotent
+        const cjkRes = await new Promise((resolve) => {
+            bf.warmupCjkAsync({ info() {}, warn() {} }, (ttf) => resolve(ttf));
+        });
+        const packExists = fs.existsSync(path.join(APP_DIR, bf.CJK_PACK_FILENAME));
+        if (packExists) {
+            assert(cjkRes && cjkRes.numGlyphs > 1000, 'warmupCjkAsync must parse bundled CJK pack asynchronously');
+            assert.strictEqual(bf.getFontStatus().cjk, 'vector_cjk');
+            const cjkRes2 = await new Promise((resolve) => {
+                bf.warmupCjkAsync(null, (ttf) => resolve(ttf));
+            });
+            assert.strictEqual(cjkRes2, cjkRes, 'repeat warmupCjkAsync calls must return cached TTF immediately');
+        }
+
+        // 2. True LRU promotion: accessing oldest key moves it to tail so next eviction drops the 2nd key
+        const cache = bf._glyphCache;
+        const saved = Array.from(cache.entries());
+        try {
+            cache.clear();
+            const fakeTtf = {
+                unitsPerEm: 1000, ascent: 800, descent: -200,
+                cmapLookup: () => 0, advanceUnits: () => 500, decodeContours: () => [],
+            };
+            const firstKey = 'lru_t:20:65';
+            const secondKey = 'lru_t:20:66';
+            cache.set(firstKey, { font: { size: 20 }, g: [0, 0, 0, 0, 0, 0, 10] });
+            cache.set(secondKey, { font: { size: 20 }, g: [0, 0, 0, 0, 0, 0, 10] });
+            for (let i = 2; i < bf.GLYPH_CACHE_MAX; i++) {
+                cache.set('lru_fill:20:' + i, { font: { size: 20 }, g: [0, 0, 0, 0, 0, 0, 10] });
+            }
+            assert.strictEqual(cache.size, bf.GLYPH_CACHE_MAX);
+
+            // Touch firstKey via getOrRasterizeGlyph -> promotes it to most-recent tail!
+            bf._getOrRasterizeGlyph(fakeTtf, 'lru_t', 20, 0, 65);
+            // Insert one new glyph -> must evict secondKey (oldest untouched), NOT firstKey!
+            bf._getOrRasterizeGlyph(fakeTtf, 'lru_new', 20, 0, 67);
+            assert.strictEqual(cache.size, bf.GLYPH_CACHE_MAX);
+            assert.strictEqual(cache.has(firstKey), true, 'recently promoted glyph must survive LRU eviction');
+            assert.strictEqual(cache.has(secondKey), false, 'least-recently-used glyph must be evicted');
+        } finally {
+            cache.clear();
+            for (let i = 0; i < saved.length; i++) cache.set(saved[i][0], saved[i][1]);
+        }
+    });
+
+    /* 58. Customizable oil / coolant / gearbox warning temperature thresholds */
+    await test('Custom oilWarnC, coolantWarnC & gearboxWarnC sliders drive cluster colors, thermal alerts & unit formatting', () => {
+        const { resolveTempThresholds, detectAnomalies, createAlertState } = require(path.join(APP_DIR, 'vehicle_profile'));
+        const { formatCornerRightMetric } = require(path.join(APP_DIR, 'overlay_renderer'));
+
+        assert.deepStrictEqual(resolveTempThresholds({}), { coldOilC: 75, oilWarnC: 118, coolantWarnC: 108, gearboxWarnC: 105 });
+        assert.deepStrictEqual(resolveTempThresholds({ coldOilC: 10, oilWarnC: 200, coolantWarnC: 50, gearboxWarnC: 200 }),
+            { coldOilC: 50, oilWarnC: 145, coolantWarnC: 90, gearboxWarnC: 130 });
+
+        // 1. Custom thresholds shift thermal anomaly triggers & format limit text in °C and °F
+        const baseT = { speedKmh: 90, rpm: 2200, oilTempC: 115, coolantTempC: 102, gearboxOilC: 96, soc12: 88, v12: 14.2 };
+        assert.strictEqual(detectAnomalies(baseT, {}, unitsMod.METRIC_PRESET, createAlertState(), 1000, { vehicleType: 'ice' }).alerts.length, 0,
+            'default thresholds should not alert at oil=115, cool=102, gbx=96');
+
+        // Lower gearbox threshold to 95C -> triggers amber gbox alert at 96C with "95°C" / "203°F"
+        const detGbxC = detectAnomalies(baseT, { gearboxWarnC: 95 }, unitsMod.METRIC_PRESET, createAlertState(), 1000, { vehicleType: 'ice' });
+        assert(detGbxC.alertsByPage.thermals && detGbxC.alertsByPage.thermals.id === 'gbox' && detGbxC.alertsByPage.thermals.severity === 'amber');
+        assert(detGbxC.alertsByPage.thermals.detail.indexOf('95\u00B0C') >= 0, 'expected 95°C in detail: ' + detGbxC.alertsByPage.thermals.detail);
+
+        const detGbxF = detectAnomalies(baseT, { gearboxWarnC: 95 }, unitsMod.US_PRESET, createAlertState(), 1000, { vehicleType: 'ice' });
+        assert(detGbxF.alertsByPage.thermals.detail.indexOf('203\u00B0F') >= 0, 'expected 203°F in detail: ' + detGbxF.alertsByPage.thermals.detail);
+
+        // Lower coolant threshold to 100C -> triggers amber coolant_temp at 102C, red at 106C
+        const detCool = detectAnomalies(baseT, { coolantWarnC: 100 }, unitsMod.METRIC_PRESET, createAlertState(), 1000, { vehicleType: 'ice' });
+        assert(detCool.alertsByPage.thermals && detCool.alertsByPage.thermals.id === 'coolant_temp' && detCool.alertsByPage.thermals.severity === 'amber');
+        const detCoolRed = detectAnomalies(Object.assign({}, baseT, { coolantTempC: 106 }), { coolantWarnC: 100 }, unitsMod.METRIC_PRESET, createAlertState(), 1000, { vehicleType: 'ice' });
+        assert.strictEqual(detCoolRed.alertsByPage.thermals.severity, 'red');
+
+        // Lower oil threshold to 105C -> oilAlertC = 112C triggers oil_temp at 115C; raising oilWarnC to 130C suppresses alert at 128C
+        const detOilLow = detectAnomalies(baseT, { oilWarnC: 105 }, unitsMod.METRIC_PRESET, createAlertState(), 1000, { vehicleType: 'ice' });
+        assert(detOilLow.alertsByPage.thermals && detOilLow.alertsByPage.thermals.id === 'oil_temp');
+        const detOilHigh = detectAnomalies(Object.assign({}, baseT, { oilTempC: 128 }), { oilWarnC: 130 }, unitsMod.METRIC_PRESET, createAlertState(), 1000, { vehicleType: 'ice' });
+        assert.strictEqual(detOilHigh.alertsByPage.thermals, undefined, 'raising oilWarnC to 130C must suppress alert at 128C');
+
+        // 2. Corner-right GBX & corner-left OIL/CL colors obey custom thresholds
+        const gbxWhite = formatCornerRightMetric({ gearboxOilC: 98 }, unitsMod.METRIC_PRESET, 'gbx', 'en', resolveTempThresholds({ gearboxWarnC: 105 }));
+        const gbxAmber = formatCornerRightMetric({ gearboxOilC: 98 }, unitsMod.METRIC_PRESET, 'gbx', 'en', resolveTempThresholds({ gearboxWarnC: 95 }));
+        const gbxRed = formatCornerRightMetric({ gearboxOilC: 106 }, unitsMod.METRIC_PRESET, 'gbx', 'en', resolveTempThresholds({ gearboxWarnC: 95 }));
+        assert.strictEqual(gbxWhite.col, '#f2f5fa');
+        assert.strictEqual(gbxAmber.col, '#ffb347');
+        assert.strictEqual(gbxRed.col, '#ef4444');
+
+        // Verify corner_left renders amber vs white pixels when oilWarnC is lowered below 110C
+        const r = new OverlayRenderer({ allowPanel: true });
+        const model = {
+            units: unitsMod.METRIC_PRESET,
+            profile: { vehicleType: 'ice', engineOn: true, mode: 'gas_warm', isEv: false, isCold: false, coldCeilingRpm: null, alert: null },
+            efficiency: { evKmPerKwh: null, fuelLPer100km: 8.0, isDfco: false },
+            telemetry: { speedKmh: 80, rpm: 2200, oilTempC: 112, coolantTempC: 98, gearboxOilC: 90, soc12: 88, stage: 'D', program: 'D', gear: 5 },
+        };
+        const countWarmTop = (cv) => {
+            let n = 0;
+            for (let py = 0; py < 30; py++) {
+                for (let px = 0; px < cv.w; px++) {
+                    const o = (py * cv.w + px) * 4;
+                    if (cv.d[o + 3] > 180 && cv.d[o] > 200 && (cv.d[o] - cv.d[o + 2]) > 80) n++;
+                }
+            }
+            return n;
+        };
+        r.render(model, { enabled: true, oilWarnC: 118, coolantWarnC: 108 }, 1000);
+        assert.strictEqual(countWarmTop(r.layers.corner_left.cv), 0, 'oil=112C stays white at oilWarnC=118');
+        r.render(model, { enabled: true, oilWarnC: 110, coolantWarnC: 108 }, 1100);
+        assert(countWarmTop(r.layers.corner_left.cv) > 40, 'oil=112C turns amber/warm when oilWarnC=110');
+    });
+
+    await test('Simplified Chinese (zh-CN) catalog parity, 100% CJK glyph coverage & .tgz RHMI bundles (zh_CN + zh_yue_Hans_CN)', () => {
+        const i18n = require(path.join(APP_DIR, 'i18n'));
+        const fontsMod = require(path.join(APP_DIR, 'lib', 'fonts'));
+        const { installStockBmwFonts } = require(path.join(APP_DIR, 'bmw_font'));
+        const esCat = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'locales', 'es.json'), 'utf8'));
+        const zhCat = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'locales', 'zh-CN.json'), 'utf8'));
+
+        // 1. Enum & ISO decoding + active-language resolution
+        const zhSimple = i18n.parseHmiLanguage('CHINESISCH_SIMPLE');
+        assert(zhSimple && zhSimple.valid && zhSimple.locale === 'zh-CN' && zhSimple.sdkFile === 'zh_CN' && zhSimple.appLang === 'zh-CN');
+        const zhNum = i18n.parseHmiLanguage(11);
+        assert(zhNum && zhNum.valid && zhNum.enumName === 'CHINESISCH_SIMPLE' && zhNum.appLang === 'zh-CN');
+        const yueSimple = i18n.parseHmiLanguage('KANTONESISCH_SIMPLE');
+        assert(yueSimple && yueSimple.valid && yueSimple.sdkFile === 'zh_yue_Hans_CN' && yueSimple.appLang === 'zh-CN');
+        const yueNum = i18n.parseHmiLanguage(26);
+        assert(yueNum && yueNum.valid && yueNum.enumName === 'KANTONESISCH_SIMPLE' && yueNum.appLang === 'zh-CN');
+        const zhIso = i18n.parseHmiLanguage('zh-Hans');
+        assert(zhIso && zhIso.valid && zhIso.appLang === 'zh-CN');
+        const zhTw = i18n.parseHmiLanguage('zh-TW');
+        assert(zhTw && zhTw.valid && zhTw.appLang === 'en');
+
+        assert.strictEqual(i18n.normalizeActiveLang('zh-cn'), 'zh-CN');
+        assert.strictEqual(i18n.normalizeLanguageSetting('zh_CN'), 'zh-CN');
+        assert.strictEqual(i18n.resolveLanguage('auto', zhSimple), 'zh-CN');
+        assert.strictEqual(i18n.resolveLanguage('auto', yueSimple), 'zh-CN');
+        assert.strictEqual(i18n.resolveLanguage('zh-CN', i18n.parseHmiLanguage('ENGLISCH__US')), 'zh-CN');
+        assert.strictEqual(i18n.tr('zh-CN', 'ov.noMedia', 'No Media Playing'), zhCat.runtime['ov.noMedia']);
+        assert.strictEqual(i18n.trRhmi('zh-CN', 'Enable Cluster+'), zhCat.rhmi['Enable Cluster+']);
+
+        const diagZh = i18n.formatDiagLanguage(Object.assign({ source: 'HMIContext' }, zhSimple), 'auto', 'zh-CN');
+        assert(diagZh.title.includes('显示语言') && diagZh.title.includes('简体中文'), 'DIAG_LANG title must localize to zh-CN: ' + diagZh.title);
+        assert(diagZh.detail.includes('CHINESISCH_SIMPLE -> zh-CN'), 'DIAG_LANG detail must report CHINESISCH_SIMPLE: ' + diagZh.detail);
+
+        // 2. 100% key parity with es.json & 100% glyph coverage in bundled latin_auto.pack + cjk_gothic.pack
+        assert.deepStrictEqual(Object.keys(zhCat.rhmi).sort(), Object.keys(esCat.rhmi).sort(), 'zh-CN rhmi keys must match es.json');
+        assert.deepStrictEqual(Object.keys(zhCat.runtime).sort(), Object.keys(esCat.runtime).sort(), 'zh-CN runtime keys must match es.json');
+
+        installStockBmwFonts(fontsMod, {});
+        const f = fontsMod.get('bold', 22);
+        const qg = fontsMod.resolveGlyph(f, 63);
+        const missing = [];
+        ['rhmi', 'runtime'].forEach((sec) => {
+            Object.keys(zhCat[sec]).forEach((k) => {
+                const str = zhCat[sec][k];
+                for (const ch of str) {
+                    const cp = ch.codePointAt(0);
+                    const rg = fontsMod.resolveGlyph(f, cp);
+                    if (!rg || !rg.g || (cp !== 63 && qg && rg.g === qg.g)) {
+                        missing.push(sec + '.' + k + ':' + ch + '(U+' + cp.toString(16) + ')');
+                    }
+                }
+            });
+        });
+        assert.strictEqual(missing.length, 0, 'Every zh-CN glyph must resolve in bundled font packs; missing: ' + missing.slice(0, 10).join(', '));
+        assert.deepStrictEqual(
+            fs.readdirSync(APP_DIR).filter((fn) => /\.(ttf|otf|pack)$/i.test(fn)).sort(),
+            ['cjk_gothic.pack', 'latin_auto.pack'],
+            'zh-CN must reuse existing bundled font packs with zero new font files'
+        );
+
+        // 3. Built RHMI bundles & .tgz package carry zh_CN.json, zh_yue_Hans_CN.json & locales/zh-CN.json
+        const spec = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'app.json'), 'utf8'));
+        const distStage = path.join(ROOT, 'dist', 'cluster_metrics');
+        const enStrings = JSON.parse(fs.readFileSync(path.join(distStage, 'rhmiData', 'strings', 'en_GB.json'), 'utf8'));
+        const zhStrings = JSON.parse(fs.readFileSync(path.join(distStage, 'rhmiData', 'strings', 'zh_CN.json'), 'utf8'));
+        const yueStrings = JSON.parse(fs.readFileSync(path.join(distStage, 'rhmiData', 'strings', 'zh_yue_Hans_CN.json'), 'utf8'));
+        const enKeys = Object.keys(enStrings).sort();
+        assert(enKeys.length <= 1024, 'RHMI StringId table exceeds 1024 limit: ' + enKeys.length);
+        assert.deepStrictEqual(Object.keys(zhStrings).sort(), enKeys, 'zh_CN StringIds must match en_GB');
+        assert.deepStrictEqual(Object.keys(yueStrings).sort(), enKeys, 'zh_yue_Hans_CN StringIds must match en_GB');
+        assert.deepStrictEqual(yueStrings, zhStrings, 'zh_yue_Hans_CN must match zh_CN');
+
+        for (let i = 0; i < enKeys.length; i++) {
+            const k = enKeys[i];
+            if (k.indexOf('SID_CN_DYNAMIC_') === 0 || !enStrings[k]) continue;
+            if (/^-?\d+\s*px$/i.test(enStrings[k])) continue;
+            assert(Object.prototype.hasOwnProperty.call(zhCat.rhmi, enStrings[k]),
+                'Missing zh-CN rhmi translation for app.json string: ' + JSON.stringify(enStrings[k]));
+            assert.strictEqual(zhStrings[k], zhCat.rhmi[enStrings[k]]);
+        }
+
+        const tgzPath = path.join(ROOT, 'dist', 'cluster_metrics@' + spec.version + '.tgz');
+        const tarBuf = zlib.gunzipSync(fs.readFileSync(tgzPath));
+        const entries = Object.create(null);
+        let off = 0;
+        while (off + 512 <= tarBuf.length) {
+            const hdr = tarBuf.subarray(off, off + 512);
+            if (hdr.every((b) => b === 0)) break;
+            const rawName = hdr.subarray(0, 100).toString('utf8').replace(/\0.*$/, '');
+            const prefix = hdr.subarray(345, 500).toString('utf8').replace(/\0.*$/, '');
+            const fullName = prefix ? (prefix + '/' + rawName) : rawName;
+            const sizeStr = hdr.subarray(124, 136).toString('utf8').replace(/\0.*$/, '').trim();
+            const size = sizeStr ? parseInt(sizeStr, 8) : 0;
+            const typeFlag = String.fromCharCode(hdr[156] || 48);
+            off += 512;
+            const data = tarBuf.subarray(off, off + size);
+            off += Math.ceil(size / 512) * 512;
+            if (typeFlag === '0' || typeFlag === '\0') entries[fullName] = data;
+        }
+        assert(entries['package/rhmiData/variantGroups/Common/texts/zh_CN.json'], '.tgz must contain zh_CN.json');
+        assert(entries['package/rhmiData/variantGroups/Common/texts/zh_yue_Hans_CN.json'], '.tgz must contain zh_yue_Hans_CN.json');
+        assert(entries['package/javascript/locales/zh-CN.json'], '.tgz must contain javascript/locales/zh-CN.json');
+        assert.deepStrictEqual(JSON.parse(entries['package/rhmiData/variantGroups/Common/texts/zh_CN.json'].toString('utf8')), zhStrings);
+    });
+
+    await test('End-to-end hu_mock.js zh-CN auto-detect, manual switcher, static dropdowns, sliders & CJK HUD/Cluster rendering', async () => {
+        const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-zh-e2e-'));
+        const dataDir = path.join(tmpDir, 'data');
+        fs.mkdirSync(dataDir);
+        const builtRoot = path.join(ROOT, 'dist', 'cluster_metrics');
+        Object.keys(require.cache).forEach((k) => {
+            if (k.indexOf(builtRoot) === 0) delete require.cache[k];
+        });
+
+        const prevIpc = process.env.CLUSTER_INFO_DIR;
+        const prevSock = process.env.CLUSTER_METRICS_SOCKET;
+        const prevBench = process.env.CLUSTER_METRICS_BENCH;
+        process.env.CLUSTER_INFO_DIR = path.join(tmpDir, 'no-ipc');
+        process.env.CLUSTER_METRICS_SOCKET = path.join(tmpDir, 'unused.sock');
+        process.env.CLUSTER_METRICS_BENCH = '1';
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+        const hu = headUnit(builtRoot, {
+            live: true, dataDir, sets: { demo: 'on', enabled: true, language: 'auto', units: 'metric' },
+            log: { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} },
+        });
+        const cellWrites = {};
+        const textWrites = {};
+        const origCells = hu.ui.cells;
+        const origText = hu.ui.text;
+        hu.ui.cells = (n, row, obj) => {
+            cellWrites[n + ':' + row] = Object.assign({}, obj);
+            return origCells(n, row, obj);
+        };
+        hu.ui.text = (n, txt, row, cell) => {
+            textWrites[n + (row ? (':' + row) : '')] = txt;
+            return origText(n, txt, row, cell);
+        };
+
+        try {
+            hu.start();
+            await wait(120);
+            await hu.ui.open('DIAG');
+            await wait(40);
+
+            // Auto-detect CHINESISCH_SIMPLE (11) -> live zh-CN across checkboxes, dropdowns (0 dynamic slots), sliders & DIAG_LANG
+            hu.feed('de.bmw.infotainment.hmi.hmicontext.HMIContext', 'currentDisplayLanguage', 11);
+            await wait(60);
+            assert.strictEqual(textWrites.SET_ENABLED, '启用 Cluster+', 'CHINESISCH_SIMPLE must switch SET_ENABLED to zh-CN');
+            const ddTarget = hu.ui.comp('SET_DISPLAYTARGET');
+            const ddLang = hu.ui.comp('SET_LANGUAGE');
+            assert.strictEqual(ddTarget.resolveCell('HeaderText'), '显示输出目标');
+            assert.strictEqual(ddTarget.resolveCell('1:ItemText'), '仅仪表盘');
+            assert.strictEqual(ddLang.resolveCell('HeaderText'), '界面语言');
+            assert.strictEqual(ddLang.resolveCell('3:ItemText'), '简体中文');
+            assert(hu.ui.comp('SET_COLDOILC').resolveCell('0:TextDescription').indexOf('机油暖机阈值: ') === 0,
+                'Slider TextDescription must localize to zh-CN: ' + hu.ui.comp('SET_COLDOILC').resolveCell('0:TextDescription'));
+            assert(cellWrites['DIAG_LANG:0'] && cellWrites['DIAG_LANG:0'].Text1stRow.includes('显示语言 (自动 -> 简体中文)'),
+                'DIAG_LANG must report zh-CN auto-detect: ' + JSON.stringify(cellWrites['DIAG_LANG:0']));
+
+            // Switch iDrive to ENGLISCH__US, then manually select SET_LANGUAGE row 3 ('zh-CN')
+            hu.feed('de.bmw.infotainment.hmi.hmicontext.HMIContext', 'currentDisplayLanguage', 'ENGLISCH__US');
+            await wait(50);
+            assert.strictEqual(textWrites.SET_ENABLED, 'Enable Cluster+');
+            hu.ui.comp('SET_LANGUAGE').emit('action', { row: 3 });
+            await wait(60);
+            assert.strictEqual(hu.settings.get('language'), 'zh-CN');
+            assert.strictEqual(textWrites.SET_ENABLED, '启用 Cluster+');
+            assert.strictEqual(ddTarget.resolveCell('HeaderText'), '显示输出目标');
+            assert(cellWrites['DIAG_LANG:0'].Text1stRow.includes('显示语言 (手动: 简体中文)')
+                && cellWrites['DIAG_LANG:0'].Text2ndRow.includes('ENGLISCH__US -> en-US'),
+                'Manual zh-CN on US English car must show Chinese UI while reporting ENGLISCH__US: ' + JSON.stringify(cellWrites['DIAG_LANG:0']));
+        } finally {
+            try { await hu.stop(); } catch (e) { /* ignore */ }
+            if (prevIpc === undefined) delete process.env.CLUSTER_INFO_DIR; else process.env.CLUSTER_INFO_DIR = prevIpc;
+            if (prevSock === undefined) delete process.env.CLUSTER_METRICS_SOCKET; else process.env.CLUSTER_METRICS_SOCKET = prevSock;
+            if (prevBench === undefined) delete process.env.CLUSTER_METRICS_BENCH; else process.env.CLUSTER_METRICS_BENCH = prevBench;
+            try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (e) { /* ignore */ }
+        }
+
+        // Render & CJK preservation verification across VehicleProfile, hud_nav_renderer & OverlayRenderer
+        const { detectAnomalies } = require(path.join(APP_DIR, 'vehicle_profile'));
+        const { formatEfficiencyStatus, performanceDrivePalette } = require(path.join(APP_DIR, 'overlay_renderer'));
+        const {
+            prepareHudText, shortAlertLabel, drawHudRoadBanner, drawHudAlertCard, drawHudAlertStandalonePill, drawHudAlertPill,
+        } = require(path.join(APP_DIR, 'hud_nav_renderer'));
+
+        assert.strictEqual(prepareHudText('延安高架路（东段）'), '延安高架路(东段)', 'prepareHudText must preserve CJK characters');
+        assert.strictEqual(shortAlertLabel({ title: 'SPEED CAMERA' }, 'zh-CN'), '测速');
+        assert.strictEqual(shortAlertLabel({ title: '前方道路施工' }, 'zh-CN'), '前方道路施工');
+
+        const vp = new VehicleProfile();
+        const alertSettings = { tpmsAlert: true, thermalAlert: true, electricalAlert: true, brakeAlert: true, coldRpmAlert: true };
+        const sample = {
+            speedKmh: 72, rpm: 0, engineTorqueNm: 0, edrivePowerKw: 12,
+            oilTempC: 75, coolantTempC: 85, battTempC: 25,
+            tpms: { FL: { pressureBar: 1.4, targetBar: 2.3, tempC: 35 } },
+            gearboxOilC: 118, soc12: 32, v12: 11.4,
+        };
+        vp.evaluate(sample, alertSettings, unitsMod.METRIC_PRESET, 1000, 'zh-CN');
+        const evResp = vp.evaluate(sample, alertSettings, unitsMod.METRIC_PRESET, 7000, 'zh-CN');
+        assert(evResp.alerts.some((a) => a.title === '胎压严重过低'), 'TPMS critical alert must render in zh-CN');
+        assert(evResp.alerts.some((a) => a.title === '变速箱温度过高'), 'Gearbox critical alert must render in zh-CN');
+        assert(evResp.alerts.some((a) => a.title === '12V 蓄电池电压过低'), '12V voltage alert must render in zh-CN');
+
+        const socState = { tpmsHist: {}, tpmsCooldown: {}, alertSince: {} };
+        detectAnomalies(
+            { speedKmh: 60, soc12: 30, v12: 12.7 },
+            alertSettings, unitsMod.METRIC_PRESET, socState,
+            1000, { lang: 'zh-CN', vehicleType: 'ice', isCold: false, brakeHeatPct: 0 }
+        );
+        const socOnly = detectAnomalies(
+            { speedKmh: 60, soc12: 30, v12: 12.7 },
+            alertSettings, unitsMod.METRIC_PRESET, socState,
+            7000, { lang: 'zh-CN', vehicleType: 'ice', isCold: false, brakeHeatPct: 0 }
+        );
+        assert(socOnly.alerts.some((a) => a.title === '12V 蓄电池电量严重不足'), '12V SoC critical alert must distinguish SoC from voltage');
+
+        assert.strictEqual(
+            formatEfficiencyStatus({ sailing: true }, {}, { vehicleType: 'phev', isEv: true }, unitsMod.METRIC_PRESET, 'zh-CN').text,
+            '滑行模式 - 空挡滑行'
+        );
+        assert.strictEqual(performanceDrivePalette('sport', false, false, 'zh-CN').headerText, '性能 - SPORT');
+
+        const countPix = (cv) => {
+            let n = 0;
+            for (let i = 3; i < cv.d.length; i += 4) if (cv.d[i] > 10) n++;
+            return n;
+        };
+        const cvRoad = new Canvas(HUD_ROAD_W, HUD_ROAD_H);
+        drawHudRoadBanner(cvRoad, { road: '中山北路', exitBadge: '出口 14B' });
+        assert(countPix(cvRoad) > 120, 'Chinese HUD road banner must render crisp CJK pixels');
+        const cvCard = new Canvas(HUD_NAV_W, HUD_NAV_H);
+        drawHudAlertCard(cvCard, { id: 'foresight:SPEED_BUMB', icon: 'bump', title: 'SPEED BUMP', severity: 'amber', dist: '200', unit: 'm' }, { lang: 'zh-CN' });
+        assert(countPix(cvCard) > 100, 'Chinese HUD alert card must draw pixels');
+        const cvPill = new Canvas(HUD_NAV_W, HUD_NAV_H);
+        drawHudAlertStandalonePill(cvPill, { icon: 'traffic', severity: 'amber', dist: '500', unit: 'm', traffic: { lengthDist: '1.2', lengthUnit: 'km', delayText: '+5 min' } }, { lang: 'zh-CN' });
+        assert(countPix(cvPill) > 60, 'Chinese HUD traffic pill must draw pixels');
+        const cvRoadPill = new Canvas(220, 44);
+        drawHudAlertPill(cvRoadPill, { icon: 'camera', title: 'SPEED CAMERA', severity: 'amber', dist: '300', unit: 'm' }, 10, 4, { lang: 'zh-CN' });
+        assert(countPix(cvRoadPill) > 30, 'Chinese inline HUD alert pill must draw pixels');
+
+        // OverlayRenderer paints all 10 right-wing widgets + outer layers in zh-CN
+        const r = new OverlayRenderer({ allowPanel: true });
+        const baseTel = {
+            speedKmh: 84, rpm: 2400, hvKw: 12.5, soc: 64, stage: 'D', program: 'D', gear: 4, driveMode: 'sport',
+            oilTempC: 92, coolantTempC: 88, gearboxOilC: 76, battTempC: 28, iatC: 24, cabinTempC: 21.5, ambientC: 19,
+            v12: 12.6, soc12: 88, hvVolts: 372, erangeKm: 28, frangeKm: 410, tripDistKm: 42.3,
+            bcResetLabel: 'SINCE CHARGE', bcEdriveKm: 18.2, bcCoastingKm: 4.1, bcAvgSpeedKmh: 58,
+            tpms: {
+                FL: { pressureBar: 2.3, targetBar: 2.3, tempC: 31 },
+                FR: { pressureBar: 2.3, targetBar: 2.3, tempC: 31 },
+                RL: { pressureBar: 2.4, targetBar: 2.4, tempC: 30 },
+                RR: { pressureBar: 2.4, targetBar: 2.4, tempC: 30 },
+            },
+            gearbox: { gear: 4, clutchState: 'locked', shaftRpm: 2400, inputTorqueNm: 310, lastShift: { from: 3, to: 4, durationMs: 180 } },
+            charging: { active: false, connected: false },
+            media: { active: true, playing: true, source: 'FM Radio', title: '夜曲', artist: '周杰伦', bcStep: 0 },
+        };
+        const pages = ['media', 'efficiency', 'performance', 'health', 'trip', 'charging', 'tpms', 'thermals', 'electrical', 'brakes'];
+        for (let i = 0; i < pages.length; i++) {
+            const p = pages[i];
+            const tel = Object.assign({}, baseTel, {
+                charging: p === 'charging' ? { active: true, connected: true, plugLocked: true, remainText: '1h 15m', finishTimeText: '20:30', currentAmps: 16 } : baseTel.charging,
+                media: Object.assign({}, baseTel.media, { bcStep: i }),
+            });
+            const alertObj = (p === 'tpms' || p === 'thermals' || p === 'electrical' || p === 'brakes') ? evResp.alerts[0] : null;
+            r.render({
+                lang: 'zh-CN',
+                units: unitsMod.METRIC_PRESET,
+                profile: {
+                    vehicleType: 'phev', engineOn: p !== 'efficiency', mode: p === 'efficiency' ? 'ev_drive' : 'hybrid',
+                    isEv: p === 'efficiency', isCold: false, coldCeilingRpm: null, alert: alertObj, alerts: alertObj ? [alertObj] : [],
+                },
+                efficiency: { evKmPerKwh: 6.4, fuelLPer100km: 7.2, isDfco: false },
+                telemetry: tel,
+            }, {
+                enabled: true, displayTarget: 'both', clusterSlotMode: 'panel_only', clusterWidget: p,
+                widgetOrder: pages.join(','), belowSpeedLine1: 'efficiency', belowSpeedLine2: 'power',
+                gearDisplay: 'bottom', cornerLeft: 'oil_gbx', cornerRight: 'v12_pct',
+                cabinTemp: true, hvGaugeSoc: true, brakeBar: 'bar_num',
+                hudLine1: 'efficiency_gear', hudLine2: 'temps', hudLine3: 'soc12',
+            }, 2000 + i * 200);
+            assert(r.layers.right_widget && countPix(r.layers.right_widget.cv) > 80, 'zh-CN right_widget ' + p + ' must draw non-zero pixels');
+            assert(r.layers.hud_main && countPix(r.layers.hud_main.cv) > 40, 'zh-CN hud_main must draw non-zero pixels');
+            assert(r.layers.corner_left && countPix(r.layers.corner_left.cv) > 40, 'zh-CN corner_left must draw non-zero pixels');
+            assert(r.layers.corner_right && countPix(r.layers.corner_right.cv) > 40, 'zh-CN corner_right must draw non-zero pixels');
+            assert(r.layers.cabin_temp && countPix(r.layers.cabin_temp.cv) > 40, 'zh-CN cabin_temp must draw non-zero pixels');
+        }
     });
 
     console.log('\nAll ' + passed + ' tests passed.');

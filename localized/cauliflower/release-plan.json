@@ -1,184 +1,182 @@
 {
   "ambient_config": {
-    "upstreamVersion": "2.8.13",
-    "releaseVersion": "2.8.14",
+    "upstreamVersion": "2.8.18",
+    "releaseVersion": "2.8.19",
     "cnRevision": 1,
     "title": "氛围灯设置",
     "description": "自定义氛围灯颜色、亮度与动画，按驾驶模式切换。 简体中文界面，支持在线更新。",
     "englishDescription": "Ambient config with Chinese menus and status text.",
     "changes": [
-      "改善灯光秀触发、启停和旋钮操作。"
+      "改善按驾驶模式选色及灯光效果设置。"
     ],
-    "upstreamCommit": "3fed1429b8f77b0b46d3aec0aec455f03296d4e8"
+    "upstreamCommit": "750dc9aa6bac347319728854e2cb99a695f3bb5d"
   },
   "brake_test": {
     "upstreamVersion": "1.5.34",
-    "releaseVersion": "1.5.35",
-    "cnRevision": 1,
+    "releaseVersion": "1.5.36",
+    "cnRevision": 2,
     "title": "制动测试",
     "description": "记录制动距离与时间，查看历史成绩。 简体中文界面，支持在线更新。",
     "englishDescription": "Brake Test with Chinese menus and status text.",
     "changes": [
-      "新增可选平路修正，默认关闭。",
-      "改善旋钮操作和输入焦点，减少重复输入。"
+      "同步车辆状态和显示语言处理，改善休眠兼容性。"
     ],
-    "upstreamCommit": "fa3889af1030acb8815f093da8415757c0aafe51"
+    "upstreamCommit": "750dc9aa6bac347319728854e2cb99a695f3bb5d"
   },
   "car_vitals": {
-    "upstreamVersion": "2.28.7",
-    "releaseVersion": "2.28.8",
+    "upstreamVersion": "2.28.15",
+    "releaseVersion": "2.28.16",
     "cnRevision": 1,
     "title": "M 车辆仪表",
     "description": "查看发动机、温度、燃油、点火及底盘实时数据。 简体中文界面，支持在线更新。",
     "englishDescription": "M Vitals with Chinese menus and status text.",
     "changes": [
-      "改善车辆状态读取、休眠判断及信号恢复。"
+      "优化胎压通信及轮胎详情。"
     ],
-    "upstreamCommit": "3fed1429b8f77b0b46d3aec0aec455f03296d4e8"
+    "upstreamCommit": "750dc9aa6bac347319728854e2cb99a695f3bb5d"
   },
   "doom": {
     "upstreamVersion": "1.7.33",
-    "releaseVersion": "1.7.34",
-    "cnRevision": 1,
+    "releaseVersion": "1.7.35",
+    "cnRevision": 2,
     "title": "毁灭战士",
     "description": "驻车时游玩 Freedoom，支持全屏画面和旋钮操作。 简体中文界面，支持在线更新。",
     "englishDescription": "Doom with Chinese menus and status text.",
     "changes": [
-      "改善旋钮操作和输入焦点，减少重复输入。"
+      "同步车辆状态和显示语言处理，改善休眠兼容性。"
     ],
-    "upstreamCommit": "fa3889af1030acb8815f093da8415757c0aafe51"
+    "upstreamCommit": "750dc9aa6bac347319728854e2cb99a695f3bb5d"
   },
   "draggy": {
-    "upstreamVersion": "2.7.14",
-    "releaseVersion": "2.7.15",
+    "upstreamVersion": "2.7.15",
+    "releaseVersion": "2.7.16",
     "cnRevision": 1,
     "title": "弹射模式",
     "description": "测量加速时间，查看历史与最佳成绩。 简体中文界面，支持在线更新。",
     "englishDescription": "Drag Timer with Chinese menus and status text.",
     "changes": [
-      "改善车辆状态读取、休眠判断及信号恢复。"
+      "同步车辆状态和显示语言处理，改善休眠兼容性。"
     ],
-    "upstreamCommit": "3fed1429b8f77b0b46d3aec0aec455f03296d4e8"
+    "upstreamCommit": "750dc9aa6bac347319728854e2cb99a695f3bb5d"
   },
   "dtc_scanner": {
-    "upstreamVersion": "2.15.9",
-    "releaseVersion": "2.15.10",
+    "upstreamVersion": "2.15.10",
+    "releaseVersion": "2.15.11",
     "cnRevision": 1,
     "title": "故障检测",
     "description": "读取与清除故障码，查看控制单元和中文故障说明。 简体中文界面，支持在线更新。",
     "englishDescription": "Fault Scanner with Chinese menus and status text.",
     "changes": [
-      "改善车辆休眠判断及诊断读取恢复。"
+      "同步车辆状态和显示语言处理，改善休眠兼容性。"
     ],
-    "upstreamCommit": "3fed1429b8f77b0b46d3aec0aec455f03296d4e8"
+    "upstreamCommit": "750dc9aa6bac347319728854e2cb99a695f3bb5d"
   },
   "dyno": {
-    "upstreamVersion": "1.6.15",
-    "releaseVersion": "1.6.16",
+    "upstreamVersion": "1.7.0",
+    "releaseVersion": "1.7.1",
     "cnRevision": 1,
     "title": "虚拟马力机",
     "description": "记录车辆加速过程，估算功率与扭矩并保存结果。 简体中文界面，支持在线更新。",
     "englishDescription": "Virtual Dyno with Chinese menus and status text.",
     "changes": [
-      "改善旋钮操作和输入焦点，减少重复输入。"
+      "增加测量校正选项，改善信号时序处理。"
     ],
-    "upstreamCommit": "fa3889af1030acb8815f093da8415757c0aafe51"
+    "upstreamCommit": "750dc9aa6bac347319728854e2cb99a695f3bb5d"
   },
   "edrive": {
-    "upstreamVersion": "2.11.23",
-    "releaseVersion": "2.11.24",
+    "upstreamVersion": "2.11.24",
+    "releaseVersion": "2.11.25",
     "cnRevision": 1,
     "title": "EDrive 助手",
     "description": "查看续航、电池状态、充电记录与实时能耗。 简体中文界面，支持在线更新。",
     "englishDescription": "eDrive with Chinese menus and status text.",
     "changes": [
-      "改善车辆休眠判断及电池读取时机。",
-      "新增启动电量控制和低电量运动模式，默认关闭。"
+      "同步车辆状态和显示语言处理，改善休眠兼容性。"
     ],
-    "upstreamCommit": "3fed1429b8f77b0b46d3aec0aec455f03296d4e8"
+    "upstreamCommit": "750dc9aa6bac347319728854e2cb99a695f3bb5d"
   },
   "gforce": {
     "upstreamVersion": "1.7.8",
-    "releaseVersion": "1.7.9",
-    "cnRevision": 1,
+    "releaseVersion": "1.7.10",
+    "cnRevision": 2,
     "title": "G 值仪表",
     "description": "显示纵横向加速度，查看记录与峰值。 简体中文界面，支持在线更新。",
     "englishDescription": "G-Force with Chinese menus and status text.",
     "changes": [
-      "改善旋钮操作和输入焦点，减少重复输入。"
+      "同步车辆状态和显示语言处理，改善休眠兼容性。"
     ],
-    "upstreamCommit": "fa3889af1030acb8815f093da8415757c0aafe51"
+    "upstreamCommit": "750dc9aa6bac347319728854e2cb99a695f3bb5d"
   },
   "live_adjustments": {
-    "upstreamVersion": "0.9.25",
-    "releaseVersion": "0.9.26",
+    "upstreamVersion": "0.9.27",
+    "releaseVersion": "0.9.28",
     "cnRevision": 1,
     "title": "发动机设置",
     "description": "控制排气阀门；兼容车辆可使用 BM3、MHD 设置及实验性 xDrive 功能。 简体中文界面，支持在线更新。",
     "englishDescription": "Engine Config with Chinese menus and status text.",
     "changes": [
-      "改善车辆状态读取、休眠判断及信号恢复。"
+      "改善分动箱状态识别。"
     ],
-    "upstreamCommit": "3fed1429b8f77b0b46d3aec0aec455f03296d4e8"
+    "upstreamCommit": "750dc9aa6bac347319728854e2cb99a695f3bb5d"
   },
   "live_data": {
-    "upstreamVersion": "1.2.17",
-    "releaseVersion": "1.2.18",
+    "upstreamVersion": "1.2.20",
+    "releaseVersion": "1.2.21",
     "cnRevision": 1,
     "title": "实时数据",
     "description": "自定义车辆数据页面，查看行程、信号与控制单元信息。 简体中文界面，支持在线更新。",
     "englishDescription": "Live Data with Chinese menus and status text.",
     "changes": [
-      "完善车辆休眠状态与信号恢复，行程时间使用北京时间。"
+      "改善实时数据展示与行程统计。"
     ],
-    "upstreamCommit": "3fed1429b8f77b0b46d3aec0aec455f03296d4e8"
+    "upstreamCommit": "750dc9aa6bac347319728854e2cb99a695f3bb5d"
   },
   "redline": {
-    "upstreamVersion": "2.1.17",
-    "releaseVersion": "2.1.18",
+    "upstreamVersion": "2.1.27",
+    "releaseVersion": "2.1.28",
     "cnRevision": 1,
     "title": "换挡转速",
     "description": "显示转速、挡位与换挡提示，支持 HUD 样式设置。 简体中文界面，支持在线更新。",
     "englishDescription": "Redline with Chinese menus and status text.",
     "changes": [
-      "改善车辆状态读取、休眠判断及信号恢复。"
+      "新增抬头显示转向指示和混动能量显示选项。"
     ],
-    "upstreamCommit": "3fed1429b8f77b0b46d3aec0aec455f03296d4e8"
+    "upstreamCommit": "750dc9aa6bac347319728854e2cb99a695f3bb5d"
   },
   "service": {
-    "upstreamVersion": "1.7.8",
-    "releaseVersion": "1.7.9",
+    "upstreamVersion": "1.7.11",
+    "releaseVersion": "1.7.12",
     "cnRevision": 1,
     "title": "保养信息",
     "description": "查看车辆保养项目、剩余里程与到期信息。 简体中文界面，支持在线更新。",
     "englishDescription": "Service with Chinese menus and status text.",
     "changes": [
-      "改善车辆状态读取、休眠判断及信号恢复。"
+      "支持设置发动机读数刷新周期。"
     ],
-    "upstreamCommit": "3fed1429b8f77b0b46d3aec0aec455f03296d4e8"
+    "upstreamCommit": "750dc9aa6bac347319728854e2cb99a695f3bb5d"
   },
   "warmup": {
-    "upstreamVersion": "1.12.12",
-    "releaseVersion": "1.12.13",
+    "upstreamVersion": "1.12.13",
+    "releaseVersion": "1.12.14",
     "cnRevision": 1,
     "title": "暖机助手",
     "description": "查看机油与车辆温度，辅助判断暖机状态。 简体中文界面，支持在线更新。",
     "englishDescription": "Warm-Up with Chinese menus and status text.",
     "changes": [
-      "改善车辆状态读取、休眠判断及信号恢复。"
+      "同步车辆状态和显示语言处理，改善休眠兼容性。"
     ],
-    "upstreamCommit": "3fed1429b8f77b0b46d3aec0aec455f03296d4e8"
+    "upstreamCommit": "750dc9aa6bac347319728854e2cb99a695f3bb5d"
   },
   "zf8hp": {
-    "upstreamVersion": "1.5.20",
-    "releaseVersion": "1.5.21",
+    "upstreamVersion": "1.5.21",
+    "releaseVersion": "1.5.22",
     "cnRevision": 1,
     "title": "ZF 8HP 变速箱监测",
     "description": "只读查看变速箱实时数据、离合器适配、换挡曲线及油温历史。 简体中文界面，支持在线更新。",
     "englishDescription": "Transmission Config with Chinese menus and status text.",
     "changes": [
-      "改善车辆状态读取、休眠判断及信号恢复。"
+      "同步车辆状态和显示语言处理，改善休眠兼容性。"
     ],
-    "upstreamCommit": "3fed1429b8f77b0b46d3aec0aec455f03296d4e8"
+    "upstreamCommit": "750dc9aa6bac347319728854e2cb99a695f3bb5d"
   }
 }

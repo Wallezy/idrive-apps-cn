@@ -167,6 +167,7 @@ catch (e) {
     if (cnFetchWhy) throw new Error('Cannot fetch historical CN release ' + CN_REF + ': ' + cnFetchWhy);
 }
 RELEASES.push(CN_VERSION);
+RELEASES.sort(cmp);
 RELEASES.forEach(function (v) {
     var d = path.join(dir, 'rel', v);
     fs.mkdirSync(d, { recursive: true });

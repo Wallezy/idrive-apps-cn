@@ -480,7 +480,7 @@ function getDemoCover() {
     return cachedDemoCover;
 }
 
-const COVER_RETRY_DELAYS_MS = [1200, 3500, 8000];
+const COVER_RETRY_DELAYS_MS = [1000, 2500, 5000, 9000];
 const FILE_RETRY_DELAYS_MS = [350, 1200, 2500];
 
 class MediaTracker {
@@ -536,6 +536,8 @@ class MediaTracker {
         this._coverRetryDelays = COVER_RETRY_DELAYS_MS;
         this._coverRetryStep = 0;
         this._coverRetryTrack = '';
+        this._resubscribedTrack = '';
+        this._hmiWatchSeq = 0;
         this._decodeSeq = 0;
         this._hmiSub = null;
         this._srcSub = null;
@@ -548,11 +550,12 @@ class MediaTracker {
         this.lastBcAt = 0;
         this.lastBcSource = '';
         this._kombiSelBase = null;
+        this._kombiBcBase = null;
+        this._kombiBcSeen = false;
         this._stalkRest = null;
-        this._stalkDownVal = null;
+        this._stalkSeen = false;
+        this._stalkBcDown = false;
         this._stalkDownAt = 0;
-        this._stalkFired = false;
-        this._stalkSuppressed = false;
         this._primaryStalkAt = 0;
         this._turnSignalActive = false;
         this._lastTurnSignalAt = 0;
@@ -699,8 +702,20 @@ class MediaTracker {
                 this._cancelCoverRetry();
                 return;
             }
+            // Wait if neither HmiMediaState nor MediaPlayer proxy has finished cold-boot setup yet
+            const hasAnyProxy = Boolean((this._hmiSub && this._hmiSub.proxy) || (this._mpSub && this._mpSub.proxy));
+            if (!hasAnyProxy) {
+                this._scheduleCoverRefetch(false);
+                return;
+            }
             this._coverRetryStep++;
             this._queryCoverArtNow();
+            // Cold-boot / missing-cover self-heal: once per track, if initial getValue polls returned
+            // empty (common when BMW MGU only pushes coverArt on fresh subscribe or after boot settles),
+            // silently re-subscribe HmiMediaState + MediaPlayer without clearing visible metadata.
+            if (this._coverRetryStep === 2 && !this.cover && this._needsCoverRecovery() && this._resubscribedTrack !== stepTrack) {
+                this._resubscribeForMissingCover(stepTrack);
+            }
             if (this._coverRetryStep < this._coverRetryDelays.length && this._needsCoverRecovery()) {
                 this._scheduleCoverRefetch(false);
             }
@@ -718,10 +733,15 @@ class MediaTracker {
         }
         const mpx = this._mpSub && this._mpSub.proxy;
         if (mpx && typeof mpx.getValue === 'function') {
+            const mpInst = this.activeMpInstance;
             setImmediate(() => {
                 if (this._stopped) return;
                 mpx.getValue('currentItemMetadata', 3000).then((v) => {
                     if (!this._stopped && v) {
+                        if (!this.mpMeta && mpInst === this.activeMpInstance) {
+                            this.feedMediaPlayerMetadata(v, Date.now(), mpInst);
+                            return;
+                        }
                         const parsed = parseMediaPlayerMetadata(v);
                         if (parsed && parsed.coverFile) {
                             const clean = normCoverPath(parsed.coverFile);
@@ -1092,8 +1112,24 @@ class MediaTracker {
                     return;
                 }
                 this._mpSub = r;
+                if (r.proxy && typeof r.proxy.getValue === 'function') {
+                    if (!this.mpMeta || !this.cover) {
+                        Promise.resolve(r.proxy.getValue('currentItemMetadata', 3000)).then((v) => {
+                            if (!this._stopped && seq === this._mpSwitchSeq && this.activeMpInstance === nextInst && v) {
+                                this.feedMediaPlayerMetadata(v, Date.now(), nextInst);
+                            }
+                        }).catch(() => {});
+                    }
+                    if (this.mpPlaying === null) {
+                        Promise.resolve(r.proxy.getValue('playerState', 2000)).then((st) => {
+                            if (!this._stopped && seq === this._mpSwitchSeq && this.activeMpInstance === nextInst && st !== null && st !== undefined) {
+                                this.feedMediaPlayerState(st, Date.now(), nextInst);
+                            }
+                        }).catch(() => {});
+                    }
+                }
                 if (this._needsCoverRecovery()) {
-                    this._scheduleCoverRefetch(false);
+                    this._scheduleCoverRefetch(true);
                 }
             };
             if (p && typeof p.then === 'function') {
@@ -1123,9 +1159,16 @@ class MediaTracker {
                 (this.cover || (Date.now() - this.mpUpdatedAt < 3000))) {
                 return;
             }
-            // Clear stale source label from mismatched MediaPlayer (e.g. stuck 'CarPlay' when BT is playing)
+            // Cold-boot guard: if activeMpInstance is still queued in SOME/IP setup (!this._mpSub),
+            // do NOT tear it down or exclude it — give it a moment to finish connecting first!
+            if (this.activeMpInstance && !this._mpSub && !forceNow && this._startedAt > 0 && (Date.now() - this._startedAt < 10000)) {
+                this._scheduleMismatchProbe(false);
+                return;
+            }
+            const mpHasWrongTrack = Boolean(this.mpMeta && !this._mpMatchesHmi(this.mpMeta, this.hmiMeta));
+            // Clear stale source label ONLY when active MediaPlayer actually disagrees with live HMI track
             const curLbl = friendlySourceLabel(this.activeMpInstance, '', 'MEDIA_PLAYER');
-            if (curLbl && this.source === curLbl && (!this.mpMeta || !this._mpMatchesHmi(this.mpMeta, this.hmiMeta))) {
+            if (curLbl && this.source === curLbl && mpHasWrongTrack) {
                 const entry = this._activeMenuEntryId ? this._menuById[this._activeMenuEntryId] : null;
                 this.source = (entry && entry.info && entry.info.label) || 'HMI';
             }
@@ -1134,16 +1177,21 @@ class MediaTracker {
             if (entry && entry.info && Array.isArray(entry.info.instances)) {
                 for (let i = 0; i < entry.info.instances.length; i++) pref.push(entry.info.instances[i]);
             }
-            // Put non-current instances ahead of the mismatched one so CarPlay -> BT hits ExternalDeviceBtA first!
-            const staleInst = this.activeMpInstance || this._lastMismatchedMpInstance;
-            if (this.activeMpInstance && (!this.mpMeta || !this._mpMatchesHmi(this.mpMeta, this.hmiMeta))) {
+            // Only demote an instance that explicitly reported a DIFFERENT track (never kill & exclude
+            // a cold-boot instance like CarPlayMedia simply because its first metadata hasn't arrived yet!)
+            const staleInst = mpHasWrongTrack ? (this.activeMpInstance || this._lastMismatchedMpInstance) : this._lastMismatchedMpInstance;
+            if (this.activeMpInstance && mpHasWrongTrack) {
                 this._lastMismatchedMpInstance = this.activeMpInstance;
                 this._switchMediaPlayer('');
+            }
+            if (this.activeMpInstance && !mpHasWrongTrack && pref.indexOf(this.activeMpInstance) < 0) {
+                pref.push(this.activeMpInstance);
             }
             for (let i = 0; i < FALLBACK_MP_INSTANCES.length; i++) {
                 const inst = FALLBACK_MP_INSTANCES[i];
                 if (inst !== staleInst && pref.indexOf(inst) < 0) pref.push(inst);
             }
+            if (staleInst && pref.indexOf(staleInst) < 0) pref.push(staleInst);
             this._probeFallbackMediaPlayers(pref, Boolean(forceNow));
         }, delay);
         if (this._mismatchProbeTimer && typeof this._mismatchProbeTimer.unref === 'function') {
@@ -1537,9 +1585,9 @@ class MediaTracker {
     triggerBcClick(reason, nowMs) {
         const now = typeof nowMs === 'number' ? nowMs : Date.now();
         const src = reason || 'bc';
-        // Longer cross-source cooldown (450ms) so stalk + delayed KombiIF status never double-count one press
-        const minGap = (this.lastBcSource && this.lastBcSource !== src) ? 450 : 300;
-        if (now - this.lastBcAt < minGap) return false;
+        // Longer cross-source cooldown (650ms) so stalk + delayed KombiIF status never double-count one press
+        const minGap = (this.lastBcSource && this.lastBcSource !== src) ? 650 : 160;
+        if (this.lastBcAt > 0 && now - this.lastBcAt < minGap) return false;
         this.lastBcAt = now;
         this.bcClicks++;
         this.bcStep++;
@@ -1555,8 +1603,24 @@ class MediaTracker {
         const c2 = typeof v.statusActivationInstrumentPackBC === 'number' && v.statusActivationInstrumentPackBC < 2147483647
             ? v.statusActivationInstrumentPackBC : null;
         if (c1 === null && c2 === null) return false;
-        const sig = String(c1) + ':' + String(c2);
-        this.rawKombiSel = sig;
+        this.rawKombiSel = String(c1) + ':' + String(c2);
+        // Track statusActivationInstrumentPackBC (c2) exclusively whenever available:
+        // statusActivationInstrumentPackContent (c1) changes automatically while driving
+        // (drive mode banners, ACC, nav popups, Check Control) without pressing the BC button.
+        if (c2 !== null) {
+            this._kombiBcSeen = true;
+            if (this._kombiBcBase === null) {
+                this._kombiBcBase = c2;
+                return false;
+            }
+            if (c2 !== this._kombiBcBase) {
+                this._kombiBcBase = c2;
+                return this.triggerBcClick('kombi_sel', nowMs);
+            }
+            return false;
+        }
+        if (this._kombiBcSeen) return false;
+        const sig = String(c1);
         if (this._kombiSelBase === null) {
             this._kombiSelBase = sig;
             return false;
@@ -1573,8 +1637,6 @@ class MediaTracker {
         const now = typeof nowMs === 'number' ? nowMs : Date.now();
         const ctrl = v.controlIndicateDirection;
         const act = v.activeFunctionIndicateDirection;
-        // Only suppress stalk clicks when a left/right turn indicator is ACTUALLY active —
-        // NEVER on cyclic StatusFunctionsIndicators heartbeats reporting BLINKEN_AUS (0)!
         let active = false;
         if (typeof ctrl === 'number') {
             if (ctrl >= 1 && ctrl <= 4) active = true;
@@ -1591,8 +1653,6 @@ class MediaTracker {
         if (active) {
             this._turnSignalActive = true;
             this._lastTurnSignalAt = now;
-            // Cancel any in-flight stalk press caused by flicking the turn-signal lever
-            if (this._stalkDownVal !== null) this._stalkSuppressed = true;
         } else if (this._turnSignalActive) {
             this._turnSignalActive = false;
             this._lastTurnSignalAt = now;
@@ -1603,7 +1663,7 @@ class MediaTracker {
     feedStalk(v, nowMs, sourceTag) {
         const now = typeof nowMs === 'number' ? nowMs : Date.now();
         const raw = isObj(v) ? v.operationColumnStalks : v;
-        if (typeof raw !== 'number' || !isFinite(raw) || raw === 255) return false;
+        if (typeof raw !== 'number' || !isFinite(raw) || raw < 0 || raw >= 255) return false;
 
         // Deduplicate staggered UDP eventgroups: once primary IndicatorSteeringColumn is alive,
         // ignore duplicate operationColumnStalks frames from IndicatorSteeringColumnComplete
@@ -1614,52 +1674,43 @@ class MediaTracker {
         }
 
         this.rawStalk = raw;
-        if (this._stalkRest === null) {
+        if (raw !== 0) this.lastNonRestStalk = raw;
+
+        // Hardware-verified BMW iDrive 7 bitmask on de.bmw.body.Light.IndicatorSteeringColumn:
+        //   0x01 (1) = turn left, 0x02 (2) = turn right, 0x04 (4) = high-beam flash (Lichthupe),
+        //   0x08 (8) = steady high beam, 0x40 (64) = BC button.
+        const bcPressed = (raw & 0x40) !== 0;
+
+        if (!this._stalkSeen) {
+            this._stalkSeen = true;
             this._stalkRest = raw;
-            return false;
-        }
-        // If app started mid-press (non-zero initial value), adopt 0 as true rest once seen
-        if (raw === 0 && this._stalkRest !== 0) {
-            this._stalkRest = 0;
-            this._stalkDownVal = null;
-            this._stalkFired = false;
-            this._stalkSuppressed = false;
+            this._stalkBcDown = bcPressed;
+            this._stalkDownAt = bcPressed ? now : 0;
             return false;
         }
 
-        const turnSuppress = this._turnSignalActive || (this._lastTurnSignalAt > 0 && now - this._lastTurnSignalAt < 250);
+        // Ignore if HBA button is actively pressed on the same event object
+        if (isObj(v)) {
+            const hba = String(v.statusPushButtonMainBeamAssistant || '').toUpperCase();
+            if (hba && /GEDRUECKT|PRESSED|ACTIVE|ON/.test(hba) && !/KEINE|NOT|INACTIVE|OFF/.test(hba)) {
+                this._stalkBcDown = false;
+                return false;
+            }
+        }
 
-        if (raw !== this._stalkRest) {
-            this.lastNonRestStalk = raw;
-            if (this._stalkDownVal === null || this._stalkDownVal !== raw) {
-                this._stalkDownVal = raw;
+        if (bcPressed) {
+            if (!this._stalkBcDown) {
+                this._stalkBcDown = true;
                 this._stalkDownAt = now;
-                this._stalkFired = false;
-                this._stalkSuppressed = turnSuppress;
-                return false;
-            }
-            if (turnSuppress) {
-                this._stalkSuppressed = true;
-                return false;
-            }
-            // Sustained press (>= 160ms without turn signal): confirm ONCE while held so neither
-            // long holds nor dropped UDP release packets can miss the press (never double-fires on release)
-            if (!this._stalkFired && !this._stalkSuppressed && now - this._stalkDownAt >= 160) {
-                this._stalkFired = true;
-                return this.triggerBcClick('stalk_bc', now);
             }
             return false;
         }
 
-        // Returned to resting value: fire ONCE if quick momentary tap (10..2000ms) hasn't already fired
-        if (this._stalkDownVal !== null) {
+        // BC bit (0x40) released: short tap (<= 1200ms) counts as BC click; long press (> 1200ms trip reset) ignored
+        if (this._stalkBcDown) {
             const heldMs = now - this._stalkDownAt;
-            const shouldFire = !this._stalkFired && !this._stalkSuppressed && !turnSuppress &&
-                heldMs >= 10 && heldMs <= 2000;
-            this._stalkDownVal = null;
-            this._stalkFired = false;
-            this._stalkSuppressed = false;
-            if (shouldFire) {
+            this._stalkBcDown = false;
+            if (heldMs >= 0 && heldMs <= 1200) {
                 return this.triggerBcClick('stalk_bc', now);
             }
         }
@@ -1822,6 +1873,86 @@ class MediaTracker {
         };
     }
 
+    _shutdownHmiSub() {
+        const old = this._hmiSub;
+        this._hmiSub = null;
+        if (old) {
+            const idx = this._subs.indexOf(old);
+            if (idx >= 0) this._subs.splice(idx, 1);
+            try {
+                if (typeof old.stop === 'function') old.stop();
+                else if (typeof old.shutdown === 'function') old.shutdown();
+            } catch (e) { /* ignore */ }
+        }
+    }
+
+    _startHmiWatch() {
+        if (this._stopped || !this._watchCtx || !this._watchCtx.signals || typeof this._watchCtx.signals.watch !== 'function') return;
+        const hSeq = ++this._hmiWatchSeq;
+        this._shutdownHmiSub();
+        try {
+            const p = this._watchCtx.signals.watch(
+                'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState',
+                'HMI_CID',
+                {
+                    menu: (v) => { if (hSeq === this._hmiWatchSeq) this.feedHmiMenu(v); },
+                    playerMetadata: (v) => { if (hSeq === this._hmiWatchSeq) this.feedHmiMetadata(v, Date.now()); },
+                    mainMenuMetadata: (v) => { if (hSeq === this._hmiWatchSeq) this.feedHmiMainMenuMetadata(v); },
+                    trackProgress: (v) => { if (hSeq === this._hmiWatchSeq) this.feedHmiProgress(v, Date.now()); },
+                    coverArt: (v) => { if (hSeq === this._hmiWatchSeq) this.feedHmiCoverArt(v, false); },
+                },
+                this._watchLog
+            );
+            const onReady = (r) => {
+                if (!r) return;
+                if (this._stopped || hSeq !== this._hmiWatchSeq) {
+                    try {
+                        if (typeof r.stop === 'function') r.stop();
+                        else if (typeof r.shutdown === 'function') r.shutdown();
+                    } catch (e) { /* ignore */ }
+                    return;
+                }
+                this._hmiSub = r;
+                if (this._subs.indexOf(r) < 0) this._subs.push(r);
+                if (this._needsCoverRecovery()) {
+                    this._scheduleCoverRefetch(true);
+                }
+            };
+            if (p && typeof p.then === 'function') {
+                p.then(onReady).catch(() => {});
+            } else if (p) {
+                onReady(p);
+            }
+        } catch (e) { /* optional */ }
+    }
+
+    _resubscribeForMissingCover(trackKey) {
+        if (this._stopped || !this._watchCtx || !this._watchCtx.signals || typeof this._watchCtx.signals.watch !== 'function') return;
+        this._resubscribedTrack = trackKey || this._activeTrackKey();
+        // 1. Fresh HmiMediaState subscription triggers BMW's initial coverArt push (mirrors off/on toggle)
+        this._startHmiWatch();
+        // 2. Refresh or probe MediaPlayer so CarPlay / BT / USB COVER_FILE also recovers
+        const curInst = this.activeMpInstance;
+        const mpMatches = Boolean(this.mpMeta && (!this.hmiMeta || this._mpMatchesHmi(this.mpMeta, this.hmiMeta)));
+        if (curInst && mpMatches) {
+            // Force a clean re-watch of the confirmed MediaPlayer without wiping visible HMI metadata
+            const savedMeta = this.mpMeta;
+            const savedPlaying = this.mpPlaying;
+            const savedTime = this.time;
+            this.activeMpInstance = '';
+            this._switchMediaPlayer(curInst);
+            if (!this.mpMeta && savedMeta) this.mpMeta = savedMeta;
+            if (this.mpPlaying === null && savedPlaying !== null) {
+                this.mpPlaying = savedPlaying;
+                this.playing = savedPlaying;
+            }
+            if (!this.time && savedTime) this.time = savedTime;
+        } else {
+            const pref = curInst ? [curInst] : null;
+            this._probeFallbackMediaPlayers(pref, true);
+        }
+    }
+
     start(ctx, log, opts) {
         this._stopped = false;
         this._startedAt = Date.now();
@@ -1829,6 +1960,7 @@ class MediaTracker {
         this._watchLog = log || null;
         this._probingMp = false;
         this._lastProbeAt = 0;
+        this._resubscribedTrack = '';
         const o = opts || {};
         if (Array.isArray(o.coverRetryDelaysMs) && o.coverRetryDelaysMs.length > 0) {
             this._coverRetryDelays = o.coverRetryDelaysMs;
@@ -1858,26 +1990,7 @@ class MediaTracker {
             }
         };
 
-        try {
-            addSub(ctx.signals.watch(
-                'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState',
-                'HMI_CID',
-                {
-                    menu: (v) => this.feedHmiMenu(v),
-                    playerMetadata: (v) => this.feedHmiMetadata(v, Date.now()),
-                    mainMenuMetadata: (v) => this.feedHmiMainMenuMetadata(v),
-                    trackProgress: (v) => this.feedHmiProgress(v, Date.now()),
-                    coverArt: (v) => this.feedHmiCoverArt(v, false),
-                },
-                log
-            ), (r) => {
-                this._hmiSub = r;
-                // kit signals.watch already runs fetchAll() on availability; only schedule gentle fallback if still missing
-                if (this._needsCoverRecovery()) {
-                    this._scheduleCoverRefetch(false);
-                }
-            });
-        } catch (e) { /* optional */ }
+        this._startHmiWatch();
 
         try {
             addSub(ctx.signals.watch(
@@ -1939,8 +2052,11 @@ class MediaTracker {
         this._cancelCoverRetry();
         this._cancelFileRetry();
         this._pendingCoverSource = '';
+        this._resubscribedTrack = '';
+        this._hmiWatchSeq++;
         this._mpSwitchSeq++;
         this._shutdownMpSub();
+        this._shutdownHmiSub();
         for (let i = 0; i < this._subs.length; i++) {
             const s = this._subs[i];
             try {

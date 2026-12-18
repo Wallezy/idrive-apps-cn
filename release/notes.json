@@ -329,11 +329,11 @@
   "robertn_waze_cluster": [
     {
       "version": "0.7.4",
-      "upstreamVersion": "0.7.2",
-      "cnRevision": 1,
       "changes": [
         "显示原厂导航引导时地图暂时隐藏的状态。"
-      ]
+      ],
+      "upstreamVersion": "0.7.2",
+      "cnRevision": 1
     },
     {
       "version": "0.7.3",
@@ -442,6 +442,15 @@
     }
   ],
   "cluster_metrics": [
+    {
+      "version": "0.9.21",
+      "upstreamVersion": "0.9.20",
+      "cnRevision": 1,
+      "changes": [
+        "改善休眠判断、车道提示及媒体封面恢复。",
+        "保留中文设置与可选增强导航卡片。"
+      ]
+    },
     {
       "version": "0.9.15",
       "changes": [
@@ -709,6 +718,14 @@
   ],
   "ambient_config": [
     {
+      "version": "2.8.19",
+      "changes": [
+        "改善按驾驶模式选色及灯光效果设置。"
+      ],
+      "upstreamVersion": "2.8.18",
+      "cnRevision": 1
+    },
+    {
       "version": "2.8.14",
       "changes": [
         "改善灯光秀触发、启停和旋钮操作。"
@@ -840,18 +857,17 @@
       ],
       "upstreamVersion": "2.4.4",
       "cnRevision": 2
-    },
-    {
-      "version": "2.4.5",
-      "changes": [
-        "新增完整简体中文界面与状态提示。",
-        "支持从国内商店安装和在线更新。"
-      ],
-      "upstreamVersion": "2.4.4",
-      "cnRevision": 1
     }
   ],
   "brake_test": [
+    {
+      "version": "1.5.36",
+      "changes": [
+        "同步车辆状态和显示语言处理，改善休眠兼容性。"
+      ],
+      "upstreamVersion": "1.5.34",
+      "cnRevision": 2
+    },
     {
       "version": "1.5.35",
       "changes": [
@@ -930,6 +946,14 @@
     }
   ],
   "car_vitals": [
+    {
+      "version": "2.28.16",
+      "changes": [
+        "优化胎压通信及轮胎详情。"
+      ],
+      "upstreamVersion": "2.28.15",
+      "cnRevision": 1
+    },
     {
       "version": "2.28.8",
       "changes": [
@@ -1033,6 +1057,14 @@
   ],
   "doom": [
     {
+      "version": "1.7.35",
+      "changes": [
+        "同步车辆状态和显示语言处理，改善休眠兼容性。"
+      ],
+      "upstreamVersion": "1.7.33",
+      "cnRevision": 2
+    },
+    {
       "version": "1.7.34",
       "changes": [
         "改善旋钮操作和输入焦点，减少重复输入。"
@@ -1109,6 +1141,14 @@
     }
   ],
   "draggy": [
+    {
+      "version": "2.7.16",
+      "changes": [
+        "同步车辆状态和显示语言处理，改善休眠兼容性。"
+      ],
+      "upstreamVersion": "2.7.15",
+      "cnRevision": 1
+    },
     {
       "version": "2.7.15",
       "changes": [
@@ -1213,6 +1253,14 @@
   ],
   "dtc_scanner": [
     {
+      "version": "2.15.11",
+      "changes": [
+        "同步车辆状态和显示语言处理，改善休眠兼容性。"
+      ],
+      "upstreamVersion": "2.15.10",
+      "cnRevision": 1
+    },
+    {
       "version": "2.15.10",
       "changes": [
         "改善车辆休眠判断及诊断读取恢复。"
@@ -1315,6 +1363,14 @@
   ],
   "dyno": [
     {
+      "version": "1.7.1",
+      "changes": [
+        "增加测量校正选项，改善信号时序处理。"
+      ],
+      "upstreamVersion": "1.7.0",
+      "cnRevision": 1
+    },
+    {
       "version": "1.6.16",
       "changes": [
         "改善旋钮操作和输入焦点，减少重复输入。"
@@ -1391,6 +1447,14 @@
     }
   ],
   "edrive": [
+    {
+      "version": "2.11.25",
+      "changes": [
+        "同步车辆状态和显示语言处理，改善休眠兼容性。"
+      ],
+      "upstreamVersion": "2.11.24",
+      "cnRevision": 1
+    },
     {
       "version": "2.11.24",
       "changes": [
@@ -1499,6 +1563,14 @@
   ],
   "gforce": [
     {
+      "version": "1.7.10",
+      "changes": [
+        "同步车辆状态和显示语言处理，改善休眠兼容性。"
+      ],
+      "upstreamVersion": "1.7.8",
+      "cnRevision": 2
+    },
+    {
       "version": "1.7.9",
       "changes": [
         "改善旋钮操作和输入焦点，减少重复输入。"
@@ -1575,6 +1647,14 @@
     }
   ],
   "live_adjustments": [
+    {
+      "version": "0.9.28",
+      "changes": [
+        "改善分动箱状态识别。"
+      ],
+      "upstreamVersion": "0.9.27",
+      "cnRevision": 1
+    },
     {
       "version": "0.9.26",
       "changes": [
@@ -1661,6 +1741,14 @@
     }
   ],
   "live_data": [
+    {
+      "version": "1.2.21",
+      "changes": [
+        "改善实时数据展示与行程统计。"
+      ],
+      "upstreamVersion": "1.2.20",
+      "cnRevision": 1
+    },
     {
       "version": "1.2.18",
       "changes": [
@@ -1750,6 +1838,14 @@
     }
   ],
   "redline": [
+    {
+      "version": "2.1.28",
+      "changes": [
+        "新增抬头显示转向指示和混动能量显示选项。"
+      ],
+      "upstreamVersion": "2.1.27",
+      "cnRevision": 1
+    },
     {
       "version": "2.1.18",
       "changes": [
@@ -1857,6 +1953,14 @@
   ],
   "service": [
     {
+      "version": "1.7.12",
+      "changes": [
+        "支持设置发动机读数刷新周期。"
+      ],
+      "upstreamVersion": "1.7.11",
+      "cnRevision": 1
+    },
+    {
       "version": "1.7.9",
       "changes": [
         "改善车辆状态读取、休眠判断及信号恢复。"
@@ -1949,6 +2053,14 @@
     }
   ],
   "warmup": [
+    {
+      "version": "1.12.14",
+      "changes": [
+        "同步车辆状态和显示语言处理，改善休眠兼容性。"
+      ],
+      "upstreamVersion": "1.12.13",
+      "cnRevision": 1
+    },
     {
       "version": "1.12.13",
       "changes": [
@@ -2043,6 +2155,14 @@
     }
   ],
   "zf8hp": [
+    {
+      "version": "1.5.22",
+      "changes": [
+        "同步车辆状态和显示语言处理，改善休眠兼容性。"
+      ],
+      "upstreamVersion": "1.5.21",
+      "cnRevision": 1
+    },
     {
       "version": "1.5.21",
       "changes": [

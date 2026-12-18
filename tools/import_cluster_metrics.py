@@ -41,8 +41,8 @@ def main():
         if package.exists():
             shutil.rmtree(package)
         shutil.copytree(pathlib.Path(temp) / 'cluster_metrics/source', package)
-        (package / 'javascript/cards_pro.pack').unlink()
-        shutil.copytree(LOCAL / 'apps/cluster_metrics/cards_pro', package / 'javascript/cards_pro')
+        runtime = package / 'javascript/lib/runtime.js'
+        runtime.write_text(runtime.read_text().replace("require('oap-sdk')", 'global.__mguLocalizedSdk'))
         entry = package / 'javascript/app.js'
         body = entry.read_text()
         entry.unlink()

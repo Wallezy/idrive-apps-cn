@@ -38,7 +38,7 @@ const { gateChecks, gateWhy } = require('./strobe');
 const { Lamps, stealthWhy, playWhy } = require('./lamps');
 const Presets = require('./presets');
 const { drawSequencer, drawStealth } = require('./seqview');
-const { Lever, beamOf, pullsOf } = require('./lever');
+const { Lever, beamOf, pullsOf, holdOf, HOLDS } = require('./lever');
 const Parked = require('./kit/parked');
 const { t: translate } = require('./kit/i18n');
 const { legendMark } = require('./cabin');
@@ -74,13 +74,30 @@ const DOOR_FIELDS = { statusDoorSwitchDRD: 'driver front', statusDoorSwitchPSD: 
 const doorsOf = (v) => Object.keys(DOOR_FIELDS).filter((k) => v && (v[k] === 1 || /_OFFEN$/.test(String(v[k])))).map((k) => DOOR_FIELDS[k]);
 const DAY_NIGHT = { KEINE_AENDERUNG: 0, TAG: 1, NACHT: 2, SIGNAL_UNGUELTIG: 3 };
 
+/*
+ * Police on the high beam, as it looks: each flash is one request to the car (~200 ms on its diagnostic link), the
+ * held headlight changed with one more (to or from both) or two (left to right); so in a burst dark = 200 - the
+ * flash, between sides 400 or 600 - the flash. LOOKS: the three double flashes (2 a side, left, both, right).
+ */
+const REQ_MS = 200;
+const LOOKS = [['Sharp', '60'], ['Even', '100'], ['Short gap', '150']];
+const ORDER_SIDES = { lbr: ['l', 'b', 'r', 'b'], lr: ['l', 'r'], lrb: ['l', 'r', 'b', 'r', 'l', 'b'] };
+function policeLook(burst, on, order) {
+    const ph = ORDER_SIDES[order] || ORDER_SIDES.lbr;
+    const gaps = ph.map((p, i) => REQ_MS * (1 + (p !== 'b' && ph[(i + 1) % ph.length] !== 'b' ? 2 : 1)) - on);
+    const lo = Math.min.apply(null, gaps), hi = Math.max.apply(null, gaps), between = lo === hi ? lo + ' ms' : lo + '-' + hi + ' ms';
+    const side = burst <= 1 ? 'One flash of ' + on + ' ms a side' : burst === 2 ? 'On ' + on + ' · dark ' + (REQ_MS - on) + ' · on ' + on + ' ms a side'
+        : burst + ' flashes of ' + on + ' ms a side, ' + (REQ_MS - on) + ' ms apart';
+    return side + ', then ' + between + ' dark';
+}
+
 /* The strobe's options as the Strobe page has them (its buttons' settings), for its Start and the flasher lever. */
 function strobeOptions(settings, strobe) {
     const cyc = (key, vals, def) => { const v = String(settings.get(key) || def); return vals.indexOf(v) >= 0 ? v : def; };
     const pattern = ['both', 'alternate', 'police'].indexOf(settings.get('strobePattern')) >= 0 ? settings.get('strobePattern') : 'police';
     const o = { lights: strobe && strobe.patterns && settings.get('strobeLights') === 'high' ? 'high' : 'all', pattern,
-        rate: settings.get('strobeRate') || 'normal', burst: cyc('policeBurst', ['1', '2', '3', '4'], '4'),
-        flashMs: cyc('strobeFlashMs', ['50', '80', '100', '150'], '80'), order: cyc('policeOrder', ['lbr', 'lrb', 'lr'], 'lbr') };
+        rate: settings.get('strobeRate') || 'normal', burst: cyc('policeBurst', ['1', '2', '3', '4'], '2'),
+        flashMs: cyc('strobeFlashMs', ['50', '60', '80', '100', '150'], '60'), order: cyc('policeOrder', ['lbr', 'lrb', 'lr'], 'lbr') };
     if (strobe && strobe.kind === 'fn') o.every = +cyc('strobeEvery', ['0', '250', '333', '500', '1000'], '0');
     return o;
 }
@@ -231,7 +248,7 @@ async function background(bg) {
     // private property) start the strobe as the Strobe page has it, while its Lever start is on (off until switched on),
     // and the lever held while it flashes stops it; the light status read only from then on, 10 times a second (a quick pull
     // is shorter than a slower read)
-    const lever = new Lever({ pulls: settings.get('strobeLeverPulls') });
+    const lever = new Lever({ pulls: settings.get('strobeLeverPulls'), hold: settings.get('strobeLeverHold') });
     let leverWatch = null, leverRun = false;
     const watchLever = () => {
         if (leverWatch || settings.get('strobeLever') !== true) return;
@@ -245,7 +262,13 @@ async function background(bg) {
                     if (lever.flashing(on, t)) { log.info('strobe: stopped with the flasher lever held'); strobe.stop(); }
                     return;
                 }
-                if (leverRun) { leverRun = false; lever.flashEnd(t); }
+                if (leverRun) {
+                    // what the lever's reads showed while it flashed: tells a hold the strobe broke off from none (#317)
+                    const seen = lever.flashSeen();
+                    if (seen) log.info('strobe: flasher lever while it flashed: on in ' + Math.round(seen.on * 100) + '% of ' + seen.reads
+                        + ' reads, longest on ' + (seen.onMax / 1000).toFixed(1) + ' s, hold needed ' + (seen.hold / 1000).toFixed(1) + ' s');
+                    leverRun = false; lever.flashEnd(t);
+                }
                 if (!lever.beam(on, t)) return;
                 // (while driving only with its setting, for private property)
                 const parkedOk = parked.moving() === false || settings.get('strobeLeverDriving') === true;
@@ -262,6 +285,7 @@ async function background(bg) {
         if (key === 'stealth') { if (settings.get('stealth') === true) findStrobe(); else if (strobe.running === 'stealth') strobe.stop(); }
         if (key === 'strobeLever') watchLever();
         if (key === 'strobeLeverPulls') lever.pulls = pullsOf(settings.get('strobeLeverPulls'));
+        if (key === 'strobeLeverHold') lever.hold = holdOf(settings.get('strobeLeverHold'));
     });
     // Stop all: the strobe or light show stops (its own stop gives the lamps back) and the ambient lights hold their
     // writes, as for the Strobe tab, until it ends
@@ -550,16 +574,24 @@ mgu.run({
             // police on the high beam (light functions with the headlight units): its tuning in place of Lights
             const policeTune = strobe && strobe.kind === 'fn' && strobe.mask && pat === 'police';
             const cyc = (key, vals, def) => { const v = String(settings.get(key) || def); return vals.indexOf(v) >= 0 ? v : def; };
-            const burst = cyc('policeBurst', ['1', '2', '3', '4'], '4'), flashMs = cyc('strobeFlashMs', ['50', '80', '100', '150'], '80');
+            const burst = cyc('policeBurst', ['1', '2', '3', '4'], '2'), flashMs = cyc('strobeFlashMs', ['50', '60', '80', '100', '150'], '60');
             const order = cyc('policeOrder', ['lbr', 'lrb', 'lr'], 'lbr');
             const next = (vals, v) => vals[(vals.indexOf(v) + 1) % vals.length];
             if (policeTune) {
-                cv.text('Police: flashes a burst · flash · order (tap to change)', 44, 274, 18, t.dim);
+                // what the three values give, in ms (policeLook): the line says it as it is now
+                cv.text(policeLook(+burst, +flashMs, order), 44, 274, 18, t.dim);
                 const ORDER_NAMES = { lrb: 'L R Both', lr: 'L R', lbr: 'L Both R' };
                 [['policeBurst', burst + (burst === '1' ? ' flash' : ' flashes'), ['1', '2', '3', '4'], burst],
-                    ['strobeFlashMs', flashMs + ' ms', ['50', '80', '100', '150'], flashMs],
+                    ['strobeFlashMs', flashMs + ' ms', ['50', '60', '80', '100', '150'], flashMs],
                     ['policeOrder', ORDER_NAMES[order], ['lbr', 'lrb', 'lr'], order]].forEach(([key, label, vals, v], i) => {
-                    G.button(cv, t, 44 + i * 150, 284, 140, 42, label, () => { settings.set(key, next(vals, v)); return redraw(); }, { key: 'tune-' + key });
+                    G.button(cv, t, 44 + i * 120, 284, 112, 42, label, () => { settings.set(key, next(vals, v)); return redraw(); }, { key: 'tune-' + key });
+                });
+                // the three double flashes (2 a side, left, both, right): only the flash's length differs
+                LOOKS.forEach(([name, ms], i) => {
+                    const mine = burst === '2' && order === 'lbr' && flashMs === ms;
+                    G.button(cv, t, 416 + i * 110, 284, 104, 42, name, () => {
+                        settings.set('policeBurst', '2'); settings.set('policeOrder', 'lbr'); settings.set('strobeFlashMs', ms); return redraw();
+                    }, { primary: mine, key: 'look-' + ms });
                 });
             } else if (strobe && strobe.patterns) {
                 cv.text('Lights', 44, 274, 18, t.dim);
@@ -568,8 +600,8 @@ mgu.run({
                 });
                 // the body controller's flashes take their length for every pattern, not only police (issue #157)
                 if (strobe.kind === 'fn') {
-                    cv.text('Flash length (tap to change)', 520, 274, 18, t.dim);
-                    G.button(cv, t, 520, 284, 220, 42, flashMs + ' ms', () => { settings.set('strobeFlashMs', next(['50', '80', '100', '150'], flashMs)); return redraw(); }, { key: 'tune-strobeFlashMs' });
+                    cv.text('How long each flash is lit', 520, 274, 18, t.dim);
+                    G.button(cv, t, 520, 284, 220, 42, flashMs + ' ms', () => { settings.set('strobeFlashMs', next(['50', '60', '80', '100', '150'], flashMs)); return redraw(); }, { key: 'tune-strobeFlashMs' });
                 }
             }
             if (strobe && strobe.head) {
@@ -590,7 +622,7 @@ mgu.run({
             const timed = strobe && strobe.kind === 'fn';
             const every = cyc('strobeEvery', ['0', '250', '333', '500', '1000'], '0');
             if (timed) {
-                cv.text('Flashes a second', 44, 418, 18, t.dim);
+                cv.text('Flashes a second (Max: about 5, as fast as the car takes them)', 44, 418, 18, t.dim);
                 [['0', 'Max'], ['250', '4'], ['333', '3'], ['500', '2'], ['1000', '1']].forEach(([k, n], i) => {
                     G.button(cv, t, 44 + i * 94, 428, 86, 48, n, () => { settings.set('strobeEvery', k); return redraw(); }, { primary: every === k, key: 'every-' + k });
                 });
@@ -602,10 +634,14 @@ mgu.run({
             }
             // how many quick pulls of the flasher lever start it (issue #304), and how Lever start works
             const pulls = pullsOf(settings.get('strobeLeverPulls'));
-            cv.text('Lever start: quick flashes', 520, 346, 18, t.dim);
-            G.button(cv, t, 520, 356, 220, 42, pulls + ' flashes', () => { settings.set('strobeLeverPulls', String(pulls >= 5 ? 2 : pulls + 1)); return redraw(); },
+            // and how long the stalk held stops it (#317): 2 s, or 0.5 / 1 s (tap to change)
+            const holdMs = holdOf(settings.get('strobeLeverHold')), holdS = holdMs / 1000 + ' s';
+            cv.text('Lever: start / stop', 520, 346, 18, t.dim);
+            G.button(cv, t, 520, 356, 106, 42, pulls + ' flashes', () => { settings.set('strobeLeverPulls', String(pulls >= 5 ? 2 : pulls + 1)); return redraw(); },
                 { key: 'strobe-pulls', busy: !lever });
-            cv.text('Lever start: flash the high beam ' + pulls + ' times quickly while parked to start it. Hold the stalk on to stop it.', 44, 502, 16, t.dim);
+            G.button(cv, t, 634, 356, 106, 42, 'Hold ' + holdS, () => { settings.set('strobeLeverHold', String(HOLDS[(HOLDS.indexOf(holdMs) + 1) % HOLDS.length])); return redraw(); },
+                { key: 'strobe-hold', busy: !lever });
+            cv.text('Lever start: flash the high beam ' + pulls + ' times quickly while parked to start it. Hold the stalk on ' + holdS + ' to stop it.', 44, 502, 16, t.dim);
             const on = strobe && strobe.running === 'strobe';
             G.button(cv, t, 520, 428, 220, 48, on ? 'Stop' : 'Start strobe', () => {
                 if (on) strobe.stop(); else strobe.start(strobeOptions(settings, strobe)).catch((e) => log.warn('strobe: ' + e));

@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.5.36",
+    "changes": [
+      "同步车辆状态和显示语言处理，改善休眠兼容性。"
+    ],
+    "upstreamVersion": "1.5.34",
+    "cnRevision": 2
+  },
+  {
     "version": "1.5.35",
     "changes": [
       "新增可选平路修正，默认关闭。",

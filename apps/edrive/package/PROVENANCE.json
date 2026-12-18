@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/cauliflowermossgrape/idrive7-apps",
-  "commit": "3fed1429b8f77b0b46d3aec0aec455f03296d4e8",
+  "commit": "750dc9aa6bac347319728854e2cb99a695f3bb5d",
   "language": "zh-CN",
   "sdk": "Excluded; donor-linked by mgu-deploy",
   "adaptations": [
@@ -9,11 +9,11 @@
     "Numeric three-part CN versions"
   ],
   "component": "edrive",
-  "upstreamVersion": "2.11.23",
-  "releaseVersion": "2.11.24",
+  "upstreamVersion": "2.11.24",
+  "releaseVersion": "2.11.25",
   "cnRevision": 1,
   "adaptedSourceFilesSha256": {
-    "apps/edrive/app.json": "24478b30b6cc9ecc770825844f30c9f66f51dff5478a9dbea7e9171c34aa13e4",
+    "apps/edrive/app.json": "30512d0537484e645d081ebaaed177c6e3bcfac0b05dcc0cf65cb061c6eac4aa",
     "apps/edrive/battery12.js": "5f125eba19af7c6bdcec0e09222025649a48b0a5b47740603ac78b3e2821078b",
     "apps/edrive/batterycontrol.js": "23dc92a09e94c385964d5514c37630dbcc0f88d85429ca039f553c042e9eda41",
     "apps/edrive/fastkw.js": "e14095019b219bc4fbef8fd81b000dc0872ff141c24da1ca1861c50d672490f5",

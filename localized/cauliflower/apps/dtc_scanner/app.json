@@ -195,5 +195,11 @@
     }
   ],
   "id": "dtc_scanner",
-  "version": "2.15.9"
+  "version": "2.15.10",
+  "texts": {
+    "zh-CN": {
+      "title": "故障检测",
+      "description": "读取和清除各控制单元的故障码，查看故障记录和响应速度，同时显示当前的 Check Control 提示以及不一致或延迟的数据。"
+    }
+  }
 }

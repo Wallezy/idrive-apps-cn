@@ -12,12 +12,14 @@
 
 const fs = require('fs');
 const path = require('path');
-const { ReadOnlyDiag } = require('./kit/readonly-diag');
-const { DidReader } = require('./kit/dids');
+const { ReadOnlyDiag } = require('./lib/upstream/readonly-diag');
+const { DidReader } = require('./lib/upstream/dids');
+const { fromValue: conditionFromValue, isParked: conditionIsParked, watchPower } = require('./lib/upstream/condition');
 const { decodeCarUnits, resolveUnits } = require('./units');
 const { NavTracker } = require('./nav_tracker');
 const { MediaTracker } = require('./media_tracker');
-const { HudAlertTracker } = require('./hud_alert_tracker');
+const { HudAlertTracker, decodeCallState } = require('./hud_alert_tracker');
+const { parseHmiLanguage } = require('./i18n');
 
 const IPC_STALE_MS = 3000;
 const IPC_DIR_DEFAULT = '/dev/shm/cluster-info';
@@ -169,6 +171,33 @@ class FastKw {
 const GEARS = { G1: 1, G2: 2, G3: 3, G4: 4, G5: 5, G6: 6, G7: 7, G8: 8, G9: 9, G10: 10, R: -1, N_OR_P: 0 };
 const STAGES = { P: 'P', R: 'R', N: 'N', D: 'D', 1: 'P', 2: 'R', 3: 'N', 4: 'D' };
 const PROGRAMS = { S_MINUS_PROGRAMM: 'S', M_MINUS_PROGRAMM: 'M', 1: 'S', 2: 'M' };
+
+function decodeMDriveGearbox(v) {
+    if (!v || typeof v !== 'object') return null;
+    const rawProg = v.displayProgramGearbox;
+    const rawDl = v.displayDriveLogicGearbox;
+    const p = PROGRAMS[rawProg];
+    // Genuine BMW M Drivelogic shift-speed bars (1/2/3 or DUENENMODUS); standard non-M cars send
+    // 0/DUNKELSCHALTUNG, 15/SIGNAL_UNGUELTIG, or omit displayDriveLogicGearbox.
+    let drivelogicActive = false;
+    if (typeof rawDl === 'number' && isFinite(rawDl)) {
+        drivelogicActive = (rawDl >= 1 && rawDl <= 3) || rawDl === 10;
+    } else if (typeof rawDl === 'string') {
+        const s = rawDl.trim().toUpperCase();
+        drivelogicActive = s === '_1' || s === '_2' || s === '_3' || s === '1' || s === '2' || s === '3' || s === 'DUENENMODUS';
+    } else if (rawDl && typeof rawDl === 'object') {
+        const inner = rawDl.value !== undefined ? rawDl.value : rawDl.name;
+        if (typeof inner === 'number' && isFinite(inner)) {
+            drivelogicActive = (inner >= 1 && inner <= 3) || inner === 10;
+        } else if (typeof inner === 'string') {
+            const s = inner.trim().toUpperCase();
+            drivelogicActive = s === '_1' || s === '_2' || s === '_3' || s === '1' || s === '2' || s === '3' || s === 'DUENENMODUS';
+        }
+    }
+    const rawStr = 'prog=' + String(rawProg !== undefined ? rawProg : '-') +
+        ',dl=' + String(rawDl !== undefined ? rawDl : '-');
+    return { program: p || 'D', drivelogicActive, raw: rawStr };
+}
 
 function gearOf(x) {
     if (typeof x === 'number') {
@@ -999,7 +1028,7 @@ function resolveEvUnitKind(unitVal, isResetLogic) {
  */
 function bcEvToKmPerKwh(rawInt, unitVal, commaPos, isResetLogic, fallbackEvUnit) {
     if (typeof rawInt !== 'number' || !isFinite(rawInt) || rawInt <= 0) return null;
-    if (rawInt === 4095 || rawInt === 65535 || rawInt >= 0xFFFFFFF0) return null;
+    if ((rawInt >= 4093 && rawInt <= 4095) || rawInt >= 0xFFFFFFF0) return null;
     if (rawInt >= 65530 && rawInt <= 65535) return null;
 
     const kind = resolveEvUnitKind(unitVal, Boolean(isResetLogic)) || fallbackEvUnit || 'kwh_100km';
@@ -1082,7 +1111,8 @@ function decodeResetLogicData(v, fallbackUnits, opts) {
         const evUnitRaw = unitsObj.averageConsumptionElectric !== undefined
             ? unitsObj.averageConsumptionElectric
             : unitsObj.electricConsumption;
-        const isMiles = unitsObj.tachoDigital === 2 || unitsObj.tachoDigital === 'MILES';
+        const isMiles = unitsObj.tachoDigital === 2 || unitsObj.tachoDigital === 'MILES' ||
+            ((unitsObj.tachoDigital === undefined || unitsObj.tachoDigital === 0 || unitsObj.tachoDigital === 'DEFAULT') && fb.distUnit === 'mi');
         const distScale = isMiles ? (0.1 * 1.609344) : 0.1;
 
         const parseEntry = (entry) => {
@@ -1092,7 +1122,7 @@ function decodeResetLogicData(v, fallbackUnits, opts) {
                 ? entry.consumptionCombustionAverageDigit : entry.consumptionAverage;
             const rawEv = entry.consumptionElectricAverageDigit !== undefined
                 ? entry.consumptionElectricAverageDigit : entry.consumptionElectricAverage;
-            const fuelValid = typeof rawFuel === 'number' && isFinite(rawFuel) && rawFuel > 0 && rawFuel !== 4095 && rawFuel < 65530;
+            const fuelValid = typeof rawFuel === 'number' && isFinite(rawFuel) && rawFuel > 0 && rawFuel < 4093;
             const avgFuelL100 = fuelValid ? bcToL100(rawFuel * 0.1, fuelUnit) : null;
             const avgEvKmPerKwh = bcEvToKmPerKwh(rawEv, evUnitRaw, null, true, fbEvKind);
             return { entry, meta, rawFuel, rawEv, avgFuelL100, avgEvKmPerKwh };
@@ -1201,24 +1231,24 @@ function decodeResetLogicData(v, fallbackUnits, opts) {
         const rawFuel = picked ? picked.rawFuel : undefined;
         const rawEv = picked ? picked.rawEv : undefined;
 
+        const isValidU32Dist = (val) => typeof val === 'number' && isFinite(val) &&
+            val >= 0 && val < 0xFFFFFFF0 && !(val >= 16777213 && val <= 16777215);
         let edriveDistKm = null;
-        if (typeof entry.counterDistanceEDrive === 'number' && isFinite(entry.counterDistanceEDrive) &&
-            entry.counterDistanceEDrive >= 0 && entry.counterDistanceEDrive < 0xFFFFFFF0) {
+        if (isValidU32Dist(entry.counterDistanceEDrive)) {
             edriveDistKm = entry.counterDistanceEDrive * distScale;
         }
         let tripDistKm = null;
-        if (typeof entry.counterDistance === 'number' && isFinite(entry.counterDistance) &&
-            entry.counterDistance >= 0 && entry.counterDistance < 0xFFFFFFF0) {
+        if (isValidU32Dist(entry.counterDistance)) {
             tripDistKm = entry.counterDistance * distScale;
         }
         let coastingDistKm = null;
-        if (typeof entry.counterDistanceCoasting === 'number' && isFinite(entry.counterDistanceCoasting) &&
-            entry.counterDistanceCoasting >= 0 && entry.counterDistanceCoasting < 0xFFFFFFF0) {
+        if (isValidU32Dist(entry.counterDistanceCoasting)) {
             coastingDistKm = entry.counterDistanceCoasting * distScale;
         }
         let avgSpeedKmh = null;
+        // BMW 12-bit BN2020 dash/invalid sentinels: 4093 (0xFFD), 4094 (0xFFE), 4095 (0xFFF) + 16-bit 65530..65535
         if (typeof entry.speedAverage === 'number' && isFinite(entry.speedAverage) &&
-            entry.speedAverage > 0 && entry.speedAverage < 65530) {
+            entry.speedAverage > 0 && entry.speedAverage < 4093) {
             avgSpeedKmh = entry.speedAverage * distScale;
         }
         let tripMinutes = null;
@@ -1230,6 +1260,8 @@ function decodeResetLogicData(v, fallbackUnits, opts) {
             }
         }
         return {
+            hasDistanceCounters: Array.isArray(v.bcData3),
+            hasBcList: true,
             resetOption: labelMeta ? labelMeta.id : null,
             resetLabel: labelMeta ? labelMeta.label : '',
             selectionConfirmed: Boolean(labelMeta),
@@ -1256,7 +1288,7 @@ function decodeResetLogicData(v, fallbackUnits, opts) {
             ? v.combustionUnit : fbFuelEnum;
         const rawF = v.consumptionCombustionCurrentDigit;
         const rawE = v.consumptionElectricCurrentDigit;
-        const fuelOk = typeof rawF === 'number' && isFinite(rawF) && rawF > 0 && rawF !== 4095 && rawF < 65530;
+        const fuelOk = typeof rawF === 'number' && isFinite(rawF) && rawF > 0 && rawF < 4093;
         return {
             resetOption: null,
             resetLabel: '',
@@ -2165,7 +2197,7 @@ class DemoGenerator {
 class SignalHub {
     constructor(ctx, opts) {
         this.ctx = ctx;
-        this.log = ctx.log;
+        this.log = (ctx && ctx.log) || { info() {}, warn() {}, error() {}, debug() {} };
         this.opts = opts || {};
         this.ipcDir = this.opts.ipcDir || process.env.CLUSTER_INFO_DIR || IPC_DIR_DEFAULT;
         this.edriveWantedPath = this.opts.edriveWantedPath || process.env.EDRIVE_WANTED_PATH || EDRIVE_WANTED_DEFAULT;
@@ -2186,7 +2218,21 @@ class SignalHub {
             maxLogBytes: this.opts.maxAlertLogBytes,
             disableFileLog: this.opts.disableFileLog,
         });
-        this.live = { tpms: {}, brakeRestVal: null, rawBraking: null };
+        this.live = { tpms: {}, brakeRestVal: null, rawBraking: null, displayLanguage: null };
+        this._bdsGbxFirst = null;
+        this._bdsGbxMoved = false;
+        this._egsFails = 0;
+        this._langBySource = { hmicontext: null, hmicontext2: null };
+        this.onLanguageChange = typeof this.opts.onLanguageChange === 'function' ? this.opts.onLanguageChange : null;
+        this.onSleepStateChange = typeof this.opts.onSleepStateChange === 'function' ? this.opts.onSleepStateChange : null;
+        this.onCallStateChange = typeof this.opts.onCallStateChange === 'function' ? this.opts.onCallStateChange : null;
+        this.callState = 0;
+        this.callStateChangedAt = 0;
+        this.callEndedAt = 0;
+        this._condIgnitionFields = Object.create(null);
+        this._condIgnitionUntil = 0;
+        this._lastSleepActive = false;
+        this._lastCondRawLog = '';
         this.hvacState = createHvacState();
         this.chargingRaw = { _shorePowerSince: 0 };
         this.tpmsRaw = { p: {}, target: {}, temp: {}, psiSeen: false };
@@ -2383,9 +2429,11 @@ class SignalHub {
 
         watch('de.bmw.infotainment.misc.MDrive', {
             dataDisplayGearbox: (v) => {
-                if (!v || typeof v !== 'object') return;
-                const p = PROGRAMS[v.displayProgramGearbox];
-                this.live.mdriveProgram = p || 'D';
+                const dec = decodeMDriveGearbox(v);
+                if (!dec) return;
+                this.live.mdriveProgram = dec.program;
+                this.live.mdriveRaw = dec.raw;
+                if (dec.drivelogicActive) this.live.mdriveActive = true;
                 markReal();
             },
         });
@@ -2483,30 +2531,99 @@ class SignalHub {
             },
         });
 
-        watch('de.bmw.infrastructure.VehicleCondition', {
-            VehicleCondition: (v) => {
-                const rawCond = v && v.statusConditionVehicle;
-                if (typeof rawCond === 'number') {
-                    const locked = rawCond <= 3;
-                    const wasLocked = Boolean(this.live.carLocked);
-                    this.live.carLocked = locked;
-                    if (wasLocked && !locked) this.wakeUds();
-                } else if (typeof rawCond === 'string') {
-                    const u = rawCond.toUpperCase();
-                    const locked = /PARK|SLEEP|STANDBY|WOHNEN_AUS|PAD_OFF/.test(u) && !/FAHREN|DRIV|PAD_ON/.test(u);
-                    const wasLocked = Boolean(this.live.carLocked);
-                    this.live.carLocked = locked;
-                    if (wasLocked && !locked) this.wakeUds();
+        const emitSleepStateChange = (why) => {
+            const nowSleep = this.isSleepActive();
+            if (nowSleep !== this._lastSleepActive) {
+                this._lastSleepActive = nowSleep;
+                this.log.info('[sleep-diag] sleepActive=' + nowSleep + ' (' + why +
+                    ', cond=' + String(this.live.carCondition !== undefined ? this.live.carCondition : '-') +
+                    ', locked=' + Boolean(this.live.carLocked) +
+                    ', huOff=' + Boolean(this.live.huOff) +
+                    ', diagParked=' + Boolean(this.diag && this.diag.parked) + ')');
+                if (typeof this.onSleepStateChange === 'function') {
+                    try { this.onSleepStateChange(nowSleep, why); } catch (e) { /* ignore */ }
                 }
-            },
+            }
+        };
+
+        const onVehicleCondition = (fieldName, v) => {
+            const n = conditionFromValue(v, false);
+            const rawCond = v && v.statusConditionVehicle;
+            if (n === undefined) {
+                // Unavailable / SIGNAL_UNBEFUELLT (15): NEVER flip carLocked to false or call wakeUds()!
+                // Mirror upstream PR #315: expire ignition grace after 3001ms when last ignition copy goes unavailable.
+                if (rawCond === 15 || rawCond === 'SIGNAL_UNBEFUELLT') {
+                    delete this._condIgnitionFields[fieldName];
+                    if (Object.keys(this._condIgnitionFields).length === 0 && this._condIgnitionUntil === Infinity) {
+                        this._condIgnitionUntil = Date.now() + 3001;
+                    }
+                    const rawSig = fieldName + ':' + String(rawCond);
+                    if (rawSig !== this._lastCondRawLog) {
+                        this._lastCondRawLog = rawSig;
+                        this.log.info('[sleep-diag] ' + fieldName + '=UNAVAILABLE (' + String(rawCond) + '), keeping locked=' + Boolean(this.live.carLocked));
+                    }
+                    emitSleepStateChange('cond_unavailable');
+                }
+                return;
+            }
+            const prevCond = this.live.carCondition;
+            this.live.carCondition = n;
+            if (n >= 7) {
+                this._condIgnitionFields[fieldName] = true;
+                this._condIgnitionUntil = Infinity;
+            } else {
+                this._condIgnitionFields = Object.create(null);
+                this._condIgnitionUntil = 0;
+            }
+            const locked = conditionIsParked(n);
+            const wasLocked = Boolean(this.live.carLocked);
+            this.live.carLocked = locked;
+            if (prevCond !== n || wasLocked !== locked) {
+                this._lastCondRawLog = fieldName + ':' + n;
+                this.log.info('[sleep-diag] ' + fieldName + '=' + n + ' (raw=' + String(rawCond !== undefined ? rawCond : '-') + ', locked=' + locked + ')');
+            }
+            if (wasLocked && !locked) this.wakeUds();
+            emitSleepStateChange('cond_' + n);
+        };
+        watch('de.bmw.infrastructure.VehicleCondition', {
+            VehicleCondition: (v) => onVehicleCondition('VehicleCondition', v),
+            vehicleConditionNoCrc: (v) => onVehicleCondition('vehicleConditionNoCrc', v),
+        });
+
+        watchPower(this.ctx.signals, this.log, (on, raw) => {
+            const nextOff = !on;
+            const prevOff = Boolean(this.live.huOff);
+            this.live.huOff = nextOff;
+            this.live.huPowerRaw = raw;
+            if (prevOff !== nextOff || !this._powerSeenLog) {
+                this._powerSeenLog = true;
+                this.log.info('[sleep-diag] Lifecycle.powerStateDetailed=' + raw + ' (huOff=' + nextOff + ')');
+            }
+            emitSleepStateChange('power_' + (on ? 'on' : 'off'));
+        }).then((sub) => {
+            if (!sub) return;
+            if (this.stopped) {
+                try { sub.close(); } catch (e) { /* ignore */ }
+            } else {
+                this.subs.push(sub);
+            }
         });
 
         watch('de.bmw.infrastructure.analytics.BasicDataSet', {
             basicDataSet: (v) => {
                 if (!v || typeof v !== 'object') return;
-                if (typeof v.valueTemperatureTransmissionOil === 'number' && isFinite(v.valueTemperatureTransmissionOil) &&
-                    v.valueTemperatureTransmissionOil > -40 && v.valueTemperatureTransmissionOil < 180) {
-                    this.live.gearboxOilC = v.valueTemperatureTransmissionOil;
+                const rawGbx = v.valueTemperatureTransmissionOil;
+                if (typeof rawGbx === 'number' && isFinite(rawGbx) && rawGbx !== 255) {
+                    const bdsC = rawGbx - 48;
+                    if (bdsC >= -40 && bdsC <= 180) {
+                        if (this._bdsGbxFirst === null) this._bdsGbxFirst = rawGbx;
+                        else if (rawGbx !== this._bdsGbxFirst) this._bdsGbxMoved = true;
+                        this.live.gearboxOilBdsC = bdsC;
+                        const egsFresh = this.live.gearboxOilEgsT && (Date.now() - this.live.gearboxOilEgsT < 20000);
+                        if (!egsFresh && (this._bdsGbxMoved || this._egsFails >= 3 || this.live.gearboxOilEgsC === undefined)) {
+                            this.live.gearboxOilC = bdsC;
+                        }
+                    }
                 }
                 const ex = decodeBasicDataSetExtras(v);
                 if (ex.xdriveFrontPct !== undefined) this.live.xdriveFrontPct = ex.xdriveFrontPct;
@@ -2661,57 +2778,89 @@ class SignalHub {
                 if (!v || typeof v !== 'object') return;
                 this.carUnitsRaw.bc = v;
                 let changed = false;
-                if (typeof v.consumptionAverage1BC1 === 'number' && v.consumptionAverage1BC1 < 4095) {
-                    const l100 = bcToL100(v.consumptionAverage1BC1 * 0.1, v.statusUnitOfMeasurementConsumptionBC);
-                    if (l100 !== null) { this.live.bcFuelLPer100km = l100; changed = true; }
+                if (typeof v.consumptionAverage1BC1 === 'number') {
+                    if (v.consumptionAverage1BC1 > 0 && v.consumptionAverage1BC1 < 4093) {
+                        const l100 = bcToL100(v.consumptionAverage1BC1 * 0.1, v.statusUnitOfMeasurementConsumptionBC);
+                        if (l100 !== null) { this.live.bcFuelLPer100km = l100; changed = true; }
+                    } else if (v.consumptionAverage1BC1 >= 4093) {
+                        this.live.bcFuelLPer100km = undefined;
+                        changed = true;
+                    }
                 }
-                if (typeof v.speedAverage1BC1 === 'number' && v.speedAverage1BC1 < 4095) {
-                    const isMph = /MPH/i.test(String(v.statusUnitOfMeasurementSpeedBC || ''));
-                    this.live.bcAvgSpeedKmh = (v.speedAverage1BC1 * 0.1) * (isMph ? 1.609344 : 1);
+                if (typeof v.speedAverage1BC1 === 'number') {
+                    // Reject BMW 12-bit BN2020 dash/invalid sentinels (4093=0xFFD, 4094=0xFFE, 4095=0xFFF)
+                    if (v.speedAverage1BC1 > 0 && v.speedAverage1BC1 < 4093) {
+                        const isMph = /MPH/i.test(String(v.statusUnitOfMeasurementSpeedBC || ''));
+                        this.live.bcAvgSpeedKmh = (v.speedAverage1BC1 * 0.1) * (isMph ? 1.609344 : 1);
+                    } else {
+                        this.live.bcAvgSpeedKmh = undefined;
+                    }
                 }
                 if (changed && typeof this._reapplyResetLogic === 'function') this._reapplyResetLogic();
             },
             statusBordcomputerTravelData: (v) => {
                 if (!v || typeof v !== 'object') return;
-                // KombiIF.statusBordcomputerTravelData.wayPassed is always in km (never display miles)
-                if (typeof v.wayPassed === 'number' && v.wayPassed < 65535) {
-                    this.live.rawWayPassed = v.wayPassed;
-                    this.live.tripDistKm = v.wayPassed;
+                // KombiIF.statusBordcomputerTravelData.wayPassed is a UInt16 in the car's display distance
+                // unit (miles on US/UK cars, km on metric cars); 0xFFFD (65533)..0xFFFF (65535) are BMW
+                // BN2020 unavailable/invalid sentinels (e.g. freshly unplugged "Since Charging").
+                if (typeof v.wayPassed === 'number' && isFinite(v.wayPassed)) {
+                    if (v.wayPassed >= 0 && v.wayPassed < 65530) {
+                        this.live.rawWayPassed = v.wayPassed;
+                        const carDistUnit = this.detectedUnits().distUnit || this.resolvedUnits().distUnit;
+                        this.live.tripDistKm = carDistUnit === 'mi' ? (v.wayPassed * 1.609344) : v.wayPassed;
+                    } else {
+                        this.live.rawWayPassed = undefined;
+                        this.live.tripDistKm = undefined;
+                    }
                 }
-                if (typeof v.rideDurationHours === 'number' && v.rideDurationHours < 4095 &&
-                    typeof v.rideDurationMinutes === 'number' && v.rideDurationMinutes < 60) {
-                    this.live.tripMinutes = v.rideDurationHours * 60 + v.rideDurationMinutes;
+                if (typeof v.rideDurationHours === 'number' && typeof v.rideDurationMinutes === 'number') {
+                    if (v.rideDurationHours >= 0 && v.rideDurationHours < 4093 &&
+                        v.rideDurationMinutes >= 0 && v.rideDurationMinutes < 60) {
+                        this.live.tripMinutes = v.rideDurationHours * 60 + v.rideDurationMinutes;
+                    } else {
+                        this.live.tripMinutes = undefined;
+                    }
                 }
             },
             statusBordcomputerElectricData: (v) => {
                 if (!v || typeof v !== 'object') return;
-                if (typeof v.consumptionAverageElectricBC1 === 'number' && v.consumptionAverageElectricBC1 < 4095) {
-                    this.live.bcEvRaw = v.consumptionAverageElectricBC1;
-                    const kmKwh = bcEvToKmPerKwh(
-                        v.consumptionAverageElectricBC1,
-                        v.statusUnitOfMeasurementConsumptionElectricBC,
-                        v.commaPositionValueBC,
-                        false,
-                        this.resolvedUnits().evEffUnit
-                    );
-                    if (kmKwh !== null) {
-                        this.live.bcEvKmPerKwh = kmKwh;
+                if (typeof v.consumptionAverageElectricBC1 === 'number') {
+                    if (v.consumptionAverageElectricBC1 > 0 && v.consumptionAverageElectricBC1 < 4093) {
+                        this.live.bcEvRaw = v.consumptionAverageElectricBC1;
+                        const kmKwh = bcEvToKmPerKwh(
+                            v.consumptionAverageElectricBC1,
+                            v.statusUnitOfMeasurementConsumptionElectricBC,
+                            v.commaPositionValueBC,
+                            false,
+                            this.resolvedUnits().evEffUnit
+                        );
+                        if (kmKwh !== null) {
+                            this.live.bcEvKmPerKwh = kmKwh;
+                            if (typeof this._reapplyResetLogic === 'function') this._reapplyResetLogic();
+                        }
+                    } else if (v.consumptionAverageElectricBC1 >= 4093) {
+                        this.live.bcEvKmPerKwh = undefined;
                         if (typeof this._reapplyResetLogic === 'function') this._reapplyResetLogic();
                     }
                 }
             },
             statusConsumptionAverageElectricVehicle: (v) => {
                 if (!v || typeof v !== 'object') return;
-                if (typeof v.consumptionAverageElectricVehicleBC1 === 'number' && v.consumptionAverageElectricVehicleBC1 < 4095) {
-                    const kmKwh = bcEvToKmPerKwh(
-                        v.consumptionAverageElectricVehicleBC1,
-                        v.unitOfMeasurementConsumptionElectricVehicleBC,
-                        null,
-                        false,
-                        this.resolvedUnits().evEffUnit
-                    );
-                    if (kmKwh !== null) {
-                        this.live.bcEvKmPerKwh = kmKwh;
+                if (typeof v.consumptionAverageElectricVehicleBC1 === 'number') {
+                    if (v.consumptionAverageElectricVehicleBC1 > 0 && v.consumptionAverageElectricVehicleBC1 < 4093) {
+                        const kmKwh = bcEvToKmPerKwh(
+                            v.consumptionAverageElectricVehicleBC1,
+                            v.unitOfMeasurementConsumptionElectricVehicleBC,
+                            null,
+                            false,
+                            this.resolvedUnits().evEffUnit
+                        );
+                        if (kmKwh !== null) {
+                            this.live.bcEvKmPerKwh = kmKwh;
+                            if (typeof this._reapplyResetLogic === 'function') this._reapplyResetLogic();
+                        }
+                    } else if (v.consumptionAverageElectricVehicleBC1 >= 4093) {
+                        this.live.bcEvKmPerKwh = undefined;
                         if (typeof this._reapplyResetLogic === 'function') this._reapplyResetLogic();
                     }
                 }
@@ -2767,6 +2916,15 @@ class SignalHub {
                     this.live.carClockOffsetMin = off;
                     this.live.carClockSource = 'hmi_tz';
                 }
+            },
+            currentDisplayLanguage: (v) => {
+                this._handleDisplayLanguage(v, 'HMIContext');
+            },
+        });
+
+        watchInst('de.bmw.infotainment.hmi.hmicontext2.HMIContext2', '1', {
+            currentDisplayLanguage: (v) => {
+                this._handleDisplayLanguage(v, 'HMIContext2');
             },
         });
 
@@ -2909,6 +3067,8 @@ class SignalHub {
         const wantPerformance = (enabled && wantPanel && perfEnabled) || forceAll;
         const wantNav = (enabled && (wantHud || (wantPanel && (s.clusterTurnCard === true || s.clusterEtaPill === true)))) || forceAll;
         const wantHudAlerts = (enabled && wantHud) || forceAll;
+        const wantClusterCallYield = Boolean(enabled && wantCluster && s.clusterCallYield === true);
+        const wantCallState = wantClusterCallYield || wantHudAlerts || forceAll;
 
         const crMode = s.cornerRightDisplay || 'auto';
         const clMode = s.cornerLeftDisplay || 'oil_cool';
@@ -2930,6 +3090,7 @@ class SignalHub {
             performance: wantPerformance,
             nav: wantNav,
             hudAlerts: wantHudAlerts,
+            callState: wantCallState,
             effReason: wantIceReason,
             effSailing: wantSailing,
             brakeUds: (enabled && (wantPerformance || (wantCluster && (s.brakeIndicator || 'bar_num') !== 'off') || (wantHud && anyHudBrake))) || forceAll,
@@ -2960,11 +3121,15 @@ class SignalHub {
             this.live.bcResetLabel = dec.resetLabel || '';
             this.live.rlAvgFuelL100 = dec.avgFuelL100 !== null ? dec.avgFuelL100 : undefined;
             this.live.rlAvgEvKmPerKwh = dec.avgEvKmPerKwh !== null ? dec.avgEvKmPerKwh : undefined;
-            if (dec.edriveDistKm !== null) this.live.bcEdriveKm = dec.edriveDistKm;
-            if (dec.tripDistKm !== null) this.live.bcTripDistKm = dec.tripDistKm;
-            if (dec.coastingDistKm !== null) this.live.bcCoastingKm = dec.coastingDistKm;
-            if (dec.avgSpeedKmh !== null) this.live.rlAvgSpeedKmh = dec.avgSpeedKmh;
-            if (dec.tripMinutes !== null) this.live.rlTripMinutes = dec.tripMinutes;
+            if (dec.hasDistanceCounters) {
+                this.live.bcEdriveKm = dec.edriveDistKm !== null ? dec.edriveDistKm : undefined;
+                this.live.bcTripDistKm = dec.tripDistKm !== null ? dec.tripDistKm : undefined;
+                this.live.bcCoastingKm = dec.coastingDistKm !== null ? dec.coastingDistKm : undefined;
+            }
+            if (dec.hasBcList) {
+                this.live.rlAvgSpeedKmh = dec.avgSpeedKmh !== null ? dec.avgSpeedKmh : undefined;
+                this.live.rlTripMinutes = dec.tripMinutes !== null ? dec.tripMinutes : undefined;
+            }
             this.live.bcRawDiag = srcTag.toUpperCase() + ' ' + dec.rawDiag;
             markReal();
         };
@@ -3130,6 +3295,16 @@ class SignalHub {
             },
         });
 
+        this._setDynSub('callState', wantCallState, 'de.bmw.infotainment.connectivity.telephony.ConnectivityAggregator', '1', {
+            aggregatedCallState: (v) => {
+                this.feedCallState(v, Date.now());
+            },
+        }, () => {
+            this.callState = 0;
+            this.callStateChangedAt = 0;
+            this.callEndedAt = 0;
+        });
+
         if (wantNav && !this._navActive) {
             this._navActive = true;
             this.navTracker.start(this.ctx, this.log, () => Boolean(this._demand.nav));
@@ -3140,7 +3315,7 @@ class SignalHub {
 
         if (wantHudAlerts && !this._hudAlertsActive) {
             this._hudAlertsActive = true;
-            this.hudAlertTracker.start(this.ctx, this.log);
+            this.hudAlertTracker.start(this.ctx, this.log, { skipCallState: true });
         } else if (!wantHudAlerts && this._hudAlertsActive) {
             this._hudAlertsActive = false;
             this.hudAlertTracker.stop();
@@ -3165,6 +3340,7 @@ class SignalHub {
             resetLogic: Boolean(this._dynSubs.resetLogic3 || this._dynSubs.resetLogic1),
             effReason: Boolean(this._dynSubs.effReason),
             media: this._mediaActive,
+            callState: Boolean(this._dynSubs.callState),
             nav: this._navActive,
             hudAlerts: this._hudAlertsActive,
             brakeUds: Boolean(this._demand.brakeUds),
@@ -3195,6 +3371,7 @@ class SignalHub {
     }
 
     pollNow() {
+        if (this.isSleepActive()) return Promise.resolve();
         this.wakeUds();
         if (typeof this._pollNowFn === 'function') {
             return this._pollNowFn();
@@ -3399,7 +3576,8 @@ class SignalHub {
         // Cooperatively signal eDrive (/tmp/mgu-edrive-wanted.json) so if eDrive is installed & running,
         // it shares live HV kW & SoC into /dev/shm/cluster-info instead of both apps competing over UDS.
         const enabled = !this.ctx.settings || this.ctx.settings.get('enabled') !== false;
-        if (enabled && !this.live.carLocked && !this.opts.noDiag && now - this._lastWantedWrite >= 1500) {
+        const udsParked = this.isSleepActive(now);
+        if (enabled && !udsParked && !this.opts.noDiag && now - this._lastWantedWrite >= 1500) {
             this._lastWantedWrite = now;
             try {
                 fs.writeFileSync(this.edriveWantedPath, JSON.stringify({ t: now, power: true, soc: true }));
@@ -3693,7 +3871,7 @@ class SignalHub {
         }, false);
 
         this._pollNowFn = async () => {
-            if (this.stopped || !link.available) return;
+            if (this.stopped || !link.available || this.isSleepActive()) return;
             try {
                 await readSmeSocAndTemp();
                 await readSmePower();
@@ -3704,7 +3882,12 @@ class SignalHub {
                     if (typeof v12Val === 'number') this.live.v12 = v12Val;
                     if (!link.silent(egsCfg.ecu || 24)) {
                         const gbVal = await this.readers.egs.value('gearboxOil', egsCfg.gearboxOil || []);
-                        if (typeof gbVal === 'number') this.live.gearboxOilC = gbVal;
+                        if (typeof gbVal === 'number') {
+                            this.live.gearboxOilEgsC = gbVal;
+                            this.live.gearboxOilEgsT = Date.now();
+                            this.live.gearboxOilC = gbVal;
+                            this._egsFails = 0;
+                        }
                     }
                     if (!link.silent(dmeCfg.ecu || 18)) {
                         const iatVal = await this.readers.dme.value('iat', dmeCfg.iat || []);
@@ -3717,13 +3900,14 @@ class SignalHub {
         };
 
         // Prime HV SoC %, HV kW, and DSC brake pressure sensor ID immediately upon startup
-        if (!this.isDemoActive() && !this.live.carLocked) {
+        if (!this.isDemoActive() && !this.isSleepActive()) {
             readSmeSocAndTemp().catch(() => {});
             readSmePower().catch(() => {});
             exclusive(() => probeDscOnce(), false).catch(() => {});
         }
 
         const isEnabled = () => !this.ctx.settings || this.ctx.settings.get('enabled') !== false;
+        const isSleeping = () => this.isSleepActive();
         let dscBusy = false;
 
         // Dedicated real-time DSC 0x29 hydraulic caliper pressure loop (260 ms, ~3.8 Hz):
@@ -3731,7 +3915,7 @@ class SignalHub {
         // braking on G30!). Polls DSC 0xDBE5/0xDB29 directly whenever not in Park and foot is off throttle (< 4%),
         // matching the exact responsive caliper pressure seen during the 30s Brake Probe, with zero UDS traffic while on gas!
         const dscTimer = setInterval(() => {
-            if (this.stopped || !isEnabled() || !this._demand.brakeUds || this.isDemoActive() || this.live.carLocked) return;
+            if (this.stopped || !isEnabled() || !this._demand.brakeUds || this.isDemoActive() || isSleeping()) return;
             if (this.probe.untilMs > Date.now()) return;
             const stg = this.live.stage || null;
             if (stg === 'P') {
@@ -3761,7 +3945,7 @@ class SignalHub {
         let fastTick = 0;
         let lastFastFuelMs = 0;
         const fastTimer = setInterval(async () => {
-            if (this.stopped || !isEnabled() || this.isDemoActive() || this.live.carLocked) return;
+            if (this.stopped || !isEnabled() || this.isDemoActive() || isSleeping()) return;
             if (fastBusy) return;
             fastTick++;
             const wantSmeFast = this._demand.hvUds && !(this.ipc.active && typeof this.ipc.kw === 'number') && !checkSmeSilence();
@@ -3793,7 +3977,7 @@ class SignalHub {
         let dmeWasRunning = false;
         let dmeFuelCalibReads = 0;
         const slowTimer = setInterval(async () => {
-            if (this.stopped || slowBusy || !isEnabled() || this.isDemoActive() || this.live.carLocked) return;
+            if (this.stopped || slowBusy || !isEnabled() || this.isDemoActive() || isSleeping()) return;
             slowBusy = true;
             slowTick++;
             try {
@@ -3841,11 +4025,23 @@ class SignalHub {
                         }, false);
                     }
                 }
-                if (this._demand.gbxUds && slowTick % 6 === 2 && this.live.gearboxOilC === undefined && !link.silent(egsCfg.ecu || 24)) {
-                    await exclusive(async () => {
-                        const gbVal = await this.readers.egs.value('gearboxOil', egsCfg.gearboxOil || []);
-                        if (typeof gbVal === 'number') this.live.gearboxOilC = gbVal;
-                    }, false);
+                if (this._demand.gbxUds && slowTick % 2 === 0) {
+                    if (link.silent(egsCfg.ecu || 24) && slowTick % 24 === 2 && typeof link.wake === 'function') {
+                        link.wake(egsCfg.ecu || 24);
+                    }
+                    if (!link.silent(egsCfg.ecu || 24)) {
+                        await exclusive(async () => {
+                            const gbVal = await this.readers.egs.value('gearboxOil', egsCfg.gearboxOil || []);
+                            if (typeof gbVal === 'number') {
+                                this.live.gearboxOilEgsC = gbVal;
+                                this.live.gearboxOilEgsT = Date.now();
+                                this.live.gearboxOilC = gbVal;
+                                this._egsFails = 0;
+                            } else {
+                                this._egsFails++;
+                            }
+                        }, false);
+                    }
                 }
                 if (this._demand.iatUds && slowTick % 6 === 4 && !link.silent(dmeCfg.ecu || 18)) {
                     await exclusive(async () => {
@@ -3860,6 +4056,14 @@ class SignalHub {
             }
         }, 2500);
         this.timers.push(slowTimer);
+    }
+
+    isSleepActive(nowMs) {
+        const now = typeof nowMs === 'number' && isFinite(nowMs) ? nowMs : Date.now();
+        const diagParked = Boolean(this.diag && this.diag.parked);
+        const ignition = now < (this._condIgnitionUntil || 0);
+        const huSleeping = Boolean(this.live.huOff && !ignition);
+        return Boolean(this.live.carLocked || huSleeping || diagParked);
     }
 
     isDemoActive() {
@@ -3883,10 +4087,40 @@ class SignalHub {
         return this.navTracker.routing() && !this.navTracker.phonesMismatch();
     }
 
+    feedCallState(v, nowMs) {
+        const st = decodeCallState(v);
+        if (st === null) return;
+        const now = (typeof nowMs === 'number' && isFinite(nowMs)) ? nowMs : Date.now();
+        if (this.hudAlertTracker && this._hudAlertsActive) {
+            this.hudAlertTracker.feedCallState(v, now);
+        }
+        const prev = this.callState;
+        if (st === prev) return;
+        this.callState = st;
+        this.callStateChangedAt = now;
+        if (st === 0 && prev > 0) {
+            this.callEndedAt = now;
+        } else if (st > 0) {
+            this.callEndedAt = 0;
+        }
+        if (typeof this.onCallStateChange === 'function') {
+            try { this.onCallStateChange(st, prev); } catch (e) { /* ignore listener error */ }
+        }
+    }
+
     snapshot(nowMs) {
         const now = typeof nowMs === 'number' && isFinite(nowMs) ? nowMs : Date.now();
         const demoMode = (this.ctx.settings && this.ctx.settings.get('demo')) || 'auto';
         const probeRemainingSec = this.probe.untilMs > now ? Math.ceil((this.probe.untilMs - now) / 1000) : 0;
+
+        const rawCallState = this.callState || 0;
+        const callRingingStale = (rawCallState === 1 || rawCallState === 3) &&
+            this.callStateChangedAt > 0 && (now - this.callStateChangedAt) > 120000;
+        const effCallState = callRingingStale ? 0 : rawCallState;
+        const callActive = effCallState > 0;
+        const callRinging = effCallState === 1 || effCallState === 3;
+        const callEndedAt = this.callEndedAt || 0;
+        const callHoldActive = callActive || (callEndedAt > 0 && now >= callEndedAt && (now - callEndedAt) < 2000);
 
         if (this.isDemoActive()) {
             const vehPref = (this.ctx.settings && this.ctx.settings.get('vehicle')) || 'auto';
@@ -3925,6 +4159,14 @@ class SignalHub {
             }, now);
             d.peakG = d.gearbox.peakG;
             d.bcRawDiag = 'DEMO';
+            d.displayLanguage = this.live.displayLanguage || null;
+            d.callState = effCallState;
+            d.callActive = callActive;
+            d.callRinging = callRinging;
+            d.callEndedAt = callEndedAt;
+            d.callHoldActive = callHoldActive;
+            d.mdriveActive = Boolean(this.live.mdriveActive);
+            d.mdriveRaw = this.live.mdriveRaw || '';
             return d;
         }
 
@@ -4079,7 +4321,10 @@ class SignalHub {
             charging,
             localClockOffsetMin,
             carClockSource: l.carClockSource || null,
-            tripDistKm: l.bcTripDistKm !== undefined ? l.bcTripDistKm : (l.tripDistKm !== undefined ? l.tripDistKm : null),
+            tripDistKm: l.bcTripDistKm !== undefined ? l.bcTripDistKm
+                : (typeof l.rawWayPassed === 'number'
+                    ? (((this.detectedUnits().distUnit || this.resolvedUnits().distUnit) === 'mi') ? (l.rawWayPassed * 1.609344) : l.rawWayPassed)
+                    : (l.tripDistKm !== undefined ? l.tripDistKm : null)),
             rawWayPassed: l.rawWayPassed !== undefined ? l.rawWayPassed : null,
             odoKm: l.odoKm !== undefined ? l.odoKm : null,
             tripMinutes: l.rlTripMinutes !== undefined ? l.rlTripMinutes : (l.tripMinutes !== undefined ? l.tripMinutes : null),
@@ -4091,7 +4336,11 @@ class SignalHub {
             cabinTempC: l.cabinTempC !== undefined ? l.cabinTempC : null,
             cabinHvacMode: resolveHvacMode(this.hvacState, l.cabinTempC),
             rawCabinTemp: l.rawCabinTemp !== undefined ? l.rawCabinTemp : null,
-            gearboxOilC: l.gearboxOilC !== undefined ? l.gearboxOilC : null,
+            gearboxOilC: (l.gearboxOilEgsC !== undefined && now - (l.gearboxOilEgsT || 0) < 20000)
+                ? l.gearboxOilEgsC
+                : ((l.gearboxOilBdsC !== undefined && (this._bdsGbxMoved || this._egsFails >= 3 || l.gearboxOilEgsC === undefined))
+                    ? l.gearboxOilBdsC
+                    : (l.gearboxOilEgsC !== undefined ? l.gearboxOilEgsC : (l.gearboxOilC !== undefined ? l.gearboxOilC : null))),
             v12: l.v12 !== undefined ? l.v12 : (l.ibsV12 !== undefined ? l.ibsV12 : null),
             soc12: l.soc12 !== undefined ? l.soc12 : null,
             rawSoc12: l.rawSoc12 !== undefined ? l.rawSoc12 : null,
@@ -4101,8 +4350,41 @@ class SignalHub {
             tpms: l.tpms || {},
             smeAnswered: this.uds.smeAnswered,
             ipcActive: ipcFresh,
+            displayLanguage: l.displayLanguage || null,
+            carLocked: Boolean(l.carLocked),
+            huOff: Boolean(l.huOff),
+            carCondition: l.carCondition !== undefined ? l.carCondition : null,
+            huPowerRaw: l.huPowerRaw || '',
+            diagParked: Boolean(this.diag && this.diag.parked),
+            sleepActive: this.isSleepActive(now),
+            callState: effCallState,
+            callActive,
+            callRinging,
+            callEndedAt,
+            callHoldActive,
+            mdriveActive: Boolean(l.mdriveActive),
+            mdriveRaw: l.mdriveRaw || '',
             demo: false,
         };
+    }
+
+    _handleDisplayLanguage(rawVal, sourceName) {
+        const parsed = parseHmiLanguage(rawVal);
+        if (!parsed) return;
+        const slot = sourceName === 'HMIContext2' ? 'hmicontext2' : 'hmicontext';
+        this._langBySource[slot] = Object.assign({ source: sourceName }, parsed);
+        const primary = this._langBySource.hmicontext;
+        const secondary = this._langBySource.hmicontext2;
+        const chosen = (primary && primary.valid)
+            ? primary
+            : ((secondary && secondary.valid) ? secondary : (primary || secondary));
+        const prev = this.live.displayLanguage;
+        const prevSig = prev ? [prev.enumName, prev.locale, prev.appLang, prev.source].join('|') : '';
+        const nextSig = chosen ? [chosen.enumName, chosen.locale, chosen.appLang, chosen.source].join('|') : '';
+        this.live.displayLanguage = chosen || null;
+        if (nextSig !== prevSig && typeof this.onLanguageChange === 'function') {
+            try { this.onLanguageChange(this.live.displayLanguage); } catch (e) { /* ignore */ }
+        }
     }
 
     stop() {
@@ -4144,5 +4426,5 @@ module.exports = {
     computeFrictionBrake, computeChargingState, computeIceBatteryCharge, decodeIceStartReason,
     decodePositiveEngagement, decodeSailingState, decodeSportPowertrain, decodeBasicDataSetExtras,
     decodeDscPressure, decodeDscPedal, decodeDscRegen, bcToL100, bcEvToKmPerKwh, decodeResetOption, decodeResetLogicData,
-    flagActive, gearOf, stageOf, selectionOf, programOf, driveModeOf,
+    flagActive, gearOf, stageOf, selectionOf, programOf, driveModeOf, decodeMDriveGearbox,
 };

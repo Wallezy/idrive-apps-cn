@@ -43,9 +43,9 @@ DIST = os.path.join(ROOT, 'dist')
 SDK = os.path.join(ROOT, 'oap-sdk')
 NS = uuid.UUID('6b1d3a52-8f0e-4c4b-9a77-0d0c4d4e5f10')
 
-LANGS = ['ar_AE', 'cs_CZ', 'da_DK', 'de_DE', 'el_GR', 'en_GB', 'en_US', 'es_ES', 'fi_FI', 'fr_FR', 'he_IL',
+LANGS = ['ar_AE', 'cs_CZ', 'da_DK', 'de_DE', 'el_GR', 'en_GB', 'en_US', 'es_ES', 'es_MX', 'fi_FI', 'fr_FR', 'he_IL',
          'hu_HU', 'id_ID', 'it_IT', 'ja_JP', 'ko_KR', 'nb_NO', 'nl_NL', 'no_NO', 'pl_PL', 'pt_BR', 'pt_PT',
-         'ro_RO', 'ru_RU', 'sk_SK', 'sl_SI', 'sv_SE', 'th_TH', 'tr_TR', 'uk_UA', 'vi_VN', 'zh_CN', 'zh_TW']
+         'ro_RO', 'ru_RU', 'sk_SK', 'sl_SI', 'sv_SE', 'th_TH', 'tr_TR', 'uk_UA', 'vi_VN', 'zh_CN', 'zh_yue_Hans_CN', 'zh_TW']
 
 NATIVE = ['certmgr', 'codings', 'ecu', 'nare_logging', 'necemapaths', 'personalization',
           'smrf-native-cpp', 'someip', 'wscpp-client']
@@ -92,6 +92,7 @@ PLATFORM_SERVICES = {
 
 # property ids (RhmiConstants): Enabled=1 Visible=2 Focusable=3 ParentState=9
 WIDGETS = {
+    'slider': ('slider', 'LT_Slider_LeftJustified_Fill_Steps', {2: 1, 3: 3}),
     'graphic':   ('label', 'LT_Label_1Graphic_Scalable', {2: 1, 3: 0}),
     # Focusable=3: the HMI then reports focus changes (the kit's slim bar shows the focused button)
     'barbutton': ('button', 'LT_Button_1Row_Laptimer', {3: 3}),
@@ -226,9 +227,23 @@ def build_ui(spec, language='en'):
             s = by_key.get(ent)
             if not s:
                 raise SystemExit('%s: unknown setting key %r in screen settings subset' % (app, ent))
+            if s.get('hidden'):
+                continue
             name = 'SET_' + s['key'].upper()
             if s['type'] == 'bool':
                 items.append(comp('checkbox', name, rows=[text_row('SET_' + s['key'], s['label'])]))
+            elif s['type'] == 'number' and isinstance(s.get('steps'), list) and len(s.get('steps')) >= 2:
+                steps = s['steps']
+                max_step = len(steps) - 1
+                mid_ind = bool(min(steps) < 0 < max(steps))
+                items.append(comp('slider', name, rows=[{
+                    'TextDescription': {'value': hmi_text(s['label']), 'type': 'Text'},
+                    'TextDescriptionVisible': {'value': True, 'type': 'Bool'},
+                    'MiddleIndicatorVisible': {'value': mid_ind, 'type': 'Bool'},
+                    'MinValue': {'value': 0, 'type': 'SInt'},
+                    'MaxValue': {'value': max_step, 'type': 'SInt'},
+                    'NumberOfSteps': {'value': max_step, 'type': 'SInt'},
+                }]))
             elif s['type'] in ('choice', 'number'):
                 # a drop-down with every value, as BMW's parking app settings: rows = options
                 # (ItemText), HeaderText = the setting, SelectedItem = the chosen row (mgu.js sets it)
@@ -480,7 +495,9 @@ def build(app_id, language='en', omit_sdk=False):
         if not os.path.exists(os.path.join(adir, f)):
             shutil.copy(sp, os.path.join(src, 'javascript', f))
     for f in os.listdir(adir):
-        if f.endswith('.js'):
+        if f in ('cards_pro', 'lib', 'locales') and os.path.isdir(os.path.join(adir, f)):
+            shutil.copytree(os.path.join(adir, f), os.path.join(src, 'javascript', f))
+        elif f.endswith('.js'):
             shutil.copy(os.path.join(adir, f), os.path.join(src, 'javascript', 'app.js' if f == 'main.js' else f))
         elif f.endswith(('.wasm', '.wad')) or f in ('LICENSE', 'NOTICE'):
             # files the app reads as they are (doom: the game as WebAssembly, its data, its licences)
@@ -573,8 +590,16 @@ def build(app_id, language='en', omit_sdk=False):
     json.dump(pj, open(os.path.join(pr, 'application.json'), 'w', encoding='utf-8', newline='\n'), indent=2)
     open(os.path.join(pr, 'uiDescriptions', 'ID7', 'application.xml'), 'w', encoding='utf-8', newline='\n').write(xml)
     json.dump(uidesc, open(os.path.join(pr, 'uiDescriptions', 'ID7', 'uiDescription.json'), 'w', encoding='utf-8', newline='\n'), indent=1)
+    def strings_for(lang):
+        if language != 'en' or lang not in ('es_ES', 'es_MX', 'zh_CN', 'zh_yue_Hans_CN'):
+            return strings
+        locale = 'zh-CN' if lang.startswith('zh_') else 'es'
+        with open(os.path.join(adir, 'locales', locale + '.json'), encoding='utf-8') as catalog:
+            translations = json.load(catalog)['rhmi']
+        return {key: translations.get(value, value) for key, value in strings.items()}
+
     for lang in LANGS:
-        json.dump(strings, open(os.path.join(pr, 'variantGroups', 'Common', 'texts', lang + '.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False)
+        json.dump(strings_for(lang), open(os.path.join(pr, 'variantGroups', 'Common', 'texts', lang + '.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False)
     make_icon(spec, os.path.join(pr, 'variantGroups', 'Common', 'images', icon))
 
     ir = os.path.join(stage, 'rhmiData')
@@ -591,7 +616,7 @@ def build(app_id, language='en', omit_sdk=False):
     open(os.path.join(ir, 'uiDescription', 'application.xml'), 'w', encoding='utf-8', newline='\n').write(xml)
     json.dump(uidesc, open(os.path.join(ir, 'uiDescription', 'uiDescription.json'), 'w', encoding='utf-8', newline='\n'), indent=1)
     for lang in LANGS:
-        json.dump(strings, open(os.path.join(ir, 'strings', lang + '.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False)
+        json.dump(strings_for(lang), open(os.path.join(ir, 'strings', lang + '.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False)
     shutil.copy(os.path.join(pr, 'variantGroups', 'Common', 'images', icon), os.path.join(ir, 'resources', icon))
     if spec.get('startWidget'):
         info = build_start_widget(spec, app_id, os.path.join(ir, 'resources', icon), os.path.join(stage, 'rhmiDataStartWidget'),

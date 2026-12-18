@@ -233,7 +233,7 @@
     },
     "14": {
      "type": "dropDownMenu",
-     "name": "SET_UNITSYSTEM",
+     "name": "SET_LANGUAGE",
      "rows": [
       {
        "ItemText": {
@@ -266,14 +266,14 @@
        "type": "StringId"
       },
       "SelectedItem": {
-       "value": 0,
+       "value": 3,
        "type": "UInt"
       }
      }
     },
     "15": {
      "type": "dropDownMenu",
-     "name": "SET_TEMPUNIT",
+     "name": "SET_UNITSYSTEM",
      "rows": [
       {
        "ItemText": {
@@ -292,11 +292,17 @@
         "value": "SID_CN_STATIC_0016",
         "type": "StringId"
        }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0017",
+        "type": "StringId"
+       }
       }
      ],
      "cells": {
       "HeaderText": {
-       "value": "SID_CN_STATIC_0017",
+       "value": "SID_CN_STATIC_0018",
        "type": "StringId"
       },
       "SelectedItem": {
@@ -307,14 +313,8 @@
     },
     "16": {
      "type": "dropDownMenu",
-     "name": "SET_EVEFFUNIT",
+     "name": "SET_TEMPUNIT",
      "rows": [
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0018",
-        "type": "StringId"
-       }
-      },
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0019",
@@ -347,7 +347,7 @@
     },
     "17": {
      "type": "dropDownMenu",
-     "name": "SET_FUELEFFUNIT",
+     "name": "SET_EVEFFUNIT",
      "rows": [
       {
        "ItemText": {
@@ -372,17 +372,11 @@
         "value": "SID_CN_STATIC_0026",
         "type": "StringId"
        }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0027",
-        "type": "StringId"
-       }
       }
      ],
      "cells": {
       "HeaderText": {
-       "value": "SID_CN_STATIC_0028",
+       "value": "SID_CN_STATIC_0027",
        "type": "StringId"
       },
       "SelectedItem": {
@@ -393,8 +387,14 @@
     },
     "18": {
      "type": "dropDownMenu",
-     "name": "SET_PRESSUNIT",
+     "name": "SET_FUELEFFUNIT",
      "rows": [
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0028",
+        "type": "StringId"
+       }
+      },
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0029",
@@ -412,11 +412,17 @@
         "value": "SID_CN_STATIC_0031",
         "type": "StringId"
        }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0032",
+        "type": "StringId"
+       }
       }
      ],
      "cells": {
       "HeaderText": {
-       "value": "SID_CN_STATIC_0032",
+       "value": "SID_CN_STATIC_0033",
        "type": "StringId"
       },
       "SelectedItem": {
@@ -427,14 +433,8 @@
     },
     "19": {
      "type": "dropDownMenu",
-     "name": "SET_COLDOILC",
+     "name": "SET_PRESSUNIT",
      "rows": [
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0033",
-        "type": "StringId"
-       }
-      },
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0034",
@@ -452,26 +452,62 @@
         "value": "SID_CN_STATIC_0036",
         "type": "StringId"
        }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0037",
-        "type": "StringId"
-       }
       }
      ],
      "cells": {
       "HeaderText": {
-       "value": "SID_CN_STATIC_0038",
+       "value": "SID_CN_STATIC_0037",
        "type": "StringId"
       },
       "SelectedItem": {
-       "value": 2,
+       "value": 0,
        "type": "UInt"
       }
      }
     },
     "20": {
+     "type": "slider",
+     "name": "SET_COLDOILC",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "TextDescription": {
+        "value": "SID_CN_STATIC_0038",
+        "type": "StringId"
+       },
+       "TextDescriptionVisible": {
+        "value": true,
+        "type": "Bool"
+       },
+       "MiddleIndicatorVisible": {
+        "value": false,
+        "type": "Bool"
+       },
+       "MinValue": {
+        "value": 0,
+        "type": "SInt"
+       },
+       "MaxValue": {
+        "value": 4,
+        "type": "SInt"
+       },
+       "NumberOfSteps": {
+        "value": 4,
+        "type": "SInt"
+       }
+      }
+     ]
+    },
+    "21": {
      "type": "dropDownMenu",
      "name": "SET_VEHICLE",
      "rows": [
@@ -505,7 +541,7 @@
       }
      }
     },
-    "21": {
+    "22": {
      "type": "dropDownMenu",
      "name": "SET_DEMO",
      "rows": [
@@ -551,7 +587,7 @@
       }
      }
     },
-    "22": {
+    "23": {
      "type": "button",
      "name": "REPO_CREDITS",
      "properties": {
@@ -577,7 +613,7 @@
       }
      ]
     },
-    "23": {
+    "24": {
      "type": "title",
      "name": "GENERAL_TITLE",
      "rows": [
@@ -597,11 +633,11 @@
     }
    }
   },
-  "26": {
+  "27": {
    "type": "state",
    "name": "ALERTS",
    "components": {
-    "27": {
+    "28": {
      "type": "checkBox",
      "name": "SET_ALERTTIRES",
      "properties": {
@@ -623,7 +659,7 @@
       }
      ]
     },
-    "28": {
+    "29": {
      "type": "checkBox",
      "name": "SET_ALERTTHERMALS",
      "properties": {
@@ -645,7 +681,7 @@
       }
      ]
     },
-    "29": {
+    "30": {
      "type": "checkBox",
      "name": "SET_ALERTELECTRICAL",
      "properties": {
@@ -667,7 +703,7 @@
       }
      ]
     },
-    "30": {
+    "31": {
      "type": "checkBox",
      "name": "SET_ALERTBRAKES",
      "properties": {
@@ -689,7 +725,7 @@
       }
      ]
     },
-    "31": {
+    "32": {
      "type": "checkBox",
      "name": "SET_ALERTCOLDRPM",
      "properties": {
@@ -711,7 +747,133 @@
       }
      ]
     },
-    "32": {
+    "33": {
+     "type": "slider",
+     "name": "SET_OILWARNC",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "TextDescription": {
+        "value": "SID_CN_STATIC_0049",
+        "type": "StringId"
+       },
+       "TextDescriptionVisible": {
+        "value": true,
+        "type": "Bool"
+       },
+       "MiddleIndicatorVisible": {
+        "value": false,
+        "type": "Bool"
+       },
+       "MinValue": {
+        "value": 0,
+        "type": "SInt"
+       },
+       "MaxValue": {
+        "value": 7,
+        "type": "SInt"
+       },
+       "NumberOfSteps": {
+        "value": 7,
+        "type": "SInt"
+       }
+      }
+     ]
+    },
+    "34": {
+     "type": "slider",
+     "name": "SET_COOLANTWARNC",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "TextDescription": {
+        "value": "SID_CN_STATIC_0050",
+        "type": "StringId"
+       },
+       "TextDescriptionVisible": {
+        "value": true,
+        "type": "Bool"
+       },
+       "MiddleIndicatorVisible": {
+        "value": false,
+        "type": "Bool"
+       },
+       "MinValue": {
+        "value": 0,
+        "type": "SInt"
+       },
+       "MaxValue": {
+        "value": 6,
+        "type": "SInt"
+       },
+       "NumberOfSteps": {
+        "value": 6,
+        "type": "SInt"
+       }
+      }
+     ]
+    },
+    "35": {
+     "type": "slider",
+     "name": "SET_GEARBOXWARNC",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "TextDescription": {
+        "value": "SID_CN_STATIC_0051",
+        "type": "StringId"
+       },
+       "TextDescriptionVisible": {
+        "value": true,
+        "type": "Bool"
+       },
+       "MiddleIndicatorVisible": {
+        "value": false,
+        "type": "Bool"
+       },
+       "MinValue": {
+        "value": 0,
+        "type": "SInt"
+       },
+       "MaxValue": {
+        "value": 7,
+        "type": "SInt"
+       },
+       "NumberOfSteps": {
+        "value": 7,
+        "type": "SInt"
+       }
+      }
+     ]
+    },
+    "36": {
      "type": "button",
      "name": "ALERT_PREVIEW_STATUS",
      "properties": {
@@ -727,7 +889,7 @@
      "rows": [
       {
        "Text1stRow": {
-        "value": "SID_CN_STATIC_0049",
+        "value": "SID_CN_STATIC_0052",
         "type": "StringId"
        },
        "Text2ndRow": {
@@ -737,7 +899,7 @@
       }
      ]
     },
-    "33": {
+    "37": {
      "type": "button",
      "name": "ALERT_TPMS_LOW",
      "properties": {
@@ -759,7 +921,7 @@
       }
      ]
     },
-    "34": {
+    "38": {
      "type": "button",
      "name": "ALERT_TPMS_CRIT",
      "properties": {
@@ -781,7 +943,7 @@
       }
      ]
     },
-    "35": {
+    "39": {
      "type": "button",
      "name": "ALERT_TPMS_HOT",
      "properties": {
@@ -803,7 +965,7 @@
       }
      ]
     },
-    "36": {
+    "40": {
      "type": "button",
      "name": "ALERT_GBX_WARN",
      "properties": {
@@ -825,7 +987,7 @@
       }
      ]
     },
-    "37": {
+    "41": {
      "type": "button",
      "name": "ALERT_GBX_CRIT",
      "properties": {
@@ -847,7 +1009,7 @@
       }
      ]
     },
-    "38": {
+    "42": {
      "type": "button",
      "name": "ALERT_OIL_HOT",
      "properties": {
@@ -869,7 +1031,7 @@
       }
      ]
     },
-    "39": {
+    "43": {
      "type": "button",
      "name": "ALERT_HV_HOT",
      "properties": {
@@ -891,7 +1053,7 @@
       }
      ]
     },
-    "40": {
+    "44": {
      "type": "button",
      "name": "ALERT_12V_SOC",
      "properties": {
@@ -913,7 +1075,7 @@
       }
      ]
     },
-    "41": {
+    "45": {
      "type": "button",
      "name": "ALERT_12V_VOLT",
      "properties": {
@@ -935,7 +1097,7 @@
       }
      ]
     },
-    "42": {
+    "46": {
      "type": "button",
      "name": "ALERT_BRAKE_HOT",
      "properties": {
@@ -957,7 +1119,7 @@
       }
      ]
     },
-    "43": {
+    "47": {
      "type": "button",
      "name": "ALERT_CLEAR",
      "properties": {
@@ -979,7 +1141,7 @@
       }
      ]
     },
-    "44": {
+    "48": {
      "type": "title",
      "name": "ALERTS_TITLE",
      "rows": [
@@ -999,41 +1161,13 @@
     }
    }
   },
-  "47": {
+  "51": {
    "type": "state",
    "name": "CLUSTER",
    "components": {
-    "48": {
+    "52": {
      "type": "dropDownMenu",
      "name": "SET_CLUSTERSLOTMODE",
-     "rows": [
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0050",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0051",
-        "type": "StringId"
-       }
-      }
-     ],
-     "cells": {
-      "HeaderText": {
-       "value": "SID_CN_STATIC_0052",
-       "type": "StringId"
-      },
-      "SelectedItem": {
-       "value": 0,
-       "type": "UInt"
-      }
-     }
-    },
-    "49": {
-     "type": "dropDownMenu",
-     "name": "SET_NAVCARDSOURCE",
      "rows": [
       {
        "ItemText": {
@@ -1046,17 +1180,11 @@
         "value": "SID_CN_STATIC_0054",
         "type": "StringId"
        }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0055",
-        "type": "StringId"
-       }
       }
      ],
      "cells": {
       "HeaderText": {
-       "value": "SID_CN_STATIC_0056",
+       "value": "SID_CN_STATIC_0055",
        "type": "StringId"
       },
       "SelectedItem": {
@@ -1065,7 +1193,41 @@
       }
      }
     },
-    "50": {
+    "53": {
+     "type": "dropDownMenu",
+     "name": "SET_NAVCARDSOURCE",
+     "rows": [
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0056",
+        "type": "StringId"
+       }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0057",
+        "type": "StringId"
+       }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0058",
+        "type": "StringId"
+       }
+      }
+     ],
+     "cells": {
+      "HeaderText": {
+       "value": "SID_CN_STATIC_0059",
+       "type": "StringId"
+      },
+      "SelectedItem": {
+       "value": 0,
+       "type": "UInt"
+      }
+     }
+    },
+    "54": {
      "type": "checkBox",
      "name": "SET_FULLSCREENSPEED",
      "properties": {
@@ -1087,7 +1249,7 @@
       }
      ]
     },
-    "51": {
+    "55": {
      "type": "checkBox",
      "name": "SET_CLUSTERTURNCARD",
      "properties": {
@@ -1109,28 +1271,10 @@
       }
      ]
     },
-    "52": {
+    "56": {
      "type": "dropDownMenu",
      "name": "SET_TURNCARDTRIGGERM",
      "rows": [
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0057",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0058",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0059",
-        "type": "StringId"
-       }
-      },
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0060",
@@ -1142,11 +1286,29 @@
         "value": "SID_CN_STATIC_0061",
         "type": "StringId"
        }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0062",
+        "type": "StringId"
+       }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0063",
+        "type": "StringId"
+       }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0064",
+        "type": "StringId"
+       }
       }
      ],
      "cells": {
       "HeaderText": {
-       "value": "SID_CN_STATIC_0062",
+       "value": "SID_CN_STATIC_0065",
        "type": "StringId"
       },
       "SelectedItem": {
@@ -1155,7 +1317,7 @@
       }
      }
     },
-    "53": {
+    "57": {
      "type": "checkBox",
      "name": "SET_CLUSTERETAPILL",
      "properties": {
@@ -1177,196 +1339,16 @@
       }
      ]
     },
-    "54": {
-     "type": "checkBox",
-     "name": "SET_WIDGETMEDIA",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text": {
-        "value": "SID_CLUSTER_METRICS_SET_WIDGETMEDIA",
-        "type": "StringId"
-       }
-      }
-     ]
-    },
-    "55": {
-     "type": "checkBox",
-     "name": "SET_MEDIASHOWALBUM",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text": {
-        "value": "SID_CLUSTER_METRICS_SET_MEDIASHOWALBUM",
-        "type": "StringId"
-       }
-      }
-     ]
-    },
-    "56": {
-     "type": "checkBox",
-     "name": "SET_WIDGETEFFICIENCY",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text": {
-        "value": "SID_CLUSTER_METRICS_SET_WIDGETEFFICIENCY",
-        "type": "StringId"
-       }
-      }
-     ]
-    },
-    "57": {
-     "type": "checkBox",
-     "name": "SET_WIDGETPERFORMANCE",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text": {
-        "value": "SID_CLUSTER_METRICS_SET_WIDGETPERFORMANCE",
-        "type": "StringId"
-       }
-      }
-     ]
-    },
     "58": {
-     "type": "checkBox",
-     "name": "SET_WIDGETHEALTH",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text": {
-        "value": "SID_CLUSTER_METRICS_SET_WIDGETHEALTH",
-        "type": "StringId"
-       }
-      }
-     ]
-    },
-    "59": {
-     "type": "checkBox",
-     "name": "WIDGET_CHARGING",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text": {
-        "value": "SID_CLUSTER_METRICS_WIDGET_CHARGING",
-        "type": "StringId"
-       }
-      }
-     ]
-    },
-    "60": {
-     "type": "button",
-     "name": "BTN_WIDGET_ORDER",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text1stRow": {
-        "value": "SID_CN_STATIC_0063",
-        "type": "StringId"
-       },
-       "Text2ndRow": {
-        "value": "",
-        "type": "Text"
-       }
-      }
-     ]
-    },
-    "61": {
      "type": "dropDownMenu",
-     "name": "SET_BELOWSPEEDLINE1",
+     "name": "SET_CLUSTERLAYOUT",
      "rows": [
       {
        "ItemText": {
-        "value": "SID_CN_STATIC_0064",
+        "value": "SID_CN_STATIC_0066",
         "type": "StringId"
        }
       },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0065",
-        "type": "StringId"
-       }
-      }
-     ],
-     "cells": {
-      "HeaderText": {
-       "value": "SID_CN_STATIC_0066",
-       "type": "StringId"
-      },
-      "SelectedItem": {
-       "value": 0,
-       "type": "UInt"
-      }
-     }
-    },
-    "62": {
-     "type": "dropDownMenu",
-     "name": "SET_BELOWSPEEDLINE2",
-     "rows": [
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0067",
@@ -1391,16 +1373,190 @@
       }
      }
     },
-    "63": {
-     "type": "dropDownMenu",
-     "name": "SET_GEARDISPLAY",
+    "59": {
+     "type": "checkBox",
+     "name": "SET_CLUSTERCALLYIELD",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
      "rows": [
       {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0070",
+       "Text": {
+        "value": "SID_CLUSTER_METRICS_SET_CLUSTERCALLYIELD",
         "type": "StringId"
        }
+      }
+     ]
+    },
+    "60": {
+     "type": "checkBox",
+     "name": "SET_WIDGETMEDIA",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
       },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_CLUSTER_METRICS_SET_WIDGETMEDIA",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "61": {
+     "type": "checkBox",
+     "name": "SET_MEDIASHOWALBUM",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_CLUSTER_METRICS_SET_MEDIASHOWALBUM",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "62": {
+     "type": "checkBox",
+     "name": "SET_WIDGETEFFICIENCY",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_CLUSTER_METRICS_SET_WIDGETEFFICIENCY",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "63": {
+     "type": "checkBox",
+     "name": "SET_WIDGETPERFORMANCE",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_CLUSTER_METRICS_SET_WIDGETPERFORMANCE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "64": {
+     "type": "checkBox",
+     "name": "SET_WIDGETHEALTH",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_CLUSTER_METRICS_SET_WIDGETHEALTH",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "65": {
+     "type": "checkBox",
+     "name": "WIDGET_CHARGING",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_CLUSTER_METRICS_WIDGET_CHARGING",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "66": {
+     "type": "button",
+     "name": "BTN_WIDGET_ORDER",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text1stRow": {
+        "value": "SID_CN_STATIC_0070",
+        "type": "StringId"
+       },
+       "Text2ndRow": {
+        "value": "",
+        "type": "Text"
+       }
+      }
+     ]
+    },
+    "67": {
+     "type": "dropDownMenu",
+     "name": "SET_BELOWSPEEDLINE1",
+     "rows": [
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0071",
@@ -1425,7 +1581,69 @@
       }
      }
     },
-    "64": {
+    "68": {
+     "type": "dropDownMenu",
+     "name": "SET_BELOWSPEEDLINE2",
+     "rows": [
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0074",
+        "type": "StringId"
+       }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0075",
+        "type": "StringId"
+       }
+      }
+     ],
+     "cells": {
+      "HeaderText": {
+       "value": "SID_CN_STATIC_0076",
+       "type": "StringId"
+      },
+      "SelectedItem": {
+       "value": 0,
+       "type": "UInt"
+      }
+     }
+    },
+    "69": {
+     "type": "dropDownMenu",
+     "name": "SET_GEARDISPLAY",
+     "rows": [
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0077",
+        "type": "StringId"
+       }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0078",
+        "type": "StringId"
+       }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0079",
+        "type": "StringId"
+       }
+      }
+     ],
+     "cells": {
+      "HeaderText": {
+       "value": "SID_CN_STATIC_0080",
+       "type": "StringId"
+      },
+      "SelectedItem": {
+       "value": 0,
+       "type": "UInt"
+      }
+     }
+    },
+    "70": {
      "type": "checkBox",
      "name": "SET_CABINTEMPDISPLAY",
      "properties": {
@@ -1447,7 +1665,7 @@
       }
      ]
     },
-    "65": {
+    "71": {
      "type": "checkBox",
      "name": "SET_HVSOCGAUGE",
      "properties": {
@@ -1469,32 +1687,32 @@
       }
      ]
     },
-    "66": {
+    "72": {
      "type": "dropDownMenu",
      "name": "SET_BRAKEINDICATOR",
      "rows": [
       {
        "ItemText": {
-        "value": "SID_CN_STATIC_0074",
+        "value": "SID_CN_STATIC_0081",
         "type": "StringId"
        }
       },
       {
        "ItemText": {
-        "value": "SID_CN_STATIC_0075",
+        "value": "SID_CN_STATIC_0082",
         "type": "StringId"
        }
       },
       {
        "ItemText": {
-        "value": "SID_CN_STATIC_0076",
+        "value": "SID_CN_STATIC_0083",
         "type": "StringId"
        }
       }
      ],
      "cells": {
       "HeaderText": {
-       "value": "SID_CN_STATIC_0077",
+       "value": "SID_CN_STATIC_0084",
        "type": "StringId"
       },
       "SelectedItem": {
@@ -1503,7 +1721,7 @@
       }
      }
     },
-    "67": {
+    "73": {
      "type": "checkBox",
      "name": "SET_ICECHARGEBAR",
      "properties": {
@@ -1525,74 +1743,22 @@
       }
      ]
     },
-    "68": {
+    "74": {
      "type": "dropDownMenu",
      "name": "SET_CORNERRIGHTDISPLAY",
      "rows": [
       {
        "ItemText": {
-        "value": "SID_CN_STATIC_0078",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0079",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0080",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0081",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0082",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0083",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0084",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
         "value": "SID_CN_STATIC_0085",
         "type": "StringId"
        }
-      }
-     ],
-     "cells": {
-      "HeaderText": {
-       "value": "SID_CN_STATIC_0086",
-       "type": "StringId"
       },
-      "SelectedItem": {
-       "value": 0,
-       "type": "UInt"
-      }
-     }
-    },
-    "69": {
-     "type": "dropDownMenu",
-     "name": "SET_CORNERLEFTDISPLAY",
-     "rows": [
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0086",
+        "type": "StringId"
+       }
+      },
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0087",
@@ -1610,23 +1776,13 @@
         "value": "SID_CN_STATIC_0089",
         "type": "StringId"
        }
-      }
-     ],
-     "cells": {
-      "HeaderText": {
-       "value": "SID_CN_STATIC_0090",
-       "type": "StringId"
       },
-      "SelectedItem": {
-       "value": 0,
-       "type": "UInt"
-      }
-     }
-    },
-    "70": {
-     "type": "dropDownMenu",
-     "name": "SET_CLUSTERNUDGEX",
-     "rows": [
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0090",
+        "type": "StringId"
+       }
+      },
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0091",
@@ -1638,13 +1794,23 @@
         "value": "SID_CN_STATIC_0092",
         "type": "StringId"
        }
+      }
+     ],
+     "cells": {
+      "HeaderText": {
+       "value": "SID_CN_STATIC_0093",
+       "type": "StringId"
       },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0093",
-        "type": "StringId"
-       }
-      },
+      "SelectedItem": {
+       "value": 0,
+       "type": "UInt"
+      }
+     }
+    },
+    "75": {
+     "type": "dropDownMenu",
+     "name": "SET_CORNERLEFTDISPLAY",
+     "rows": [
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0094",
@@ -1662,86 +1828,688 @@
         "value": "SID_CN_STATIC_0096",
         "type": "StringId"
        }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0097",
-        "type": "StringId"
-       }
       }
      ],
      "cells": {
       "HeaderText": {
-       "value": "SID_CN_STATIC_0098",
+       "value": "SID_CN_STATIC_0097",
        "type": "StringId"
       },
       "SelectedItem": {
-       "value": 3,
+       "value": 0,
        "type": "UInt"
       }
      }
     },
-    "71": {
-     "type": "dropDownMenu",
-     "name": "SET_CLUSTERNUDGEY",
+    "76": {
+     "type": "slider",
+     "name": "SET_CLUSTERNUDGEX",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     },
      "rows": [
       {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0099",
+       "TextDescription": {
+        "value": "SID_CN_STATIC_0098",
         "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0100",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0101",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0102",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0103",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0104",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0105",
-        "type": "StringId"
+       },
+       "TextDescriptionVisible": {
+        "value": true,
+        "type": "Bool"
+       },
+       "MiddleIndicatorVisible": {
+        "value": true,
+        "type": "Bool"
+       },
+       "MinValue": {
+        "value": 0,
+        "type": "SInt"
+       },
+       "MaxValue": {
+        "value": 6,
+        "type": "SInt"
+       },
+       "NumberOfSteps": {
+        "value": 6,
+        "type": "SInt"
        }
       }
-     ],
-     "cells": {
-      "HeaderText": {
-       "value": "SID_CN_STATIC_0106",
-       "type": "StringId"
+     ]
+    },
+    "77": {
+     "type": "slider",
+     "name": "SET_CLUSTERNUDGEY",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
       },
-      "SelectedItem": {
+      "Focusable": {
        "value": 3,
        "type": "UInt"
       }
-     }
+     },
+     "rows": [
+      {
+       "TextDescription": {
+        "value": "SID_CN_STATIC_0099",
+        "type": "StringId"
+       },
+       "TextDescriptionVisible": {
+        "value": true,
+        "type": "Bool"
+       },
+       "MiddleIndicatorVisible": {
+        "value": true,
+        "type": "Bool"
+       },
+       "MinValue": {
+        "value": 0,
+        "type": "SInt"
+       },
+       "MaxValue": {
+        "value": 6,
+        "type": "SInt"
+       },
+       "NumberOfSteps": {
+        "value": 6,
+        "type": "SInt"
+       }
+      }
+     ]
     },
-    "72": {
+    "78": {
      "type": "button",
      "name": "BTN_BACKDROP_CAL",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text1stRow": {
+        "value": "SID_CN_STATIC_0100",
+        "type": "StringId"
+       },
+       "Text2ndRow": {
+        "value": "",
+        "type": "Text"
+       }
+      }
+     ]
+    },
+    "79": {
+     "type": "checkBox",
+     "name": "SET_GAUGECALGRID",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_CLUSTER_METRICS_SET_GAUGECALGRID",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "80": {
+     "type": "label",
+     "name": "CARDS_PRO_CREDIT",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 0,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_CLUSTER_METRICS_CARDS_PRO_CREDIT",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "81": {
+     "type": "title",
+     "name": "CLUSTER_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_CLUSTER_METRICS_CLUSTER_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 1,
+     "type": "UInt"
+    }
+   }
+  },
+  "84": {
+   "type": "state",
+   "name": "BACKDROP_CAL",
+   "components": {
+    "85": {
+     "type": "button",
+     "name": "CAL_STATUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text1stRow": {
+        "value": "SID_CN_STATIC_0101",
+        "type": "StringId"
+       },
+       "Text2ndRow": {
+        "value": "",
+        "type": "Text"
+       }
+      }
+     ]
+    },
+    "86": {
+     "type": "button",
+     "name": "CAL_X_MINUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_CLUSTER_METRICS_CAL_X_MINUS",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "87": {
+     "type": "button",
+     "name": "CAL_X_PLUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_CLUSTER_METRICS_CAL_X_PLUS",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "88": {
+     "type": "button",
+     "name": "CAL_Y_MINUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_CLUSTER_METRICS_CAL_Y_MINUS",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "89": {
+     "type": "button",
+     "name": "CAL_Y_PLUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_CLUSTER_METRICS_CAL_Y_PLUS",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "90": {
+     "type": "button",
+     "name": "CAL_STEP",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_CLUSTER_METRICS_CAL_STEP",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "91": {
+     "type": "button",
+     "name": "CAL_PT_PREV",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_CLUSTER_METRICS_CAL_PT_PREV",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "92": {
+     "type": "button",
+     "name": "CAL_PT_NEXT",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_CLUSTER_METRICS_CAL_PT_NEXT",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "93": {
+     "type": "button",
+     "name": "CAL_CURVE",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_CLUSTER_METRICS_CAL_CURVE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "94": {
+     "type": "button",
+     "name": "CAL_ADD_PT",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_CLUSTER_METRICS_CAL_ADD_PT",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "95": {
+     "type": "button",
+     "name": "CAL_DEL_PT",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_CLUSTER_METRICS_CAL_DEL_PT",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "96": {
+     "type": "button",
+     "name": "CAL_SAVE",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_CLUSTER_METRICS_CAL_SAVE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "97": {
+     "type": "button",
+     "name": "CAL_RESET",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_CLUSTER_METRICS_CAL_RESET",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "98": {
+     "type": "button",
+     "name": "CAL_FILE_INFO",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text1stRow": {
+        "value": "SID_CN_STATIC_0102",
+        "type": "StringId"
+       },
+       "Text2ndRow": {
+        "value": "",
+        "type": "Text"
+       }
+      }
+     ]
+    },
+    "99": {
+     "type": "title",
+     "name": "BACKDROP_CAL_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_CLUSTER_METRICS_BACKDROP_CAL_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 1,
+     "type": "UInt"
+    }
+   }
+  },
+  "102": {
+   "type": "state",
+   "name": "WIDGET_ORDER",
+   "components": {
+    "103": {
+     "type": "button",
+     "name": "WO_STATUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text1stRow": {
+        "value": "SID_CN_STATIC_0103",
+        "type": "StringId"
+       },
+       "Text2ndRow": {
+        "value": "",
+        "type": "Text"
+       }
+      }
+     ]
+    },
+    "104": {
+     "type": "button",
+     "name": "WO_MOVE_UP",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_CLUSTER_METRICS_WO_MOVE_UP",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "105": {
+     "type": "button",
+     "name": "WO_MOVE_DOWN",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_CLUSTER_METRICS_WO_MOVE_DOWN",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "106": {
+     "type": "button",
+     "name": "WO_SLOT_0",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text1stRow": {
+        "value": "SID_CN_STATIC_0104",
+        "type": "StringId"
+       },
+       "Text2ndRow": {
+        "value": "",
+        "type": "Text"
+       }
+      }
+     ]
+    },
+    "107": {
+     "type": "button",
+     "name": "WO_SLOT_1",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text1stRow": {
+        "value": "SID_CN_STATIC_0105",
+        "type": "StringId"
+       },
+       "Text2ndRow": {
+        "value": "",
+        "type": "Text"
+       }
+      }
+     ]
+    },
+    "108": {
+     "type": "button",
+     "name": "WO_SLOT_2",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text1stRow": {
+        "value": "SID_CN_STATIC_0106",
+        "type": "StringId"
+       },
+       "Text2ndRow": {
+        "value": "",
+        "type": "Text"
+       }
+      }
+     ]
+    },
+    "109": {
+     "type": "button",
+     "name": "WO_SLOT_3",
      "properties": {
       "Visible": {
        "value": 1,
@@ -1765,589 +2533,7 @@
       }
      ]
     },
-    "73": {
-     "type": "checkBox",
-     "name": "SET_GAUGECALGRID",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text": {
-        "value": "SID_CLUSTER_METRICS_SET_GAUGECALGRID",
-        "type": "StringId"
-       }
-      }
-     ]
-    },
-    "74": {
-     "type": "label",
-     "name": "CARDS_PRO_CREDIT",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 0,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text": {
-        "value": "SID_CLUSTER_METRICS_CARDS_PRO_CREDIT",
-        "type": "StringId"
-       }
-      }
-     ]
-    },
-    "75": {
-     "type": "title",
-     "name": "CLUSTER_TITLE",
-     "rows": [
-      {
-       "Text": {
-        "value": "SID_CLUSTER_METRICS_CLUSTER_TITLE",
-        "type": "StringId"
-       }
-      }
-     ]
-    }
-   },
-   "properties": {
-    "ParentState": {
-     "value": 1,
-     "type": "UInt"
-    }
-   }
-  },
-  "78": {
-   "type": "state",
-   "name": "BACKDROP_CAL",
-   "components": {
-    "79": {
-     "type": "button",
-     "name": "CAL_STATUS",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text1stRow": {
-        "value": "SID_CN_STATIC_0108",
-        "type": "StringId"
-       },
-       "Text2ndRow": {
-        "value": "",
-        "type": "Text"
-       }
-      }
-     ]
-    },
-    "80": {
-     "type": "button",
-     "name": "CAL_X_MINUS",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text": {
-        "value": "SID_CLUSTER_METRICS_CAL_X_MINUS",
-        "type": "StringId"
-       }
-      }
-     ]
-    },
-    "81": {
-     "type": "button",
-     "name": "CAL_X_PLUS",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text": {
-        "value": "SID_CLUSTER_METRICS_CAL_X_PLUS",
-        "type": "StringId"
-       }
-      }
-     ]
-    },
-    "82": {
-     "type": "button",
-     "name": "CAL_Y_MINUS",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text": {
-        "value": "SID_CLUSTER_METRICS_CAL_Y_MINUS",
-        "type": "StringId"
-       }
-      }
-     ]
-    },
-    "83": {
-     "type": "button",
-     "name": "CAL_Y_PLUS",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text": {
-        "value": "SID_CLUSTER_METRICS_CAL_Y_PLUS",
-        "type": "StringId"
-       }
-      }
-     ]
-    },
-    "84": {
-     "type": "button",
-     "name": "CAL_STEP",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text": {
-        "value": "SID_CLUSTER_METRICS_CAL_STEP",
-        "type": "StringId"
-       }
-      }
-     ]
-    },
-    "85": {
-     "type": "button",
-     "name": "CAL_PT_PREV",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text": {
-        "value": "SID_CLUSTER_METRICS_CAL_PT_PREV",
-        "type": "StringId"
-       }
-      }
-     ]
-    },
-    "86": {
-     "type": "button",
-     "name": "CAL_PT_NEXT",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text": {
-        "value": "SID_CLUSTER_METRICS_CAL_PT_NEXT",
-        "type": "StringId"
-       }
-      }
-     ]
-    },
-    "87": {
-     "type": "button",
-     "name": "CAL_CURVE",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text": {
-        "value": "SID_CLUSTER_METRICS_CAL_CURVE",
-        "type": "StringId"
-       }
-      }
-     ]
-    },
-    "88": {
-     "type": "button",
-     "name": "CAL_ADD_PT",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text": {
-        "value": "SID_CLUSTER_METRICS_CAL_ADD_PT",
-        "type": "StringId"
-       }
-      }
-     ]
-    },
-    "89": {
-     "type": "button",
-     "name": "CAL_DEL_PT",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text": {
-        "value": "SID_CLUSTER_METRICS_CAL_DEL_PT",
-        "type": "StringId"
-       }
-      }
-     ]
-    },
-    "90": {
-     "type": "button",
-     "name": "CAL_SAVE",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text": {
-        "value": "SID_CLUSTER_METRICS_CAL_SAVE",
-        "type": "StringId"
-       }
-      }
-     ]
-    },
-    "91": {
-     "type": "button",
-     "name": "CAL_RESET",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text": {
-        "value": "SID_CLUSTER_METRICS_CAL_RESET",
-        "type": "StringId"
-       }
-      }
-     ]
-    },
-    "92": {
-     "type": "button",
-     "name": "CAL_FILE_INFO",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text1stRow": {
-        "value": "SID_CN_STATIC_0109",
-        "type": "StringId"
-       },
-       "Text2ndRow": {
-        "value": "",
-        "type": "Text"
-       }
-      }
-     ]
-    },
-    "93": {
-     "type": "title",
-     "name": "BACKDROP_CAL_TITLE",
-     "rows": [
-      {
-       "Text": {
-        "value": "SID_CLUSTER_METRICS_BACKDROP_CAL_TITLE",
-        "type": "StringId"
-       }
-      }
-     ]
-    }
-   },
-   "properties": {
-    "ParentState": {
-     "value": 1,
-     "type": "UInt"
-    }
-   }
-  },
-  "96": {
-   "type": "state",
-   "name": "WIDGET_ORDER",
-   "components": {
-    "97": {
-     "type": "button",
-     "name": "WO_STATUS",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text1stRow": {
-        "value": "SID_CN_STATIC_0110",
-        "type": "StringId"
-       },
-       "Text2ndRow": {
-        "value": "",
-        "type": "Text"
-       }
-      }
-     ]
-    },
-    "98": {
-     "type": "button",
-     "name": "WO_MOVE_UP",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text": {
-        "value": "SID_CLUSTER_METRICS_WO_MOVE_UP",
-        "type": "StringId"
-       }
-      }
-     ]
-    },
-    "99": {
-     "type": "button",
-     "name": "WO_MOVE_DOWN",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text": {
-        "value": "SID_CLUSTER_METRICS_WO_MOVE_DOWN",
-        "type": "StringId"
-       }
-      }
-     ]
-    },
-    "100": {
-     "type": "button",
-     "name": "WO_SLOT_0",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text1stRow": {
-        "value": "SID_CN_STATIC_0111",
-        "type": "StringId"
-       },
-       "Text2ndRow": {
-        "value": "",
-        "type": "Text"
-       }
-      }
-     ]
-    },
-    "101": {
-     "type": "button",
-     "name": "WO_SLOT_1",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text1stRow": {
-        "value": "SID_CN_STATIC_0112",
-        "type": "StringId"
-       },
-       "Text2ndRow": {
-        "value": "",
-        "type": "Text"
-       }
-      }
-     ]
-    },
-    "102": {
-     "type": "button",
-     "name": "WO_SLOT_2",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text1stRow": {
-        "value": "SID_CN_STATIC_0113",
-        "type": "StringId"
-       },
-       "Text2ndRow": {
-        "value": "",
-        "type": "Text"
-       }
-      }
-     ]
-    },
-    "103": {
-     "type": "button",
-     "name": "WO_SLOT_3",
-     "properties": {
-      "Visible": {
-       "value": 1,
-       "type": "UInt"
-      },
-      "Focusable": {
-       "value": 2,
-       "type": "UInt"
-      }
-     },
-     "rows": [
-      {
-       "Text1stRow": {
-        "value": "SID_CN_STATIC_0114",
-        "type": "StringId"
-       },
-       "Text2ndRow": {
-        "value": "",
-        "type": "Text"
-       }
-      }
-     ]
-    },
-    "104": {
+    "110": {
      "type": "button",
      "name": "WO_RESET",
      "properties": {
@@ -2369,7 +2555,7 @@
       }
      ]
     },
-    "105": {
+    "111": {
      "type": "title",
      "name": "WIDGET_ORDER_TITLE",
      "rows": [
@@ -2389,26 +2575,88 @@
     }
    }
   },
-  "108": {
+  "114": {
    "type": "state",
    "name": "HUD",
    "components": {
-    "109": {
+    "115": {
      "type": "dropDownMenu",
      "name": "SET_HUDNAVMODE",
      "rows": [
       {
        "ItemText": {
-        "value": "SID_CN_STATIC_0115",
+        "value": "SID_CN_STATIC_0108",
         "type": "StringId"
        }
       },
       {
        "ItemText": {
-        "value": "SID_CN_STATIC_0116",
+        "value": "SID_CN_STATIC_0109",
         "type": "StringId"
        }
       },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0110",
+        "type": "StringId"
+       }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0111",
+        "type": "StringId"
+       }
+      }
+     ],
+     "cells": {
+      "HeaderText": {
+       "value": "SID_CN_STATIC_0112",
+       "type": "StringId"
+      },
+      "SelectedItem": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    },
+    "116": {
+     "type": "dropDownMenu",
+     "name": "SET_HUDNAVALERTS",
+     "rows": [
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0113",
+        "type": "StringId"
+       }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0114",
+        "type": "StringId"
+       }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0115",
+        "type": "StringId"
+       }
+      }
+     ],
+     "cells": {
+      "HeaderText": {
+       "value": "SID_CN_STATIC_0116",
+       "type": "StringId"
+      },
+      "SelectedItem": {
+       "value": 0,
+       "type": "UInt"
+      }
+     }
+    },
+    "117": {
+     "type": "dropDownMenu",
+     "name": "SET_HUDHEADWAY",
+     "rows": [
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0117",
@@ -2420,29 +2668,29 @@
         "value": "SID_CN_STATIC_0118",
         "type": "StringId"
        }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0119",
+        "type": "StringId"
+       }
       }
      ],
      "cells": {
       "HeaderText": {
-       "value": "SID_CN_STATIC_0119",
+       "value": "SID_CN_STATIC_0120",
        "type": "StringId"
       },
       "SelectedItem": {
-       "value": 3,
+       "value": 0,
        "type": "UInt"
       }
      }
     },
-    "110": {
+    "118": {
      "type": "dropDownMenu",
-     "name": "SET_HUDNAVALERTS",
+     "name": "SET_HUDLINE1",
      "rows": [
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0120",
-        "type": "StringId"
-       }
-      },
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0121",
@@ -2454,23 +2702,13 @@
         "value": "SID_CN_STATIC_0122",
         "type": "StringId"
        }
-      }
-     ],
-     "cells": {
-      "HeaderText": {
-       "value": "SID_CN_STATIC_0123",
-       "type": "StringId"
       },
-      "SelectedItem": {
-       "value": 0,
-       "type": "UInt"
-      }
-     }
-    },
-    "111": {
-     "type": "dropDownMenu",
-     "name": "SET_HUDHEADWAY",
-     "rows": [
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0123",
+        "type": "StringId"
+       }
+      },
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0124",
@@ -2488,23 +2726,13 @@
         "value": "SID_CN_STATIC_0126",
         "type": "StringId"
        }
-      }
-     ],
-     "cells": {
-      "HeaderText": {
-       "value": "SID_CN_STATIC_0127",
-       "type": "StringId"
       },
-      "SelectedItem": {
-       "value": 0,
-       "type": "UInt"
-      }
-     }
-    },
-    "112": {
-     "type": "dropDownMenu",
-     "name": "SET_HUDLINE1",
-     "rows": [
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0127",
+        "type": "StringId"
+       }
+      },
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0128",
@@ -2516,13 +2744,23 @@
         "value": "SID_CN_STATIC_0129",
         "type": "StringId"
        }
+      }
+     ],
+     "cells": {
+      "HeaderText": {
+       "value": "SID_CN_STATIC_0130",
+       "type": "StringId"
       },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0130",
-        "type": "StringId"
-       }
-      },
+      "SelectedItem": {
+       "value": 0,
+       "type": "UInt"
+      }
+     }
+    },
+    "119": {
+     "type": "dropDownMenu",
+     "name": "SET_HUDLINE2",
+     "rows": [
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0131",
@@ -2558,23 +2796,13 @@
         "value": "SID_CN_STATIC_0136",
         "type": "StringId"
        }
-      }
-     ],
-     "cells": {
-      "HeaderText": {
-       "value": "SID_CN_STATIC_0137",
-       "type": "StringId"
       },
-      "SelectedItem": {
-       "value": 0,
-       "type": "UInt"
-      }
-     }
-    },
-    "113": {
-     "type": "dropDownMenu",
-     "name": "SET_HUDLINE2",
-     "rows": [
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0137",
+        "type": "StringId"
+       }
+      },
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0138",
@@ -2586,13 +2814,23 @@
         "value": "SID_CN_STATIC_0139",
         "type": "StringId"
        }
+      }
+     ],
+     "cells": {
+      "HeaderText": {
+       "value": "SID_CN_STATIC_0140",
+       "type": "StringId"
       },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0140",
-        "type": "StringId"
-       }
-      },
+      "SelectedItem": {
+       "value": 0,
+       "type": "UInt"
+      }
+     }
+    },
+    "120": {
+     "type": "dropDownMenu",
+     "name": "SET_HUDLINE3",
+     "rows": [
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0141",
@@ -2628,75 +2866,23 @@
         "value": "SID_CN_STATIC_0146",
         "type": "StringId"
        }
-      }
-     ],
-     "cells": {
-      "HeaderText": {
-       "value": "SID_CN_STATIC_0147",
-       "type": "StringId"
       },
-      "SelectedItem": {
-       "value": 0,
-       "type": "UInt"
-      }
-     }
-    },
-    "114": {
-     "type": "dropDownMenu",
-     "name": "SET_HUDLINE3",
-     "rows": [
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0147",
+        "type": "StringId"
+       }
+      },
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0148",
         "type": "StringId"
        }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0149",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0150",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0151",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0152",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0153",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0154",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0155",
-        "type": "StringId"
-       }
       }
      ],
      "cells": {
       "HeaderText": {
-       "value": "SID_CN_STATIC_0156",
+       "value": "SID_CN_STATIC_0149",
        "type": "StringId"
       },
       "SelectedItem": {
@@ -2705,147 +2891,91 @@
       }
      }
     },
-    "115": {
-     "type": "dropDownMenu",
+    "121": {
+     "type": "slider",
      "name": "SET_HUDNUDGEX",
-     "rows": [
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0157",
-        "type": "StringId"
-       }
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
       },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0158",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0159",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0160",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0161",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0162",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0163",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0164",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0165",
-        "type": "StringId"
-       }
-      }
-     ],
-     "cells": {
-      "HeaderText": {
-       "value": "SID_CN_STATIC_0166",
-       "type": "StringId"
-      },
-      "SelectedItem": {
-       "value": 4,
+      "Focusable": {
+       "value": 3,
        "type": "UInt"
       }
-     }
+     },
+     "rows": [
+      {
+       "TextDescription": {
+        "value": "SID_CN_STATIC_0150",
+        "type": "StringId"
+       },
+       "TextDescriptionVisible": {
+        "value": true,
+        "type": "Bool"
+       },
+       "MiddleIndicatorVisible": {
+        "value": true,
+        "type": "Bool"
+       },
+       "MinValue": {
+        "value": 0,
+        "type": "SInt"
+       },
+       "MaxValue": {
+        "value": 8,
+        "type": "SInt"
+       },
+       "NumberOfSteps": {
+        "value": 8,
+        "type": "SInt"
+       }
+      }
+     ]
     },
-    "116": {
-     "type": "dropDownMenu",
+    "122": {
+     "type": "slider",
      "name": "SET_HUDNUDGEY",
-     "rows": [
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0167",
-        "type": "StringId"
-       }
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
       },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0168",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0169",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0170",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0171",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0172",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0173",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0174",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0175",
-        "type": "StringId"
-       }
-      }
-     ],
-     "cells": {
-      "HeaderText": {
-       "value": "SID_CN_STATIC_0176",
-       "type": "StringId"
-      },
-      "SelectedItem": {
-       "value": 4,
+      "Focusable": {
+       "value": 3,
        "type": "UInt"
       }
-     }
+     },
+     "rows": [
+      {
+       "TextDescription": {
+        "value": "SID_CN_STATIC_0151",
+        "type": "StringId"
+       },
+       "TextDescriptionVisible": {
+        "value": true,
+        "type": "Bool"
+       },
+       "MiddleIndicatorVisible": {
+        "value": true,
+        "type": "Bool"
+       },
+       "MinValue": {
+        "value": 0,
+        "type": "SInt"
+       },
+       "MaxValue": {
+        "value": 8,
+        "type": "SInt"
+       },
+       "NumberOfSteps": {
+        "value": 8,
+        "type": "SInt"
+       }
+      }
+     ]
     },
-    "117": {
+    "123": {
      "type": "title",
      "name": "HUD_TITLE",
      "rows": [
@@ -2865,11 +2995,11 @@
     }
    }
   },
-  "120": {
+  "126": {
    "type": "state",
    "name": "DIAG",
    "components": {
-    "121": {
+    "127": {
      "type": "button",
      "name": "BTN_READ_NOW",
      "properties": {
@@ -2891,7 +3021,7 @@
       }
      ]
     },
-    "122": {
+    "128": {
      "type": "button",
      "name": "BTN_PROBE_BRAKE",
      "properties": {
@@ -2913,7 +3043,33 @@
       }
      ]
     },
-    "123": {
+    "129": {
+     "type": "button",
+     "name": "DIAG_LANG",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text1stRow": {
+        "value": "SID_CN_STATIC_0152",
+        "type": "StringId"
+       },
+       "Text2ndRow": {
+        "value": "",
+        "type": "Text"
+       }
+      }
+     ]
+    },
+    "130": {
      "type": "button",
      "name": "DIAG_RENDER",
      "properties": {
@@ -2929,7 +3085,7 @@
      "rows": [
       {
        "Text1stRow": {
-        "value": "SID_CN_STATIC_0177",
+        "value": "SID_CN_STATIC_0153",
         "type": "StringId"
        },
        "Text2ndRow": {
@@ -2939,7 +3095,7 @@
       }
      ]
     },
-    "124": {
+    "131": {
      "type": "button",
      "name": "DIAG_NAV",
      "properties": {
@@ -2955,7 +3111,7 @@
      "rows": [
       {
        "Text1stRow": {
-        "value": "SID_CN_STATIC_0178",
+        "value": "SID_CN_STATIC_0154",
         "type": "StringId"
        },
        "Text2ndRow": {
@@ -2965,7 +3121,7 @@
       }
      ]
     },
-    "125": {
+    "132": {
      "type": "button",
      "name": "DIAG_HUD_ALERTS",
      "properties": {
@@ -2981,7 +3137,7 @@
      "rows": [
       {
        "Text1stRow": {
-        "value": "SID_CN_STATIC_0179",
+        "value": "SID_CN_STATIC_0155",
         "type": "StringId"
        },
        "Text2ndRow": {
@@ -2991,7 +3147,7 @@
       }
      ]
     },
-    "126": {
+    "133": {
      "type": "button",
      "name": "DIAG_HEADWAY",
      "properties": {
@@ -3007,7 +3163,7 @@
      "rows": [
       {
        "Text1stRow": {
-        "value": "SID_CN_STATIC_0180",
+        "value": "SID_CN_STATIC_0156",
         "type": "StringId"
        },
        "Text2ndRow": {
@@ -3017,7 +3173,7 @@
       }
      ]
     },
-    "127": {
+    "134": {
      "type": "button",
      "name": "DIAG_MEDIA",
      "properties": {
@@ -3033,7 +3189,7 @@
      "rows": [
       {
        "Text1stRow": {
-        "value": "SID_CN_STATIC_0181",
+        "value": "SID_CN_STATIC_0157",
         "type": "StringId"
        },
        "Text2ndRow": {
@@ -3043,7 +3199,7 @@
       }
      ]
     },
-    "128": {
+    "135": {
      "type": "button",
      "name": "DIAG_CHARGING",
      "properties": {
@@ -3059,7 +3215,7 @@
      "rows": [
       {
        "Text1stRow": {
-        "value": "SID_CN_STATIC_0182",
+        "value": "SID_CN_STATIC_0158",
         "type": "StringId"
        },
        "Text2ndRow": {
@@ -3069,7 +3225,7 @@
       }
      ]
     },
-    "129": {
+    "136": {
      "type": "button",
      "name": "DIAG_BRAKE_ECU",
      "properties": {
@@ -3085,7 +3241,7 @@
      "rows": [
       {
        "Text1stRow": {
-        "value": "SID_CN_STATIC_0183",
+        "value": "SID_CN_STATIC_0159",
         "type": "StringId"
        },
        "Text2ndRow": {
@@ -3095,7 +3251,7 @@
       }
      ]
     },
-    "130": {
+    "137": {
      "type": "button",
      "name": "DIAG_POWERTRAIN",
      "properties": {
@@ -3111,7 +3267,7 @@
      "rows": [
       {
        "Text1stRow": {
-        "value": "SID_CN_STATIC_0184",
+        "value": "SID_CN_STATIC_0160",
         "type": "StringId"
        },
        "Text2ndRow": {
@@ -3121,7 +3277,7 @@
       }
      ]
     },
-    "131": {
+    "138": {
      "type": "button",
      "name": "DIAG_BATTERY",
      "properties": {
@@ -3137,7 +3293,7 @@
      "rows": [
       {
        "Text1stRow": {
-        "value": "SID_CN_STATIC_0185",
+        "value": "SID_CN_STATIC_0161",
         "type": "StringId"
        },
        "Text2ndRow": {
@@ -3147,7 +3303,7 @@
       }
      ]
     },
-    "132": {
+    "139": {
      "type": "button",
      "name": "DIAG_TEMPS",
      "properties": {
@@ -3163,7 +3319,7 @@
      "rows": [
       {
        "Text1stRow": {
-        "value": "SID_CN_STATIC_0186",
+        "value": "SID_CN_STATIC_0162",
         "type": "StringId"
        },
        "Text2ndRow": {
@@ -3173,7 +3329,7 @@
       }
      ]
     },
-    "133": {
+    "140": {
      "type": "button",
      "name": "DIAG_CHASSIS",
      "properties": {
@@ -3189,7 +3345,7 @@
      "rows": [
       {
        "Text1stRow": {
-        "value": "SID_CN_STATIC_0187",
+        "value": "SID_CN_STATIC_0163",
         "type": "StringId"
        },
        "Text2ndRow": {
@@ -3199,7 +3355,7 @@
       }
      ]
     },
-    "134": {
+    "141": {
      "type": "button",
      "name": "DIAG_UDS",
      "properties": {
@@ -3215,7 +3371,7 @@
      "rows": [
       {
        "Text1stRow": {
-        "value": "SID_CN_STATIC_0188",
+        "value": "SID_CN_STATIC_0164",
         "type": "StringId"
        },
        "Text2ndRow": {
@@ -3225,7 +3381,7 @@
       }
      ]
     },
-    "135": {
+    "142": {
      "type": "title",
      "name": "DIAG_TITLE",
      "rows": [

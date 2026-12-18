@@ -151,6 +151,12 @@
         "statusFESVehicleDynamicSwitchHMI": "rs"
       }
     },
+    "de.bmw.infotainment.misc.MDrive": {
+      "instances": "1",
+      "attributes": {
+        "controlDisplayMSystems": "rs"
+      }
+    },
     "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
       "instances": "SystemFunctionsInternalTasuInst1",
       "methods": [

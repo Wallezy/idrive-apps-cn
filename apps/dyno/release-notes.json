@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.7.1",
+    "changes": [
+      "增加测量校正选项，改善信号时序处理。"
+    ],
+    "upstreamVersion": "1.7.0",
+    "cnRevision": 1
+  },
+  {
     "version": "1.6.16",
     "changes": [
       "改善旋钮操作和输入焦点，减少重复输入。"

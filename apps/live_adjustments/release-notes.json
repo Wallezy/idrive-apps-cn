@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.9.28",
+    "changes": [
+      "改善分动箱状态识别。"
+    ],
+    "upstreamVersion": "0.9.27",
+    "cnRevision": 1
+  },
+  {
     "version": "0.9.26",
     "changes": [
       "改善车辆状态读取、休眠判断及信号恢复。"

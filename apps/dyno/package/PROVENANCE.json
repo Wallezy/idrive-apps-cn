@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/cauliflowermossgrape/idrive7-apps",
-  "commit": "fa3889af1030acb8815f093da8415757c0aafe51",
+  "commit": "750dc9aa6bac347319728854e2cb99a695f3bb5d",
   "language": "zh-CN",
   "sdk": "Excluded; donor-linked by mgu-deploy",
   "adaptations": [
@@ -9,12 +9,13 @@
     "Numeric three-part CN versions"
   ],
   "component": "dyno",
-  "upstreamVersion": "1.6.15",
-  "releaseVersion": "1.6.16",
+  "upstreamVersion": "1.7.0",
+  "releaseVersion": "1.7.1",
   "cnRevision": 1,
   "adaptedSourceFilesSha256": {
-    "apps/dyno/app.json": "4796d6432a96df0d1805c77fb8021743c11dd10fd63abdd4e2053beefb41ef67",
+    "apps/dyno/app.json": "cc8761e48c44bf195a9a9c6c9280fa1d0b3cdfa35956c926472e6e233cfef7f1",
     "apps/dyno/icon.png": "3aeb7ea329fdc018ac154dcf411c5af81179dbd7aba15ba26a45aead4c48e66f",
-    "apps/dyno/main.js": "60ed968803ad24d77112e0fa8cfd1b24d896b7ab60edd2d9fd797d427c18221b"
+    "apps/dyno/main.js": "d0306432948bd13c313bbb7f61a46cc70ae48ab47553c035a37390ee0262fd33",
+    "apps/dyno/physics.js": "7340e512cd1b9b31fa6f9d013cdc158b380c0acdf34775df1995a90debdae91d"
   }
 }

@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/cauliflowermossgrape/idrive7-apps",
-  "commit": "fa3889af1030acb8815f093da8415757c0aafe51",
+  "commit": "750dc9aa6bac347319728854e2cb99a695f3bb5d",
   "language": "zh-CN",
   "sdk": "Excluded; donor-linked by mgu-deploy",
   "adaptations": [
@@ -10,10 +10,10 @@
   ],
   "component": "gforce",
   "upstreamVersion": "1.7.8",
-  "releaseVersion": "1.7.9",
-  "cnRevision": 1,
+  "releaseVersion": "1.7.10",
+  "cnRevision": 2,
   "adaptedSourceFilesSha256": {
-    "apps/gforce/app.json": "2f5450a0af65722c17a43ad142a413e181858a626b51a9b07506ef577a9006d6",
+    "apps/gforce/app.json": "15826b54e9b89a2801b65ec071d09791bf4dea0309b7c76d3967e6fb575e3eef",
     "apps/gforce/bbview.js": "6dd9e10fca9650fa8f4acd52c913cb2cf94a1b5cdf8fbb270bae7b906d8f84e6",
     "apps/gforce/icon.png": "314f59418d5c9aaaa3abfb93e5e5d037b3ce8cf01b9caa57db5074575b7871c1",
     "apps/gforce/main.js": "6f695a97f0985053ce7dc0c111e3a793068363b97c7711d301277047c2c2c63f",

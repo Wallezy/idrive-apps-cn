@@ -1,12 +1,23 @@
 'use strict';
 // Local display translation only. Never use this on signal names, IDs or stored settings.
 const locale = require('./locale.json');
-const dict = locale.strings || {};
-const language = locale.language || 'en';
-const ambientPatterns = language === 'zh-CN' ? require('./ambient-patterns.json').map((p) => [new RegExp(p[0], 'i'), p[1]]) : [];
-const localizedValues = new Set(Object.values(dict));
+let dict = locale.strings || {};
+let language = locale.language || 'en';
+let ambientPatterns = language === 'zh-CN' ? require('./ambient-patterns.json').map((p) => [new RegExp(p[0], 'i'), p[1]]) : [];
+let localizedValues = new Set(Object.values(dict));
 const cache = new Map();
 function getLanguage() { return language; }
+function setHmiLanguage(value) {
+    if (!locale.hmiStrings) return false;
+    const mapped = locale.hmiLanguages[value];
+    const next = Object.prototype.hasOwnProperty.call(locale.hmiStrings, mapped) ? mapped : 'en';
+    if (next === language) return false;
+    language = next;
+    dict = locale.hmiStrings[next];
+    localizedValues = new Set(Object.values(dict));
+    cache.clear();
+    return true;
+}
 // Plural forms live in the locale catalogs: "fault|faults<TAB>ошибка|ошибки|ошибок".
 // The key is the English text for 1 and for many, exactly as English shows it (both the same
 // when English does not change, e.g. "items|items"). Without a row the English form is returned
@@ -43,7 +54,7 @@ function caseLike(word, text) {
     if (language !== 'es' || !text) return text;
     if (/[A-Z]/.test(word) && word === word.toUpperCase()) return text.toUpperCase();
     if (/^[A-Z]/.test(word)) return text.charAt(0).toUpperCase() + text.slice(1);
-    if (/^[a-z]/.test(word) && /^.\p{Ll}/u.test(text)) return text.charAt(0).toLowerCase() + text.slice(1);
+    if (/^[a-z]/.test(word) && text.length > 1 && text.charAt(1).toLowerCase() === text.charAt(1) && text.charAt(1).toUpperCase() !== text.charAt(1)) return text.charAt(0).toLowerCase() + text.slice(1);
     return text;
 }
 const pattern = new RegExp('(^|[^A-Za-z0-9_./])(' + phrases.map(escape).join('|') + ')(?=$|[^A-Za-z0-9_./])', 'gi');
@@ -80,4 +91,4 @@ function t(value) {
     cache.set(s, out);
     return out;
 }
-module.exports = { t, plural, PLURAL_RULES, dict, getLanguage };
+module.exports = { t, plural, PLURAL_RULES, get dict() { return dict; }, getLanguage, setHmiLanguage, followsHmi: !!locale.hmiStrings };

@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/cauliflowermossgrape/idrive7-apps",
-  "commit": "3fed1429b8f77b0b46d3aec0aec455f03296d4e8",
+  "commit": "750dc9aa6bac347319728854e2cb99a695f3bb5d",
   "language": "zh-CN",
   "sdk": "Excluded; donor-linked by mgu-deploy",
   "adaptations": [
@@ -9,11 +9,11 @@
     "Numeric three-part CN versions"
   ],
   "component": "service",
-  "upstreamVersion": "1.7.8",
-  "releaseVersion": "1.7.9",
+  "upstreamVersion": "1.7.11",
+  "releaseVersion": "1.7.12",
   "cnRevision": 1,
   "adaptedSourceFilesSha256": {
-    "apps/service/app.json": "8ba28da6463bf119b579a0f118ca8c9abb0abe09bf7036ce3ec9e415ced32938",
+    "apps/service/app.json": "f43b75aa28577574881600a6dc4be9edc6119d99092305ea0d71e6b9e9a4277c",
     "apps/service/battery_log.js": "efe771621f7913878fac76fb5bb5690e9d64e58f7ad901065af5cc2e8fe2452c",
     "apps/service/battery_read.js": "ae9af826de0883c60ad148262723a2afa596db2d45bddd2aab3ca0dcbbf494fe",
     "apps/service/battery_view.js": "4b47d4d0b3a1d14c56db7ad31e58d42962650b1e3580afecbb478343ee1152f7",
@@ -21,7 +21,7 @@
     "apps/service/garage.js": "ad47e4fb5770c16a76237341921519c233c519004395431593f545028b17a4a7",
     "apps/service/garage_view.js": "149db6b7dc66e49bfb5da4a60124921b559031c93a3a5efb6b97d6de1f7d6d8a",
     "apps/service/icon.png": "44dd4cf41e45412669d17cab15ce9e7878c5b1bf16ab6c5e1deb594660192936",
-    "apps/service/main.js": "2873399af1c88c3688dc70e72306ee034f1aa217404aaf0e51b5550b9c602530",
+    "apps/service/main.js": "ef1995605a6693ae8ea04bbf27f0a0defab017fd021a10eec0df693462032a6d",
     "apps/service/more.js": "6b46a54d99c76038e1a57cb82ffbbba9edf29f25d33b7e24c608b95ac53492fc",
     "apps/service/own_items.js": "7a567032c881abe62254d1ac250773825e9a1abd06e8b814d6be71c37c6ce0ff",
     "apps/service/own_view.js": "a9bdf7700774b39937b0ff452d3323547cbb339d5916f05921c9c2a12ce350d9",

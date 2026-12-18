@@ -31,10 +31,10 @@ assert.strictEqual(cn.text('原有中文'), '原有中文');
 
 // Exercise Chinese media and road names through the shipped raster path.
 const { MediaTracker } = require(path.join(pkg, 'javascript/media_tracker'));
-const { Canvas } = require(path.join(pkg, 'javascript/kit/canvas'));
+const { Canvas } = require(path.join(pkg, 'javascript/lib/canvas'));
 const { OverlayRenderer } = require(path.join(pkg, 'javascript/overlay_renderer'));
 const { foldAscii, drawHudRoadBanner } = require(path.join(pkg, 'javascript/hud_nav_renderer'));
-const fonts = require(path.join(pkg, 'javascript/kit/fonts'));
+const fonts = require(path.join(pkg, 'javascript/lib/fonts'));
 assert.strictEqual(foldAscii('南京东路 · 晴天'), '南京东路 晴天');
 const media = new MediaTracker();
 media.feedHmiMetadata({ firstLineText: '晴天', secondLineText: '周杰伦', firstLineType: 'TITLE', secondLineType: 'ARTIST' });
@@ -47,8 +47,8 @@ cv.text = (text, ...args) => { rendered.push(text); return draw(text, ...args); 
 const painter = new OverlayRenderer({ allowPanel: true });
 painter._paintRightMedia(cv, snap);
 assert(rendered.includes('晴天') && rendered.includes('周杰伦'));
-painter._paintRightMedia(cv, null);
-assert(rendered.includes('暂无媒体播放'));
+painter._paintRightMedia(cv, null, null, 0, 0, { lang: 'zh-CN' });
+assert(rendered.includes('未播放媒体'));
 for (const c of '晴天周杰伦南京东路暂无媒体播放行程与车辆信息') {
     const resolved = fonts.resolveGlyph(fonts.get('bold', 21, c), c.codePointAt(0));
     assert(resolved && resolved.g && resolved.g[2] > 0 && resolved.g[3] > 0,
@@ -68,6 +68,7 @@ let launch;
 let cleanupCalled = 0;
 const rows = [], buttons = [];
 const ui = {
+    comp: () => null,
     cells: (name, row, value) => { rows.push(value); },
     text: (name, value) => { buttons.push(value); },
     onClick() {}, onVisible() {}, open() {}, enabled() {}, checked() {}, visible() {},
@@ -93,26 +94,27 @@ const source = fs.readFileSync(path.join(pkg, 'javascript/localized-entry.js'), 
 vm.runInNewContext(source, {
     require(name) {
         if (name === './app.js') return {};
-        if (name === './kit/mgu') return { run: (s) => { launch = s.start; } };
+        if (name === './lib/runtime') return { run: (s) => { launch = s.start; } };
         if (name === './signals') return { SignalHub: Hub };
         if (name === './overlay_renderer') return { OverlayRenderer: Renderer };
         if (name === './efficiency') return { EfficiencyTracker: class { update() { return {}; } } };
         if (name === './vehicle_profile') return { VehicleProfile: class { evaluate() { return { mode: 'ev', vehicleType: 'phev' }; } } };
         return actualRequire(name);
     },
-    process: { env: {} }, setInterval: () => 1, clearInterval() {}, console,
+    __dirname: path.join(pkg, 'javascript'),
+    process: { env: {} }, setTimeout, clearTimeout, setInterval: () => 1, clearInterval() {}, console,
 });
 (async () => {
-    const ctx = { ui, settings: { get: () => undefined, values: {}, onChange() {} }, log: {
+    const ctx = { ui, settings: { get: (key) => key === 'language' ? 'zh-CN' : undefined, values: {}, onChange() {} }, log: {
         info() {}, warn(message) { throw new Error(message); },
     } };
     const stop = await launch(ctx);
     assert(rows.length >= 8, 'Main and diagnosis must render');
-    assert(rows.some((v) => /数据显示已开启/.test(v.Text1stRow)), 'Dynamic status translated');
+    assert(rows.some((v) => /运行中/.test(v.Text1stRow)), 'Dynamic status translated');
     assert(rows.some((v) => /动力电池/.test(v.Text1stRow)), 'Diagnostic title translated');
     stop();
     assert.strictEqual(cleanupCalled, 2, 'Signals and renderer stopped');
-    const { HmiText } = require(path.join(pkg, 'javascript/kit/hmi-text'));
+    const { HmiText } = require(path.join(pkg, 'javascript/lib/hmi_text'));
     let saved, handle;
     await new HmiText().set({
         getStringBundle: () => ({ setStrings: async (s) => { saved = s; } }),

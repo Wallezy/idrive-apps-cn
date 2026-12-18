@@ -204,5 +204,20 @@
   "12V battery & charging fault alerts": "12V 电池与充电故障提醒",
   "Downhill brake heat alert": "下坡制动温度提醒",
   "Cold engine high-RPM warning": "冷机高转速提醒",
-  "Gauge border alignment grid": "仪表边框对齐网格"
+  "Gauge border alignment grid": "仪表边框对齐网格",
+  "Display Language": "显示语言",
+  "Language": "语言",
+  "Cluster layout": "仪表布局",
+  "Hide cluster overlay during phone calls": "通话期间隐藏仪表叠加内容",
+  "Cabin temperature": "车内温度",
+  "Oil warning temperature": "机油警告温度",
+  "Coolant warning temperature": "冷却液警告温度",
+  "Gearbox warning temperature": "变速箱警告温度",
+  "Auto (follow iDrive)": "自动（跟随车机）",
+  "English": "英语",
+  "Spanish": "西班牙语",
+  "Chinese (Simplified)": "简体中文",
+  "Automatic (detect M cluster)": "自动识别 M 仪表",
+  "Standard BMW cluster": "标准仪表",
+  "M Sport / M cluster": "M 运动或 M 仪表"
 }

@@ -1,7 +1,7 @@
 {
  "id": "service",
  "title": "\u4fdd\u517b\u4fe1\u606f",
- "version": "1.7.9",
+ "version": "1.7.12",
  "screens": [
   {
    "name": "MAIN",
@@ -39,6 +39,22 @@
    "label": "\u8bca\u65ad\u9875\u9762",
    "type": "bool",
    "default": false
+  },
+  {
+   "key": "engineRefreshS",
+   "label": "\u53d1\u52a8\u673a\u9875\u9762\u5237\u65b0\u95f4\u9694",
+   "type": "number",
+   "unit": "s",
+   "default": 60,
+   "steps": [
+    1,
+    2,
+    5,
+    10,
+    15,
+    30,
+    60
+   ]
   },
   {
    "key": "oilKm",

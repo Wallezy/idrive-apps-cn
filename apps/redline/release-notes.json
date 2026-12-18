@@ -1,5 +1,13 @@
 [
   {
+    "version": "2.1.28",
+    "changes": [
+      "新增抬头显示转向指示和混动能量显示选项。"
+    ],
+    "upstreamVersion": "2.1.27",
+    "cnRevision": 1
+  },
+  {
     "version": "2.1.18",
     "changes": [
       "改善车辆状态读取、休眠判断及信号恢复。"
