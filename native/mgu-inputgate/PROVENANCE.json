@@ -1,12 +1,11 @@
 {
   "repository": "cauliflowermossgrape/idrive7-apps",
-  "commit": "b2880634eb214e29f008422b970cf22ea2de280f",
-  "upstreamVersion": "1.2.1",
+  "commit": "add1c9c39db25a1d00ea5873c78543f699a30c57",
+  "upstreamVersion": "1.3.0",
   "cnRevision": 1,
-  "releaseVersion": "1.2.2",
+  "releaseVersion": "1.3.1",
   "changes": [
-    "Build from source; ID7 distribution only; no HMI restart on install",
-    "Recenter and clamp knob positions; retain CN gate protocol, guard and source builds."
-  ],
-  "upstreamFixCommit": "4be3e52061562d894ac4bd25eaf46c47c5cbbb41"
+    "ID7 source build, CN recovery guard and deferred activation",
+    "Wheel capture requires explicit renderer support."
+  ]
 }

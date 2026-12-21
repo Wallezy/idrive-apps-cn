@@ -142,6 +142,7 @@
       "instances": "1",
       "attributes": {
         "StatusFunctionsIndicators": "s",
+        "StatusFunctionsIndicators2": "s",
         "Indicators": "s"
       }
     },
@@ -149,6 +150,12 @@
       "instances": "1",
       "attributes": {
         "StandStillFunction": "s"
+      }
+    },
+    "de.bmw.dass.driverassistanceapplications.LateralCollisionAvoidance": {
+      "instances": "1",
+      "attributes": {
+        "lateralCollisionAvoidanceQualifiers": "s"
       }
     },
     "de.bmw.infotainment.vehicle.CDS": {
@@ -185,7 +192,8 @@
       "instances": "1",
       "attributes": {
         "statusLongitudinalAccelerationMassCenter": "rs",
-        "statusLateralAccelerationMassCenter": "rs"
+        "statusLateralAccelerationMassCenter": "rs",
+        "statusIndicate": "s"
       }
     },
     "de.bmw.infotainment.connectivity.telephony.ConnectivityAggregator": {

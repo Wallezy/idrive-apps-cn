@@ -1,5 +1,13 @@
 [
   {
+    "version": "2.8.25",
+    "changes": [
+      "改善氛围灯分区、转向提示和控制器启动恢复。"
+    ],
+    "upstreamVersion": "2.8.24",
+    "cnRevision": 1
+  },
+  {
     "version": "2.8.19",
     "changes": [
       "改善按驾驶模式选色及灯光效果设置。"
@@ -129,15 +137,5 @@
     ],
     "upstreamVersion": "2.5.0",
     "cnRevision": 1
-  },
-  {
-    "version": "2.4.6",
-    "changes": [
-      "修复部分车机按钮无响应及连续点击预览后页面消失的问题。",
-      "自动选择兼容的渲染服务，连接恢复后自动恢复操作。",
-      "移除界面角落水印。"
-    ],
-    "upstreamVersion": "2.4.4",
-    "cnRevision": 2
   }
 ]

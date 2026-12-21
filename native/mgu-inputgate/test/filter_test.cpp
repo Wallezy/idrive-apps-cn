@@ -18,10 +18,22 @@ int main() {
     char name[] = "/tmp/mgu-inputgate-test-XXXXXX";
     int fd = mkstemp(name); assert(fd >= 0); close(fd); unlink(name);
     GATE_FILE = name;
+    WHEEL_FILE = name;
+    auto wheel = event(0);
+    wheel->service = SVC_WHEEL;
+    wheel->method = EVT_STEPS;
+    wheel->value->bytes = {128};
+    filter(wheel);
+    assert(wheel->value->bytes[0] == 128);
     auto initial = event(100); filter(initial);
     assert(position(initial) == 100 && initial->value->bytes[3] == 1);
     fd = open(name, O_CREAT | O_WRONLY, 0600); assert(fd >= 0); close(fd);
     usleep(60000);
+    filter(wheel);
+    assert(wheel->value->bytes[0] == STEPS_REST);
+    wheel->value->bytes = {STEPS_INVALID};
+    filter(wheel);
+    assert(wheel->value->bytes[0] == STEPS_INVALID);
     auto grabbed = event(105); filter(grabbed);
     assert(position(grabbed) == 100 && grabbed->value->bytes[3] == 0 && grabbed->value->bytes[4] == 0);
     auto backMenu = event(107); backMenu->method = 0x8001; filter(backMenu);
@@ -32,6 +44,9 @@ int main() {
     assert(shortEvent->value->bytes.size() == 3);
     // A stopped/crashed renderer ceases renewing the file: input returns by itself.
     usleep(760000);
+    wheel->value->bytes = {128};
+    filter(wheel);
+    assert(wheel->value->bytes[0] == 128);
     auto released = event(110); filter(released);
     assert(position(released) == 100 && released->value->bytes[3] == 1);
     auto next = event(111); filter(next); assert(position(next) == 101);

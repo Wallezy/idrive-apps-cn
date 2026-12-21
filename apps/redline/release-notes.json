@@ -1,5 +1,13 @@
 [
   {
+    "version": "2.2.2",
+    "changes": [
+      "增加 M 模式抬头显示布局，改善转向灯和读数位置设置。"
+    ],
+    "upstreamVersion": "2.2.1",
+    "cnRevision": 1
+  },
+  {
     "version": "2.1.28",
     "changes": [
       "新增抬头显示转向指示和混动能量显示选项。"

@@ -196,11 +196,17 @@
         "value": "SID_CN_STATIC_0004",
         "type": "StringId"
        }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0005",
+        "type": "StringId"
+       }
       }
      ],
      "cells": {
       "HeaderText": {
-       "value": "SID_CN_STATIC_0005",
+       "value": "SID_CN_STATIC_0006",
        "type": "StringId"
       },
       "SelectedItem": {
@@ -213,12 +219,6 @@
      "type": "dropDownMenu",
      "name": "SET_CLOSELIMIT",
      "rows": [
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0006",
-        "type": "StringId"
-       }
-      },
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0007",
@@ -260,11 +260,17 @@
         "value": "SID_CN_STATIC_0013",
         "type": "StringId"
        }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0014",
+        "type": "StringId"
+       }
       }
      ],
      "cells": {
       "HeaderText": {
-       "value": "SID_CN_STATIC_0014",
+       "value": "SID_CN_STATIC_0015",
        "type": "StringId"
       },
       "SelectedItem": {
@@ -279,12 +285,6 @@
      "rows": [
       {
        "ItemText": {
-        "value": "SID_CN_STATIC_0015",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
         "value": "SID_CN_STATIC_0016",
         "type": "StringId"
        }
@@ -294,11 +294,17 @@
         "value": "SID_CN_STATIC_0017",
         "type": "StringId"
        }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0018",
+        "type": "StringId"
+       }
       }
      ],
      "cells": {
       "HeaderText": {
-       "value": "SID_CN_STATIC_0018",
+       "value": "SID_CN_STATIC_0019",
        "type": "StringId"
       },
       "SelectedItem": {
@@ -335,20 +341,20 @@
      "rows": [
       {
        "ItemText": {
-        "value": "SID_CN_STATIC_0019",
+        "value": "SID_CN_STATIC_0020",
         "type": "StringId"
        }
       },
       {
        "ItemText": {
-        "value": "SID_CN_STATIC_0020",
+        "value": "SID_CN_STATIC_0021",
         "type": "StringId"
        }
       }
      ],
      "cells": {
       "HeaderText": {
-       "value": "SID_CN_STATIC_0021",
+       "value": "SID_CN_STATIC_0022",
        "type": "StringId"
       },
       "SelectedItem": {
@@ -361,12 +367,6 @@
      "type": "dropDownMenu",
      "name": "SET_THEME",
      "rows": [
-      {
-       "ItemText": {
-        "value": "SID_CN_STATIC_0022",
-        "type": "StringId"
-       }
-      },
       {
        "ItemText": {
         "value": "SID_CN_STATIC_0023",
@@ -384,11 +384,17 @@
         "value": "SID_CN_STATIC_0025",
         "type": "StringId"
        }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0026",
+        "type": "StringId"
+       }
       }
      ],
      "cells": {
       "HeaderText": {
-       "value": "SID_CN_STATIC_0026",
+       "value": "SID_CN_STATIC_0027",
        "type": "StringId"
       },
       "SelectedItem": {
@@ -403,20 +409,20 @@
      "rows": [
       {
        "ItemText": {
-        "value": "SID_CN_STATIC_0027",
+        "value": "SID_CN_STATIC_0028",
         "type": "StringId"
        }
       },
       {
        "ItemText": {
-        "value": "SID_CN_STATIC_0028",
+        "value": "SID_CN_STATIC_0029",
         "type": "StringId"
        }
       }
      ],
      "cells": {
       "HeaderText": {
-       "value": "SID_CN_STATIC_0029",
+       "value": "SID_CN_STATIC_0030",
        "type": "StringId"
       },
       "SelectedItem": {
@@ -431,20 +437,20 @@
      "rows": [
       {
        "ItemText": {
-        "value": "SID_CN_STATIC_0030",
+        "value": "SID_CN_STATIC_0031",
         "type": "StringId"
        }
       },
       {
        "ItemText": {
-        "value": "SID_CN_STATIC_0031",
+        "value": "SID_CN_STATIC_0032",
         "type": "StringId"
        }
       }
      ],
      "cells": {
       "HeaderText": {
-       "value": "SID_CN_STATIC_0032",
+       "value": "SID_CN_STATIC_0033",
        "type": "StringId"
       },
       "SelectedItem": {
@@ -459,12 +465,6 @@
      "rows": [
       {
        "ItemText": {
-        "value": "SID_CN_STATIC_0033",
-        "type": "StringId"
-       }
-      },
-      {
-       "ItemText": {
         "value": "SID_CN_STATIC_0034",
         "type": "StringId"
        }
@@ -474,11 +474,17 @@
         "value": "SID_CN_STATIC_0035",
         "type": "StringId"
        }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0036",
+        "type": "StringId"
+       }
       }
      ],
      "cells": {
       "HeaderText": {
-       "value": "SID_CN_STATIC_0036",
+       "value": "SID_CN_STATIC_0037",
        "type": "StringId"
       },
       "SelectedItem": {

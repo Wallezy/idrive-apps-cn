@@ -80,6 +80,8 @@ jobs:
           node localized/cauliflower/kit/tools/test_gforce_recorder.js
           node localized/cauliflower/kit/tools/test_blend.js
           node localized/cauliflower/kit/tools/test_redline_shiftlab.js
+          node localized/cauliflower/kit/tools/test_wheel.js
+          node localized/cauliflower/kit/tools/test_redline_m_mode.js
           make -C native/mgu-inputgate test
       - name: Cluster Metrics Chinese Beta
         run: |

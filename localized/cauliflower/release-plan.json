@@ -1,15 +1,15 @@
 {
   "ambient_config": {
-    "upstreamVersion": "2.8.18",
-    "releaseVersion": "2.8.19",
+    "upstreamVersion": "2.8.24",
+    "releaseVersion": "2.8.25",
     "cnRevision": 1,
     "title": "氛围灯设置",
     "description": "自定义氛围灯颜色、亮度与动画，按驾驶模式切换。 简体中文界面，支持在线更新。",
     "englishDescription": "Ambient config with Chinese menus and status text.",
     "changes": [
-      "改善按驾驶模式选色及灯光效果设置。"
+      "改善氛围灯分区、转向提示和控制器启动恢复。"
     ],
-    "upstreamCommit": "750dc9aa6bac347319728854e2cb99a695f3bb5d"
+    "upstreamCommit": "add1c9c39db25a1d00ea5873c78543f699a30c57"
   },
   "brake_test": {
     "upstreamVersion": "1.5.34",
@@ -24,16 +24,16 @@
     "upstreamCommit": "750dc9aa6bac347319728854e2cb99a695f3bb5d"
   },
   "car_vitals": {
-    "upstreamVersion": "2.28.15",
-    "releaseVersion": "2.28.16",
+    "upstreamVersion": "2.28.16",
+    "releaseVersion": "2.28.17",
     "cnRevision": 1,
     "title": "M 车辆仪表",
     "description": "查看发动机、温度、燃油、点火及底盘实时数据。 简体中文界面，支持在线更新。",
     "englishDescription": "M Vitals with Chinese menus and status text.",
     "changes": [
-      "优化胎压通信及轮胎详情。"
+      "显示实时动力输出，过期的功率读数自动清除。"
     ],
-    "upstreamCommit": "750dc9aa6bac347319728854e2cb99a695f3bb5d"
+    "upstreamCommit": "add1c9c39db25a1d00ea5873c78543f699a30c57"
   },
   "doom": {
     "upstreamVersion": "1.7.33",
@@ -108,16 +108,16 @@
     "upstreamCommit": "750dc9aa6bac347319728854e2cb99a695f3bb5d"
   },
   "live_adjustments": {
-    "upstreamVersion": "0.9.27",
-    "releaseVersion": "0.9.28",
+    "upstreamVersion": "0.9.28",
+    "releaseVersion": "0.9.29",
     "cnRevision": 1,
     "title": "发动机设置",
     "description": "控制排气阀门；兼容车辆可使用 BM3、MHD 设置及实验性 xDrive 功能。 简体中文界面，支持在线更新。",
     "englishDescription": "Engine Config with Chinese menus and status text.",
     "changes": [
-      "改善分动箱状态识别。"
+      "优化排气阀保持间隔及状态显示。"
     ],
-    "upstreamCommit": "750dc9aa6bac347319728854e2cb99a695f3bb5d"
+    "upstreamCommit": "add1c9c39db25a1d00ea5873c78543f699a30c57"
   },
   "live_data": {
     "upstreamVersion": "1.2.20",
@@ -132,16 +132,16 @@
     "upstreamCommit": "750dc9aa6bac347319728854e2cb99a695f3bb5d"
   },
   "redline": {
-    "upstreamVersion": "2.1.27",
-    "releaseVersion": "2.1.28",
+    "upstreamVersion": "2.2.1",
+    "releaseVersion": "2.2.2",
     "cnRevision": 1,
     "title": "换挡转速",
     "description": "显示转速、挡位与换挡提示，支持 HUD 样式设置。 简体中文界面，支持在线更新。",
     "englishDescription": "Redline with Chinese menus and status text.",
     "changes": [
-      "新增抬头显示转向指示和混动能量显示选项。"
+      "增加 M 模式抬头显示布局，改善转向灯和读数位置设置。"
     ],
-    "upstreamCommit": "750dc9aa6bac347319728854e2cb99a695f3bb5d"
+    "upstreamCommit": "add1c9c39db25a1d00ea5873c78543f699a30c57"
   },
   "service": {
     "upstreamVersion": "1.7.11",

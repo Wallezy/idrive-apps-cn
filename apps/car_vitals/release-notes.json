@@ -1,5 +1,13 @@
 [
   {
+    "version": "2.28.17",
+    "changes": [
+      "显示实时动力输出，过期的功率读数自动清除。"
+    ],
+    "upstreamVersion": "2.28.16",
+    "cnRevision": 1
+  },
+  {
     "version": "2.28.16",
     "changes": [
       "优化胎压通信及轮胎详情。"

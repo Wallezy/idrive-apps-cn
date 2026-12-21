@@ -1,7 +1,7 @@
 {
  "id": "live_adjustments",
  "title": "\u53d1\u52a8\u673a\u8bbe\u7f6e",
- "version": "0.9.28",
+ "version": "0.9.29",
  "screens": [
   {
    "name": "MAIN",
@@ -61,6 +61,10 @@
     [
      "on",
      "\u5f00\u542f\uff1a\u6bcf 15 \u79d2\u91cd\u65b0\u53d1\u9001"
+    ],
+    [
+     "fast",
+     "\u5f00\u542f\uff1a\u6bcf 5 \u79d2\u91cd\u65b0\u53d1\u9001\uff08\u542f\u52a8\u540e\u66f4\u5feb\u6253\u5f00\uff09"
     ],
     [
      "off",

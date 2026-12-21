@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/cauliflowermossgrape/idrive7-apps",
-  "commit": "750dc9aa6bac347319728854e2cb99a695f3bb5d",
+  "commit": "add1c9c39db25a1d00ea5873c78543f699a30c57",
   "language": "zh-CN",
   "sdk": "Excluded; donor-linked by mgu-deploy",
   "adaptations": [
@@ -9,15 +9,15 @@
     "Numeric three-part CN versions"
   ],
   "component": "car_vitals",
-  "upstreamVersion": "2.28.15",
-  "releaseVersion": "2.28.16",
+  "upstreamVersion": "2.28.16",
+  "releaseVersion": "2.28.17",
   "cnRevision": 1,
   "adaptedSourceFilesSha256": {
-    "apps/car_vitals/app.json": "c268d8a6e7c8e6cf93f1c6a0488d50c25148406eec5bc5667d0e50dad41189bc",
+    "apps/car_vitals/app.json": "152fc754d79aa1044492c7848afef16aed4fe352c1ee39bf511150771628d6ba",
     "apps/car_vitals/blend.js": "c685d8a3340918316dc26ccff6aae4880f5199887326a93fb3f8985171e0d993",
     "apps/car_vitals/demo.js": "7de96decdd20f550ec7f9dd3aecb6fb825af255d903f46410adb106468201341",
     "apps/car_vitals/icon.png": "daa23d60592a9e9b0e77efa0aa1cd4b79c833d9b5454b10a25283da9a19e4da5",
-    "apps/car_vitals/main.js": "8310bf608178b4db55195e86333d5ec5f2a8390bbf3661c6cdeec204b1f80990",
+    "apps/car_vitals/main.js": "a4b705e7e4a6ffe97e027a97df6a467755e42e2d050b403254b21cb445eff298",
     "apps/car_vitals/paired_reading.js": "adde28e16851dc7dcfbeb061cde092a7392c982428f9ca0885dc404c0453dd3a",
     "apps/car_vitals/program.js": "7a39b78a8d1f574341a5f76d9bd3762c536d0ac77a8d87047cec09a4e3528e18",
     "apps/car_vitals/tpms.js": "b3b254760b22a985abc4141948692b3e748c9c77adca78bb6e760f42abafe8f7"

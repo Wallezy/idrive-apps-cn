@@ -179,6 +179,7 @@
       "attributes": {
         "statusSwitchDriveDynamicSport2": "rs",
         "statusVehicleDynamicEngine": "rs",
+        "displaySportPowertrain": "s",
         "statusActualValueTorque2": "rs"
       }
     },

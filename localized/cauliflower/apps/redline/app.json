@@ -1,24 +1,38 @@
 {
-  "requires": {
-    "idrive7-renderd": "2.1.15"
-  },
+  "id": "redline",
   "title": "Redline",
   "description": "Full-screen rev tach with shift lights, gear, shift scoring and cold-engine rev guard; shift times, pull per gear and kickdowns; HUD by @biscotit",
+  "texts": {
+    "zh-CN": {
+      "title": "换挡转速",
+      "description": "全屏转速表，提供换挡提示灯、挡位、换挡评分和冷机转速保护。记录换挡时间、各挡位的加速表现和强制降挡。HUD 由 @biscotit 提供。"
+    }
+  },
+  "version": "2.2.1",
   "vendor": "custom",
-  "iconGlyph": "rpm",
+  "autostart": true,
   "loggingId": "OA97",
+  "iconGlyph": "rpm",
   "mguHmi": [
     "ID7"
   ],
+  "requires": {
+    "idrive7-renderd": "2.1.15"
+  },
   "signals": {
     "de.bmw.body.Light": {
       "_optional": "the HUD's turn signal arrows",
       "StatusFunctionsIndicators": "s",
+      "StatusFunctionsIndicators2": "s",
       "Indicators": "s"
     },
     "de.bmw.chassis.VehicleStabilizationManagement": {
       "_optional": "the HUD's Auto Hold sign",
       "StandStillFunction": "s"
+    },
+    "de.bmw.dass.driverassistanceapplications.LateralCollisionAvoidance": {
+      "_optional": "the HUD's blind spot warnings",
+      "lateralCollisionAvoidanceQualifiers": "s"
     },
     "de.bmw.infotainment.vehicle.CDS": {
       "statusEngineSpeed2": "rs",
@@ -40,9 +54,10 @@
       "DataPowerTrain2": "s"
     },
     "de.bmw.infotainment.vehicle.CDS2": {
-      "_optional": "g-force on the HUD",
+      "_optional": "g-force on the HUD, and the turn signal's beat where the car has no lamp message",
       "statusLongitudinalAccelerationMassCenter": "rs",
-      "statusLateralAccelerationMassCenter": "rs"
+      "statusLateralAccelerationMassCenter": "rs",
+      "statusIndicate": "s"
     },
     "de.bmw.infrastructure.EnvironmentalInformation": {
       "_optional": "outside temperature on the HUD",
@@ -152,6 +167,35 @@
       "projectedGuidanceMetadataAvailable": "rs"
     }
   },
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "canvas",
+      "title": "Redline",
+      "buttons": [
+        [
+          "BTN_RESET",
+          "Reset max"
+        ],
+        [
+          "BTN_RESET_LEARNED",
+          "Reset learned"
+        ],
+        [
+          "BTN_PAGE",
+          "Next page"
+        ],
+        [
+          "BTN_PREV",
+          "Previous page"
+        ],
+        [
+          "BTN_SETTINGS",
+          "Settings"
+        ]
+      ]
+    }
+  ],
   "settings": [
     {
       "key": "hud",
@@ -318,6 +362,57 @@
           "Electric (Hybrid / Electric's)"
         ]
       ]
+    },
+    {
+      "key": "hudMEnabled",
+      "label": "Enable M mode in HUD",
+      "type": "bool",
+      "default": false,
+      "when": {
+        "hud": [
+          "on",
+          "test"
+        ]
+      }
+    },
+    {
+      "key": "hudMMode",
+      "label": "In M Mode SPORT / TRACK",
+      "type": "choice",
+      "default": "hide",
+      "when": {
+        "hud": [
+          "on",
+          "test"
+        ],
+        "hudAll": [
+          true
+        ],
+        "hudMEnabled": [
+          true
+        ]
+      },
+      "aliases": {
+        "nogauge": "custom"
+      },
+      "options": [
+        [
+          "hide",
+          "Don't show"
+        ],
+        [
+          "custom",
+          "Custom"
+        ]
+      ],
+      "group": "HUD: place"
+    },
+    {
+      "key": "hudMSetup",
+      "label": "M Mode HUD layout",
+      "type": "object",
+      "default": {},
+      "hidden": true
     },
     {
       "key": "hudWithMap",
@@ -1517,6 +1612,28 @@
       ]
     },
     {
+      "key": "hudIndBlind",
+      "label": "Indicators: blind spot warnings (beside the arrows)",
+      "type": "bool",
+      "default": true,
+      "when": {
+        "hud": [
+          "on",
+          "test"
+        ],
+        "hudAll": [
+          true
+        ],
+        "hudIndicators": [
+          true
+        ],
+        "hudBlindSeen": [
+          true
+        ]
+      },
+      "group": "HUD: indicators"
+    },
+    {
       "key": "hudIndSize",
       "label": "Indicators: size",
       "type": "number",
@@ -2264,6 +2381,13 @@
       "hidden": true
     },
     {
+      "key": "hudBlindSeen",
+      "label": "This car has the blind spot warning (found by the app)",
+      "type": "bool",
+      "default": false,
+      "hidden": true
+    },
+    {
       "key": "hudSize",
       "label": "Size",
       "type": "number",
@@ -2386,6 +2510,234 @@
         180,
         200,
         220
+      ],
+      "group": "HUD: place"
+    },
+    {
+      "key": "hudRoApart",
+      "label": "Readouts: a place of their own (their own size and position)",
+      "type": "bool",
+      "default": false,
+      "when": {
+        "hud": [
+          "on",
+          "test"
+        ],
+        "hudAll": [
+          true
+        ],
+        "hudStyle": [
+          "standard",
+          "vector",
+          "digital",
+          "vfd",
+          "ramp"
+        ]
+      },
+      "group": "HUD: place"
+    },
+    {
+      "key": "hudRoSize",
+      "label": "Readouts: size",
+      "type": "number",
+      "unit": "%",
+      "default": 100,
+      "when": {
+        "hud": [
+          "on",
+          "test"
+        ],
+        "hudAll": [
+          true
+        ],
+        "hudStyle": [
+          "standard",
+          "vector",
+          "digital",
+          "vfd",
+          "ramp"
+        ],
+        "hudRoApart": [
+          true
+        ]
+      },
+      "steps": [
+        50,
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140,
+        150,
+        160,
+        170,
+        180,
+        190,
+        200
+      ],
+      "group": "HUD: place"
+    },
+    {
+      "key": "hudRoX",
+      "label": "Readouts: left / right",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "when": {
+        "hud": [
+          "on",
+          "test"
+        ],
+        "hudAll": [
+          true
+        ],
+        "hudStyle": [
+          "standard",
+          "vector",
+          "digital",
+          "vfd",
+          "ramp"
+        ],
+        "hudRoApart": [
+          true
+        ]
+      },
+      "steps": [
+        -400,
+        -380,
+        -360,
+        -340,
+        -320,
+        -300,
+        -280,
+        -260,
+        -240,
+        -220,
+        -200,
+        -180,
+        -160,
+        -140,
+        -120,
+        -100,
+        -80,
+        -60,
+        -40,
+        -20,
+        0,
+        20,
+        40,
+        60,
+        80,
+        100,
+        120,
+        140,
+        160,
+        180,
+        200,
+        220,
+        240,
+        260,
+        280,
+        300,
+        320,
+        340,
+        360,
+        380,
+        400
+      ],
+      "group": "HUD: place"
+    },
+    {
+      "key": "hudRoY",
+      "label": "Readouts: up / down",
+      "type": "number",
+      "unit": "px",
+      "default": 0,
+      "when": {
+        "hud": [
+          "on",
+          "test"
+        ],
+        "hudAll": [
+          true
+        ],
+        "hudStyle": [
+          "standard",
+          "vector",
+          "digital",
+          "vfd",
+          "ramp"
+        ],
+        "hudRoApart": [
+          true
+        ]
+      },
+      "steps": [
+        -300,
+        -290,
+        -280,
+        -270,
+        -260,
+        -250,
+        -240,
+        -230,
+        -220,
+        -210,
+        -200,
+        -190,
+        -180,
+        -170,
+        -160,
+        -150,
+        -140,
+        -130,
+        -120,
+        -110,
+        -100,
+        -90,
+        -80,
+        -70,
+        -60,
+        -50,
+        -40,
+        -30,
+        -20,
+        -10,
+        0,
+        10,
+        20,
+        30,
+        40,
+        50,
+        60,
+        70,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130,
+        140,
+        150,
+        160,
+        170,
+        180,
+        190,
+        200,
+        210,
+        220,
+        230,
+        240,
+        250,
+        260,
+        270,
+        280,
+        290,
+        300
       ],
       "group": "HUD: place"
     },
@@ -2587,43 +2939,5 @@
       },
       "group": "Advanced"
     }
-  ],
-  "screens": [
-    {
-      "name": "MAIN",
-      "kind": "canvas",
-      "title": "Redline",
-      "buttons": [
-        [
-          "BTN_RESET",
-          "Reset max"
-        ],
-        [
-          "BTN_RESET_LEARNED",
-          "Reset learned"
-        ],
-        [
-          "BTN_PAGE",
-          "Next page"
-        ],
-        [
-          "BTN_PREV",
-          "Previous page"
-        ],
-        [
-          "BTN_SETTINGS",
-          "Settings"
-        ]
-      ]
-    }
-  ],
-  "id": "redline",
-  "autostart": true,
-  "version": "2.1.27",
-  "texts": {
-    "zh-CN": {
-      "title": "换挡转速",
-      "description": "全屏转速表，提供换挡提示灯、挡位、换挡评分和冷机转速保护。记录换挡时间、各挡位的加速表现和强制降挡。HUD 由 @biscotit 提供。"
-    }
-  }
+  ]
 }

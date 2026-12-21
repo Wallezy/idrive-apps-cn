@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "car_vitals",
-  "version": "2.28.16",
+  "version": "2.28.17",
   "tree": "package",
   "modules": [
     "src/sdk.js"

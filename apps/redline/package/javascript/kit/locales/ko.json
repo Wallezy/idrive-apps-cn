@@ -2392,5 +2392,6 @@
   "Fast (the car's eDRIVE needle)": "빠르게 (차량 eDRIVE 게이지 바늘)",
   "Battery readings only": "배터리 측정값만",
   "Police": "경찰",
-  "Strobe": "스트로브"
+  "Strobe": "스트로브",
+  "On · sent again every 5 s (open sooner after start)": "켜짐 · 5초마다 다시 전송 (시동 후 더 빨리 열림)"
 }

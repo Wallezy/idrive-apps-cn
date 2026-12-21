@@ -20,8 +20,8 @@
       "cnRevision": 1
     },
     "ambient_config": {
-      "version": "2.8.19",
-      "upstreamVersion": "2.8.18",
+      "version": "2.8.25",
+      "upstreamVersion": "2.8.24",
       "cnRevision": 1
     },
     "brake_test": {
@@ -30,8 +30,8 @@
       "cnRevision": 2
     },
     "car_vitals": {
-      "version": "2.28.16",
-      "upstreamVersion": "2.28.15",
+      "version": "2.28.17",
+      "upstreamVersion": "2.28.16",
       "cnRevision": 1
     },
     "doom": {
@@ -65,8 +65,8 @@
       "cnRevision": 2
     },
     "live_adjustments": {
-      "version": "0.9.28",
-      "upstreamVersion": "0.9.27",
+      "version": "0.9.29",
+      "upstreamVersion": "0.9.28",
       "cnRevision": 1
     },
     "live_data": {
@@ -75,8 +75,8 @@
       "cnRevision": 1
     },
     "redline": {
-      "version": "2.1.28",
-      "upstreamVersion": "2.1.27",
+      "version": "2.2.2",
+      "upstreamVersion": "2.2.1",
       "cnRevision": 1
     },
     "service": {
@@ -118,10 +118,15 @@
       "version": "0.11.2",
       "upstreamVersion": "0.11.1",
       "cnRevision": 1
+    },
+    "mgu-inputgate": {
+      "version": "1.3.1",
+      "upstreamVersion": "1.3.0",
+      "cnRevision": 1
     }
   },
   "selectiveSources": {
-    "cauliflower": "750dc9aa6bac347319728854e2cb99a695f3bb5d",
+    "cauliflower": "add1c9c39db25a1d00ea5873c78543f699a30c57",
     "themes": "bfecc14c23053159a461fe39f8977fa9686d66bf",
     "store_formal_core": "9dec538f529984af26528ca26baef6ccb17a4952",
     "metrics": "a4de91058a5081b2352b23c271d30e8c0ef3b950",
@@ -135,7 +140,7 @@
     "Cluster Metrics navigation cards"
   ],
   "selectiveUpstreamCommits": {
-    "cauliflower": "750dc9aa6bac347319728854e2cb99a695f3bb5d",
+    "cauliflower": "add1c9c39db25a1d00ea5873c78543f699a30c57",
     "metrics": "a4de91058a5081b2352b23c271d30e8c0ef3b950",
     "iterio": "ffc5569c7306a6e218fe1eedf6ae58d9bdc5bdd6"
   },
