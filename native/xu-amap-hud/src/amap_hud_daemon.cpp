@@ -340,7 +340,7 @@ private:
 
         if (detectedBpp == 4 && !swapLocked_) {
             // Weston/Winston 4-byte raw surface on BMW MGU (`x86_64` little-endian DRM `XRGB8888`/`ARGB8888`)
-            // stores `[B, G, R, 0xFF]` in memory (`swapRB_ = true`), which `amap_hud_debug.log` confirmed!
+            // stores B, G, R, 0xFF in memory.
             swapRB_ = true;
         }
         convertRawToRgba(rawBuf_.data(), detectedBpp, swapRB_, outRgba);
@@ -664,7 +664,7 @@ int main(int argc, char** argv) {
         char buf[2400];
         std::snprintf(
             buf, sizeof(buf),
-            "{\"ev\":\"status\",\"version\":\"0.8.0\",\"enabled\":%s,\"show_turn\":%s,"
+            "{\"ev\":\"status\",\"version\":\"0.8.1\",\"enabled\":%s,\"show_turn\":%s,"
             "\"show_light\":%s,\"show_cam\":%s,\"show_overspeed\":%s,\"show_tach\":%s,\"show_pedals\":%s,\"show_temps\":%s,"
             "\"ambient_sync\":%s,\"ambient_state\":\"%s\",\"saved_ambient\":\"%s\",\"hud_blocked\":%s,\"offset_x\":%d,\"offset_y\":%d,\"fps\":%d,"
             "\"capture_mode\":\"%s\",\"hud_connected\":%s,\"hud_target\":\"%s\","
@@ -685,7 +685,7 @@ int main(int argc, char** argv) {
             ambState,
             safeSavedAmb.c_str(),
             hudBlocked ? "true" : "false",
-            cfg.offsetX, cfg.offsetY, cfg.captureFps,
+            cfg.offsetX, cfg.offsetY, cardsInstalled ? 2 : std::min(6, cfg.captureFps),
             grabber.modeName(),
             hudClient.isConnected() ? "true" : "false",
             hudClient.hudTargetState().c_str(),
@@ -915,7 +915,7 @@ int main(int argc, char** argv) {
             continue;
         }
 
-        // 3. Poll non-blocking one-shot SHM frame (4fps when CarPlay Amap is active, 1fps idle probe otherwise)
+        // Probe once per second when idle. Share capture bandwidth with Cards Pro during navigation.
         bool activeNavScene = (hudState.mode == SceneMode::AmapNavigating || hudState.mode == SceneMode::AmapCruise);
         bool gotNewFrame = grabber.pollFrame(cfg.captureFps, cardsInstalled, activeNavScene, rgba1920, now);
         if (gotNewFrame) lastFrameMs = now;
@@ -1029,7 +1029,7 @@ int main(int argc, char** argv) {
         }
 
 
-        ::usleep(15000); // 15ms idle sleep (< 0.5% CPU when waiting for next FIFO frame)
+        ::usleep(15000);
     }
 
     hudClient.updateHudLayer(false, nullptr, 800, 480);

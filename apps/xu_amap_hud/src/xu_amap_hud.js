@@ -3,6 +3,7 @@ const APP_ID = 'xu_amap_hud';
 const VERSION = '0.8.1';
 const fs = require('fs');
 const net = require('net');
+const { HudClaim } = require('./hud_claim.js');
 const OnlineApp = require('oap-sdk/src/core/OnlineApp.js');
 const logging = require('oap-sdk/src/logging/logging');
 const someipBuilders = require('oap-sdk/src/someip/someipBuilders');
@@ -360,7 +361,6 @@ class AmapHudControlApp extends OnlineApp {
         };
 
         tryCandidate(0);
-        this._startPowertrainDiscovery();
 
 
         // Unconditionally push the latest in-car SOME/IP speed & powertrain every 1200ms (even when parked at 0 km/h
@@ -1258,6 +1258,31 @@ class AmapHudControlApp extends OnlineApp {
         }
     }
 
+    _onHudStatus(msg) {
+        this._daemonStatus = msg;
+        const standing = !!(msg && msg.enabled && msg.hud_connected && !msg.paused);
+        // Redline applies the driver's map priority preference, even while it
+        // holds the display. Clearing this on a temporary claim would oscillate.
+        if (this._standing !== standing) {
+            HudClaim.standing(APP_ID, standing);
+            this._standing = standing;
+        }
+        const active = standing && !msg.hud_blocked;
+        if (active && !this._watchingSpeed) {
+            this._watchingSpeed = true;
+            this._startSomeipSpeedWatch();
+        }
+        if (active && (msg.show_tach || msg.show_pedals || msg.show_temps) && !this._watchingPowertrain) {
+            this._watchingPowertrain = true;
+            this._startPowertrainDiscovery();
+        }
+        if (((active && msg.ambient_sync) || (msg && msg.saved_ambient)) && !this._watchingAmbient) {
+            this._watchingAmbient = true;
+            this._startAmbientLightBridge();
+        }
+        this._applyAmbientTarget(active && msg.ambient_sync ? msg.ambient_state : 'restore');
+    }
+
     _openSocket() {
         if (this._sock || this._shutdownPromise) return;
         clearTimeout(this._sockTimer);
@@ -1303,16 +1328,8 @@ class AmapHudControlApp extends OnlineApp {
                     try {
                         const msg = JSON.parse(line);
                         if (msg && msg.ev === 'status') {
-                            this._daemonStatus = msg;
-                            if (msg.enabled && !this._watchingSpeed) {
-                                this._watchingSpeed = true;
-                                this._startSomeipSpeedWatch();
-                            }
-                            if (((msg.enabled && msg.ambient_sync) || msg.saved_ambient) && !this._watchingAmbient) {
-                                this._watchingAmbient = true;
-                                this._startAmbientLightBridge();
-                            }
-                            this._applyAmbientTarget((msg.enabled && msg.ambient_sync !== false && msg.ambient_state) ? msg.ambient_state : 'restore');
+                            if (this._sock !== s || this._shutdownPromise) return;
+                            this._onHudStatus(msg);
                             if (this._visible) this._render();
                         }
                     } catch (e) {}
@@ -1322,8 +1339,7 @@ class AmapHudControlApp extends OnlineApp {
         const onEnd = () => {
             if (this._sock === s) {
                 this._sock = null;
-                this._daemonStatus = null;
-                this._applyAmbientTarget('restore');
+                this._onHudStatus(null);
                 if (this._visible) this._render();
                 if (!this._shutdownPromise) this._scheduleReconnect(1500);
             }
@@ -1352,6 +1368,11 @@ class AmapHudControlApp extends OnlineApp {
     }
 
     _sendCmd(obj) {
+        if (obj.cmd === 'powertrain' || obj.cmd === 'car_speed') {
+            const status = this._daemonStatus;
+            if (!status || !status.enabled || !status.hud_connected || status.hud_blocked || status.paused) return;
+            if (obj.cmd === 'powertrain' && !(status.show_tach || status.show_pedals || status.show_temps)) return;
+        }
         if (this._sock && !this._sock.destroyed) {
             try { this._sock.write(JSON.stringify(obj) + '\n'); } catch (e) {}
         }
@@ -1438,7 +1459,7 @@ class AmapHudControlApp extends OnlineApp {
 
     _handleShutdown() {
         if (this._shutdownPromise) return this._shutdownPromise;
-        this._applyAmbientTarget('restore');
+        this._onHudStatus(null);
         if (this._speedHeartbeat) {
             clearInterval(this._speedHeartbeat);
             this._speedHeartbeat = null;

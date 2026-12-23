@@ -4,7 +4,8 @@
   "version": "0.8.1",
   "tree": "package",
   "modules": [
-    "src/xu_amap_hud.js"
+    "src/xu_amap_hud.js",
+    "src/hud_claim.js"
   ],
   "sdk": [
     "oap-sdk/src/core/OnlineApp.js",

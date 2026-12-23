@@ -166,7 +166,7 @@ void ClusterRenderClient::handleJsonEvent(const std::string& json) {
         hudTargetState_ = ready_ ? "ready" : "unsupported";
         needFullUpload_ = true;
     } else if (ev == "target") {
-        if (extractJsonStr(json, "target") == "hud") {
+        if (ready_ && extractJsonStr(json, "target") == "hud") {
             hudTargetState_ = extractJsonStr(json, "state");
         }
     } else if (ev == "layer") {

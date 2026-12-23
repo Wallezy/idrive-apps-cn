@@ -13,6 +13,12 @@
       "name": "Wallezy",
       "contribution": "国内版商店集成与多应用兼容。",
       "source": "https://github.com/Wallezy/idrive-apps-cn"
+    },
+    {
+      "role": "runtime",
+      "name": "Robert Nisipeanu",
+      "contribution": "HUD 应用间占用与让位协议。",
+      "source": "https://github.com/robertnisipeanu/idrive-apps"
     }
   ]
 }

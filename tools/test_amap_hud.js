@@ -16,8 +16,17 @@ try {
 const src = fs.readFileSync(path.join(app, 'src/xu_amap_hud.js'), 'utf8');
 const ui = fs.readFileSync(path.join(app, 'package/rhmiData/uiDescriptions/ID7/uiDescription.json'), 'utf8');
 assert(!/xahDebugLog|toggle_log|someip_probe|bmw_captures/.test(src + ui));
+const manifest = require('./oap_link').readManifest(app);
+for (const match of src.matchAll(/require\('(\.\/[^']+)'\)/g)) {
+    assert(manifest.modules.includes('src/' + match[1].slice(2)), 'unlinked module ' + match[1]);
+}
+const standing = [];
 const stub = {
     require(id) {
+        if (id === './hud_claim.js') return { HudClaim: { standing(name, on) {
+            assert.strictEqual(name, 'xu_amap_hud');
+            standing.push(on);
+        } } };
         if (id.endsWith('/OnlineApp.js')) return class {};
         if (id.endsWith('/logging')) return { getSDKLogger: () => ({}) };
         return {};
@@ -43,3 +52,26 @@ assert(render({ enabled: true, hud_target: 'unsupported' }).includes('800×480')
 assert(render({ enabled: true, hud_blocked: true }).includes('自动恢复'));
 assert(!render({ enabled: true, hud_connected: true }).includes('自动恢复'));
 for (const key of Object.keys(uiValues)) assert(ui.includes('"' + key + '"'), key);
+
+const subscriptions = [];
+const lifecycle = {
+    _startSomeipSpeedWatch() { subscriptions.push('speed'); },
+    _startPowertrainDiscovery() { subscriptions.push('rpm'); },
+    _startAmbientLightBridge() { subscriptions.push('ambient'); },
+    _applyAmbientTarget(mode) { this.ambient = mode; }
+};
+function status(msg) { prototype._onHudStatus.call(lifecycle, msg); }
+const active = { enabled: true, hud_connected: true };
+status({ enabled: false });
+status({ ...active, hud_blocked: true });
+assert.deepStrictEqual(subscriptions, []);
+status(active);
+status(active);
+assert.deepStrictEqual(subscriptions, ['speed']);
+status({ ...active, show_tach: true, ambient_sync: true, ambient_state: 'overspeed_red' });
+assert.strictEqual(lifecycle.ambient, 'overspeed_red');
+status({ ...active, hud_blocked: true });
+assert.strictEqual(lifecycle.ambient, 'restore');
+status(null);
+assert.deepStrictEqual(standing, [false, true, false]);
+assert.deepStrictEqual(subscriptions, ['speed', 'rpm', 'ambient']);
