@@ -314,8 +314,11 @@ test('a proven patch: the first crash starts carplay again, the second in the sa
     await sleep(200);
     w.ends('carplay', 'run-1', 4001, 'crash');
     await until(() => w.started().length === 1, 9000, 'the first start');
-    await until(() => w.calls().filter((c) => /^show carplay\.service .*InvocationID/.test(c)).length >= 3, 5000, 'the new run probed');
-    await sleep(200);
+    // The start request is logged before the mock has written the new invocation.
+    await until(() => fs.existsSync(path.join(w.dir, 'proc', '4002')), 5000, 'run-2 active');
+    const probeCount = () => w.calls().filter((c) => /^show carplay\.service .*InvocationID/.test(c)).length;
+    const before = probeCount();
+    await until(() => probeCount() >= before + 2, 5000, 'the new run probed');
     w.ends('carplay', 'run-2', 4002, 'crash');
     await until(() => { const r = w.record(); return r && r.enabled === false; }, 5000, 'turned off');
     await sleep(300);

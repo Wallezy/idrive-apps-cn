@@ -231,7 +231,9 @@ async function closeTCP() {
     console.log('ok independent ExecStopPost restores owned lease after SIGKILL');
     before=modes.length; cleanup=spawn(['restore']); assert.strictEqual((await cleanup.result).code,0);
     assert.strictEqual(modes.length,before,'no owned lease means no restore command');
-    daemon=spawn(); await until(async function() { try { await command('status'); return true; } catch(e) { return false; } }); behavior='hang'; trace(2); await command('start');
+    // Keep the capture open through the SIGKILL below even on a loaded runner.
+    daemon = spawn([], { WOC_CAPTURE_MS: '2000' });
+    await until(async function() { try { await command('status'); return true; } catch(e) { return false; } }); behavior='hang'; trace(2); await command('start');
     await until(function() { return state().owned; }); await command('stop');
     behavior='ok'; await until(function() { return state().state === 'closed'; });
     assert.strictEqual(modes[modes.length-1],2); console.log('ok stop during pending start and ambiguous timeout restores baseline');
