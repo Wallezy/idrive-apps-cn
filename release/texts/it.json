@@ -158,5 +158,13 @@
   "bmrmodz-notification": {
     "title": "仪表通知服务",
     "description": "为油温助手与 DPF 状态显示短时仪表通知，保留原厂告警避让。"
+  },
+  "xu_amap_hud": {
+    "title": "高德增强 HUD",
+    "description": "在原车抬头显示中查看 CarPlay 高德导航、车道和红绿灯。需配备 800×480 HUD 和 1920×720 中控。安装后手动开启，其他应用占用 HUD 时暂停。"
+  },
+  "xu-amap-hud": {
+    "title": "高德增强 HUD 服务",
+    "description": "为高德增强 HUD 提供本地画面识别和显示服务。随应用安装。"
   }
 }

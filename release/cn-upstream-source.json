@@ -133,6 +133,16 @@
       "version": "0.5.9",
       "upstreamVersion": "0.5.8",
       "cnRevision": 1
+    },
+    "xu_amap_hud": {
+      "version": "0.8.1",
+      "upstreamVersion": "0.8.0",
+      "cnRevision": 1
+    },
+    "xu-amap-hud": {
+      "version": "0.8.1",
+      "upstreamVersion": "0.8.0",
+      "cnRevision": 1
     }
   },
   "selectiveSources": {
@@ -141,7 +151,8 @@
     "store_formal_core": "9dec538f529984af26528ca26baef6ccb17a4952",
     "metrics": "9738cefa18ad0e04a308b2c6628743607f562994",
     "iterio": "6fdadb9ce1586f7223a43f0f36da54b29e269948",
-    "alexp": "5a138ca8f6f11ae298f2d55d1901b49528dc6455"
+    "alexp": "5a138ca8f6f11ae298f2d55d1901b49528dc6455",
+    "amap_hud": "5544d54a13a85255d6d18b2ec15472b4f2461a7f"
   },
   "preserved": [
     "CN fullscreen and map placement",

@@ -1,0 +1,43 @@
+{
+  "name": "xu_amap_hud",
+  "version": "0.8.1",
+  "description": "Real-time CarPlay Amap traffic light countdowns, speed-limit camera alerts (>+10% HUD flash, >+20% red ambient strip), and multi-lane turn card on BMW HUD.",
+  "private": true,
+  "main": "javascript/runner.js",
+  "oapAppSettings": {
+    "maxDiskUsage": 8388608,
+    "cpuLimit": 25,
+    "memoryThresholdKB": 98304,
+    "priority": "PRIO_LOW",
+    "visibility": "FOREGROUND",
+    "latencyClass": "FOREGROUND",
+    "loggingId": "XAHU",
+    "userLoginRequired": false,
+    "backgroundPriority": 150,
+    "someipManifest": "manifest.json"
+  },
+  "files": [
+    "config",
+    "rhmiData",
+    "package.json",
+    "npm-shrinkwrap.json",
+    "permissions.json",
+    "javascript",
+    "manifest.json",
+    "ATTRIBUTION.json",
+    "CONTRIBUTORS.zh-CN.md"
+  ],
+  "dependencies": {
+    "oap-sdk": "24.10.2"
+  },
+  "engines": {
+    "node": ">=8.7.0"
+  },
+  "author": "Xu (HXYerror)",
+  "license": "MIT",
+  "mguLocalOnly": true,
+  "mguHmi": [
+    "ID7"
+  ],
+  "mguAppStartType": "autostart"
+}

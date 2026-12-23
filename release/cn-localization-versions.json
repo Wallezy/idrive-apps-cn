@@ -42,7 +42,9 @@
     "dpf": "0.1.77",
     "spritmonitor": "0.1.47",
     "bmrmodz-car-equipment": "0.1.6",
-    "bmrmodz-notification": "0.1.2"
+    "bmrmodz-notification": "0.1.2",
+    "xu_amap_hud": "0.8.1",
+    "xu-amap-hud": "0.8.1"
   },
   "applicationSourceCommit": "d7f8b928ddc421ab8d940d7e03277fcf6dfe54e0"
 }

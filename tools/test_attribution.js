@@ -42,4 +42,4 @@ const strings = JSON.parse(fs.readFileSync(path.join(root,
     'apps/sys_monitor/package/rhmiData/variantGroups/Common/texts/en_GB.json')));
 assert.strictEqual(strings.SID_SYS_MONITOR_CN_CREDITS_LINK, 'Wallezy');
 assert.strictEqual(strings.SID_SYS_MONITOR_REPO_CREDITS_LINK, 'hexlay');
-console.log('attribution: 40 component records, 33 shipped app records, role boundaries and metadata updates pass');
+console.log('attribution: component records, shipped app records, role boundaries and metadata updates pass');

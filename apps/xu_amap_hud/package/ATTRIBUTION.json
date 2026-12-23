@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "component": "xu_amap_hud",
+  "contributors": [
+    {
+      "role": "author",
+      "name": "Xu (HXYerror)",
+      "contribution": "高德增强 HUD 原作。",
+      "source": "https://github.com/HXYerror/bmw-amap-hud"
+    },
+    {
+      "role": "adaptation",
+      "name": "Wallezy",
+      "contribution": "国内版商店集成与多应用兼容。",
+      "source": "https://github.com/Wallezy/idrive-apps-cn"
+    }
+  ]
+}
