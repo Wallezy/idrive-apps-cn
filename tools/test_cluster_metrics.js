@@ -21,7 +21,9 @@ for (const s of original.settings) {
     for (const o of s.options || []) visible.push(o[1]);
 }
 for (const s of visible.filter(Boolean)) assert(Object.prototype.hasOwnProperty.call(words, s), 'Missing translation: ' + s);
-assert.strictEqual(spec.settings.find((s) => s.key === 'enabled').default, false);
+for (const key of ['clusterSlotMode', 'hudMode']) {
+    assert.strictEqual(spec.settings.find((s) => s.key === key).default, 'off');
+}
 assert.strictEqual(spec.settings.find((s) => s.key === 'hudNavMode').default, 'yield_route');
 const cn = require(path.join(pkg, 'javascript/cn_text'));
 assert.strictEqual(cn.text('Metrics Active | Live PHEV'), '数据显示已开启 | 实时 插混');
@@ -64,14 +66,14 @@ assert(road.d.some(x => x !== 0));
 media.stop(); painter.close();
 
 // Exercise the shipped entry with fake telemetry/UI, never with a car transport.
-let launch;
+let launch, visibleScreen;
 let cleanupCalled = 0;
 const rows = [], buttons = [];
 const ui = {
     comp: () => null,
     cells: (name, row, value) => { rows.push(value); },
     text: (name, value) => { buttons.push(value); },
-    onClick() {}, onVisible() {}, open() {}, enabled() {}, checked() {}, visible() {},
+    onClick() {}, onVisible(fn) { visibleScreen = fn; }, open() {}, enabled() {}, checked() {}, visible() {},
 };
 class Hub {
     constructor() { this.uds = { stats: {} }; }
@@ -96,19 +98,21 @@ vm.runInNewContext(source, {
         if (name === './app.js') return {};
         if (name === './lib/runtime') return { run: (s) => { launch = s.start; } };
         if (name === './signals') return { SignalHub: Hub };
-        if (name === './overlay_renderer') return { OverlayRenderer: Renderer };
+        if (name === './overlay_renderer') return Object.assign({}, actualRequire(name), { OverlayRenderer: Renderer });
         if (name === './efficiency') return { EfficiencyTracker: class { update() { return {}; } } };
         if (name === './vehicle_profile') return { VehicleProfile: class { evaluate() { return { mode: 'ev', vehicleType: 'phev' }; } } };
         return actualRequire(name);
     },
     __dirname: path.join(pkg, 'javascript'),
-    process: { env: {} }, setTimeout, clearTimeout, setInterval: () => 1, clearInterval() {}, console,
+    process: { env: {}, hrtime: process.hrtime }, setTimeout, clearTimeout, setInterval: () => 1, clearInterval() {}, console,
 });
 (async () => {
     const ctx = { ui, settings: { get: (key) => key === 'language' ? 'zh-CN' : undefined, values: {}, onChange() {} }, log: {
         info() {}, warn(message) { throw new Error(message); },
     } };
     const stop = await launch(ctx);
+    visibleScreen('MAIN', true);
+    visibleScreen('DIAG', true);
     assert(rows.length >= 8, 'Main and diagnosis must render');
     assert(rows.some((v) => /运行中/.test(v.Text1stRow)), 'Dynamic status translated');
     assert(rows.some((v) => /动力电池/.test(v.Text1stRow)), 'Diagnostic title translated');

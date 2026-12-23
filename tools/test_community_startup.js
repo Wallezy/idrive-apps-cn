@@ -78,7 +78,7 @@ try {
             if (id === 'dpf_monitor') {
                 hu.settings.values.demo = 'on';
                 await hu.loops.MAIN();
-                for (pageIndex = 1; pageIndex < 6; pageIndex++) {
+                for (pageIndex = 1; pageIndex < 7; pageIndex++) {
                     hu.handlers.BTN_PAGE();
                     await hu.loops.MAIN();
                 }

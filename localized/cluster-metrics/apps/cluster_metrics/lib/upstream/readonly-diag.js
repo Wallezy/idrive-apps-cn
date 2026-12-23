@@ -54,6 +54,10 @@ function check(target, sid, data, functional) {
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const monoMs = () => {
+    const t = process.hrtime();
+    return Math.max(1, Math.floor(t[0] * 1000 + t[1] / 1e6));
+};
 
 class ReadOnlyDiag {
     constructor(signals, log, opts) {
@@ -105,9 +109,9 @@ class ReadOnlyDiag {
             if (this._wasParked) { this._wasParked = false; this.wake(); }
             if (this.silent(target)) return null;
             this.stats.sent++;
-            const t0 = Date.now();
+            const t0 = monoMs();
             const uds = await diag.physical(target, sid, d, timeoutMs || 1500, accept);
-            if (uds) { this.stats.ms += Date.now() - t0; this.stats.timed++; }
+            if (uds) { this.stats.ms += monoMs() - t0; this.stats.timed++; }
             if (!uds) {
                 if (diag.parked()) { this._wasParked = true; return null; }
                 this.stats.missed++;
@@ -117,7 +121,7 @@ class ReadOnlyDiag {
             }
             this.misses[target] = 0;
             this.stats.replies++;
-            if (uds[0] === 0x7F && uds[2] === 0x21) this.next = Math.max(this.next, Date.now() + 1000);      // busy: give it a second
+            if (uds[0] === 0x7F && uds[2] === 0x21) this.next = Math.max(this.next, monoMs() + 1000);      // busy: give it a second
             return uds;
         });
     }
@@ -172,10 +176,10 @@ class ReadOnlyDiag {
         const gen = this.gen;
         const run = async () => {
             if (gen !== this.gen) return undefined;
-            const wait = Math.max(0, this.next - Date.now());
+            const wait = Math.max(0, this.next - monoMs());
             if (wait) await sleep(wait);
             if (gen !== this.gen) return undefined;
-            try { return await fn(); } finally { this.next = Math.max(this.next, Date.now() + this.gapMs); }
+            try { return await fn(); } finally { this.next = Math.max(this.next, monoMs() + this.gapMs); }
         };
         const p = this.chain.then(run, run);
         this.chain = p.catch(() => {});

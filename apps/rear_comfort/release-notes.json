@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.5.9",
+    "changes": [
+      "同步后排舒适功能界面和车型适配。"
+    ],
+    "upstreamVersion": "0.5.8",
+    "cnRevision": 1
+  },
+  {
     "version": "0.5.8",
     "changes": [
       "完善原作者和来源信息，贡献记录随安装包提供。"

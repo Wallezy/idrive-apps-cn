@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.5.24",
+    "upstreamVersion": "1.5.23",
+    "cnRevision": 1,
+    "changes": [
+      "改善车机休眠时的诊断处理和动态中文显示。"
+    ]
+  },
+  {
     "version": "1.5.22",
     "changes": [
       "同步车辆状态和显示语言处理，改善休眠兼容性。"

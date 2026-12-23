@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.9.31",
+    "upstreamVersion": "0.9.30",
+    "cnRevision": 1,
+    "changes": [
+      "改善诊断休眠和动态中文显示，保留驻车保护。"
+    ]
+  },
+  {
     "version": "0.9.29",
     "changes": [
       "优化排气阀保持间隔及状态显示。"

@@ -1,7 +1,7 @@
 {
  "id": "redline",
  "title": "\u6362\u6321\u8f6c\u901f",
- "version": "2.2.2",
+ "version": "2.2.6",
  "screens": [
   {
    "name": "MAIN",
@@ -311,6 +311,45 @@
      "\u5173\u95ed"
     ]
    ]
+  },
+  {
+   "key": "hudNavSize",
+   "label": "\u5bfc\u822a\u63d0\u793a\u5927\u5c0f",
+   "type": "number",
+   "unit": "%",
+   "default": 100,
+   "when": {
+    "hud": [
+     "on",
+     "test"
+    ],
+    "hudNav": [
+     "route",
+     "near"
+    ],
+    "advanced": [
+     true
+    ]
+   },
+   "steps": [
+    50,
+    60,
+    70,
+    80,
+    90,
+    100,
+    110,
+    120,
+    130,
+    140,
+    150,
+    160,
+    170,
+    180,
+    190,
+    200
+   ],
+   "group": "\u9ad8\u7ea7\u8bbe\u7f6e"
   },
   {
    "key": "hudNavX",
@@ -1793,6 +1832,22 @@
    "label": "\u53d8\u901f\u7bb1",
    "type": "bool",
    "default": true,
+   "when": {
+    "hud": [
+     "on",
+     "test"
+    ],
+    "hudAll": [
+     true
+    ]
+   },
+   "group": "HUD\uff1a\u6570\u636e"
+  },
+  {
+   "key": "hudShowIat",
+   "label": "\u8fdb\u6c14\u6e29\u5ea6\uff08\u6765\u81ea\u53d1\u52a8\u673a\u63a7\u5236\u5355\u5143\uff09",
+   "type": "bool",
+   "default": false,
    "when": {
     "hud": [
      "on",

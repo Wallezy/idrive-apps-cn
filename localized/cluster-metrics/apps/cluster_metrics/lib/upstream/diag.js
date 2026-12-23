@@ -26,6 +26,12 @@ const { watchCondition, isParked, watchPower } = require('./condition');
 const PARKED_GRACE_MS = 60000;
 const INVALID_GRACE_MS = 3001; // the head unit's grace for an unavailable vehicle state
 
+// Monotonic uptime clock (ms >= 1): immune to BMW MGU cold-boot RTC jumps (e.g. 2023 -> 2026)
+function monoMs() {
+    const t = process.hrtime();
+    return Math.max(1, Math.floor(t[0] * 1000 + t[1] / 1e6));
+}
+
 const IFACE = 'com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu';
 const INSTANCE = 'SystemFunctionsInternalTasuInst1';
 const TESTER = 0xF2;
@@ -64,7 +70,7 @@ class Diag extends EventEmitter {
 
     /** The head unit off (nobody using it) or the car locked and left, longer than the grace: nothing is sent. */
     parked() {
-        const now = Date.now();
+        const now = monoMs();
         // (the screen switched off while the ignition is on or the car is driven doesn't count: state 7 and up)
         const ignition = now < this.ignitionUntil;
         return (!!this.offSince && !ignition && now - this.offSince >= PARKED_GRACE_MS) || (!!this.parkedSince && now - this.parkedSince >= PARKED_GRACE_MS);
@@ -82,16 +88,16 @@ class Diag extends EventEmitter {
 
     async init() {
         watchCondition(this.signals, this.log, (n) => {
-            if (n === undefined) { this.ignitionUntil = Date.now() + INVALID_GRACE_MS; return; }
+            if (n === undefined) { this.ignitionUntil = monoMs() + INVALID_GRACE_MS; return; }
             if (!this.stateSeen) { this.stateSeen = true; this.log.info('diagnostics: sleep guard: the car\'s state ' + n); }
             this.ignitionUntil = n >= 7 ? Infinity : 0;
             const p = isParked(n);
-            if (p && !this.parkedSince) this.parkedSince = Date.now();
+            if (p && !this.parkedSince) this.parkedSince = monoMs();
             else if (!p && this.parkedSince) { this.parkedSince = 0; if (!this.offSince) this._awake('the car is in use again'); }
         }, { strict: true });
         watchPower(this.signals, this.log, (on, raw) => {
             if (!this.powerSeen) { this.powerSeen = true; this.log.info('diagnostics: sleep guard: the head unit ' + raw); }
-            if (!on && !this.offSince) this.offSince = Date.now();
+            if (!on && !this.offSince) this.offSince = monoMs();
             else if (on && this.offSince) { this.offSince = 0; if (!this.parkedSince) this._awake('the head unit is on again (' + raw + ')'); }
         });
         try {

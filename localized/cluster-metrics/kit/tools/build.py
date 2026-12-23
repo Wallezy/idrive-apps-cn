@@ -277,11 +277,15 @@ def build_ui(spec, language='en'):
         # settings: the wide state (full screen width), as BMW's own settings lists
         # menu: an app's own main menu (buttons, then its settings), in the same wide state
         widget = 'LT_State_Laptimer' if kind == 'canvas' else 'LT_State_Wide' if kind in ('settings', 'menu') else 'LT_State_Regular_ContentHidden'
+        if scr.get('widget') == 'LT_State_A4A_WelcomeApp':
+            widget = scr['widget']
         cont = {'type': 'state', 'name': scr['name'], 'components': {}}
         x = [f'    <container id="{cid}" type="state" widget="{widget}">']
-        if main_id is not None and scr.get('parent', True):
-            x.append(f'        <property id="9" value="{main_id}"/>')
-            cont['properties'] = {'ParentState': {'value': main_id, 'type': 'UInt'}}
+        parent = scr.get('parent', True)
+        parent_id = state_ids[parent] if isinstance(parent, str) else main_id
+        if parent_id is not None and parent:
+            x.append(f'        <property id="9" value="{parent_id}"/>')
+            cont['properties'] = {'ParentState': {'value': parent_id, 'type': 'UInt'}}
         groups = []
         if kind == 'canvas':
             items = []
@@ -319,9 +323,12 @@ def build_ui(spec, language='en'):
                 include_repo = scr.get('repoLink', scr.get('settings') is True)
                 settings_items(items, scr.get('settings'), include_repo=include_repo)
             groups.append(('List', items))
+        title = scr.get('title', spec['title'])
+        if scr.get('appendVersion'):
+            title += ' v' + spec['version']
         tid = nid()
         groups.append(('Titlebar', [(tid, [f'            <component id="{tid}" type="title"/>'],
-                                     {'type': 'title', 'name': scr['name'] + '_TITLE', 'rows': [text_row(scr['name'] + '_TITLE', scr.get('title', spec['title']))]})]))
+                                     {'type': 'title', 'name': scr['name'] + '_TITLE', 'rows': [text_row(scr['name'] + '_TITLE', title)]})]))
         for gname, items in groups:
             gid = nid()
             x.append(f'        <layoutGroup id="{gid}" name="{gname}">')
@@ -459,6 +466,10 @@ def build(app_id, language='en', omit_sdk=False):
         strings.update(tbl)
 
     # --- source/ (the npm package) ---
+    priority = spec.get('priority', 'PRIO_LOW')
+    background_priority = int(spec.get('backgroundPriority', 200))
+    if priority not in ('PRIO_LOW', 'PRIO_MEDIUM', 'PRIO_HIGH') or not 0 <= background_priority <= 255:
+        raise ValueError('Invalid app priority for ' + app_id)
     pkg = {
         'name': app_id, 'version': ver, 'description': spec.get('description', spec['title']),
         'main': 'javascript/app.js', 'private': False,
@@ -467,9 +478,9 @@ def build(app_id, language='en', omit_sdk=False):
         'engines': {'node': '>=8.7.0'},
         'oapAppSettings': {
             'maxDiskUsage': spec.get('maxDiskUsage', 20971520), 'cpuLimit': spec.get('cpuLimit', 60),
-            'memoryThresholdKB': spec.get('memoryKB', 196608), 'priority': 'PRIO_LOW',
+            'memoryThresholdKB': spec.get('memoryKB', 196608), 'priority': priority,
             'visibility': 'FOREGROUND', 'latencyClass': 'FOREGROUND', 'loggingId': spec['loggingId'],
-            'userLoginRequired': False, 'backgroundPriority': 200, 'someipManifest': 'manifest.json',
+            'userLoginRequired': False, 'backgroundPriority': background_priority, 'someipManifest': 'manifest.json',
         },
     }
     if spec.get('mguHmi'):
@@ -530,9 +541,10 @@ def build(app_id, language='en', omit_sdk=False):
         open(os.path.join(src, 'javascript', 'NOTICE'), 'w', encoding='utf-8', newline='\n').write(ntxt)
     # kit runtime
     kr = os.path.join(KIT, 'runtime')
-    for f in os.listdir(kr):
-        if f in ('locales', 'credits.js') and language == 'en':
-            continue
+    # Cluster+ owns the runtime and diagnostic providers in lib/. Keep one Settings instance.
+    with open(os.path.join(src, 'javascript', 'kit', 'mgu.js'), 'w', encoding='utf-8') as entry:
+        entry.write("module.exports = require('../lib/runtime');\n")
+    for f in ('canvas.js', 'fonts', 'fonts.js', 'i18n.js', 'signals.js', 'pack.js'):
         p = os.path.join(kr, f)
         if os.path.isdir(p):
             shutil.copytree(p, os.path.join(src, 'javascript', 'kit', f))
@@ -591,9 +603,9 @@ def build(app_id, language='en', omit_sdk=False):
     open(os.path.join(pr, 'uiDescriptions', 'ID7', 'application.xml'), 'w', encoding='utf-8', newline='\n').write(xml)
     json.dump(uidesc, open(os.path.join(pr, 'uiDescriptions', 'ID7', 'uiDescription.json'), 'w', encoding='utf-8', newline='\n'), indent=1)
     def strings_for(lang):
-        if language != 'en' or lang not in ('es_ES', 'es_MX', 'zh_CN', 'zh_yue_Hans_CN'):
+        if language != 'en' or lang not in ('es_ES', 'es_MX', 'zh_CN', 'zh_yue_Hans_CN', 'ru_RU'):
             return strings
-        locale = 'zh-CN' if lang.startswith('zh_') else 'es'
+        locale = 'zh-CN' if lang.startswith('zh_') else lang.split('_')[0]
         with open(os.path.join(adir, 'locales', locale + '.json'), encoding='utf-8') as catalog:
             translations = json.load(catalog)['rhmi']
         return {key: translations.get(value, value) for key, value in strings.items()}

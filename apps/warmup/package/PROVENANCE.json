@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/cauliflowermossgrape/idrive7-apps",
-  "commit": "750dc9aa6bac347319728854e2cb99a695f3bb5d",
+  "commit": "d7f8b928ddc421ab8d940d7e03277fcf6dfe54e0",
   "language": "zh-CN",
   "sdk": "Excluded; donor-linked by mgu-deploy",
   "adaptations": [
@@ -9,11 +9,11 @@
     "Numeric three-part CN versions"
   ],
   "component": "warmup",
-  "upstreamVersion": "1.12.13",
-  "releaseVersion": "1.12.14",
+  "upstreamVersion": "1.12.15",
+  "releaseVersion": "1.12.16",
   "cnRevision": 1,
   "adaptedSourceFilesSha256": {
-    "apps/warmup/app.json": "bd74b6db64852adebf34f340946980b2b114b85218b63194b3f7b937543b3ab0",
+    "apps/warmup/app.json": "76fa7923d14df1764db9b735eca915a6f2c8d0289913e97c596a47c5d092d343",
     "apps/warmup/coldstarts.js": "3384ce7b742351b514e32cdaa9b23f36e77fe96af04d71b738ebf2c9f6303c28",
     "apps/warmup/diff.js": "dafc15cef5287613b06bebbe6138caae6b5a388f54ba8718b2b9fa05394758de",
     "apps/warmup/drives.js": "72b46630f97d7d63d5ee9395859ea8b17dc7b8d9df6facebf727f3d47613dacc",

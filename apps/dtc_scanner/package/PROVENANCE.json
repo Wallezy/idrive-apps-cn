@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/cauliflowermossgrape/idrive7-apps",
-  "commit": "750dc9aa6bac347319728854e2cb99a695f3bb5d",
+  "commit": "d7f8b928ddc421ab8d940d7e03277fcf6dfe54e0",
   "language": "zh-CN",
   "sdk": "Excluded; donor-linked by mgu-deploy",
   "adaptations": [
@@ -9,16 +9,16 @@
     "Numeric three-part CN versions"
   ],
   "component": "dtc_scanner",
-  "upstreamVersion": "2.15.10",
-  "releaseVersion": "2.15.11",
+  "upstreamVersion": "2.15.12",
+  "releaseVersion": "2.15.13",
   "cnRevision": 1,
   "adaptedSourceFilesSha256": {
-    "apps/dtc_scanner/app.json": "27e01613c0be65506940cc5411c188e3a49fa683cd00a15588c83866dfd2ca57",
+    "apps/dtc_scanner/app.json": "2264ac6ab53adb0916f83738e1accab5f7c8692280bf3e0c374072aa81b5fe5d",
     "apps/dtc_scanner/context.js": "a7e77bae522f1b03834fbd7c9eb67fbae5de232a7147b5ec68f9a94142228a9d",
     "apps/dtc_scanner/demo.js": "379ae4d0c1c508b17cb6fd2a1ec8b8af6cb04246901cbdbec43bd6daae699e22",
     "apps/dtc_scanner/devreport.js": "ff094bdaa980259172e15e0788f40a6993a4dbd2c98cd004f1c64c52f56fa5ce",
     "apps/dtc_scanner/diagnostic-text.js": "dae4a84c12f4f4aec23780726b502246e3695d3ec2bdf35a22dd78f8b656849d",
-    "apps/dtc_scanner/dme_ids.js": "e265b71288cdafc07d5f62ff43200bcfc3e15428cbf3de481380d7b35a12688d",
+    "apps/dtc_scanner/dme_ids.js": "dc2a6b8fa4d63447221692791279d812ecfef059d6f8dd9b573b4b43b4c02bb2",
     "apps/dtc_scanner/dtc_db.pack": "206da522f83c48539eb9ac0ee02d7c859a7080b0b1c50cf76df05451a3930c55",
     "apps/dtc_scanner/icon.png": "e32af9aae088f38d40d312aaff61f7e51b14835924b01328039b461d84192171",
     "apps/dtc_scanner/known_texts.js": "c7df2d1905a2b83ca4a98dcc580afd175d515afee08b1e538af53eae5f59e11d",

@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.7.4",
+    "upstreamVersion": "1.7.3",
+    "cnRevision": 1,
+    "changes": [
+      "增加测量挡位记录，改善诊断休眠处理。"
+    ]
+  },
+  {
     "version": "1.7.1",
     "changes": [
       "增加测量校正选项，改善信号时序处理。"

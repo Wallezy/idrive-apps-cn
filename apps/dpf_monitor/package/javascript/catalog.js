@@ -24,6 +24,7 @@ const records = {
     '44ED': { label: 'DPF differential pressure', length: 2, field: { t: 'u16', at: 0, k: 0.04577707, o: -1000, u: 'hPa' }, live: true },
     '44EF': { label: 'Temperature before DPF (corrected)', length: 2, field: { t: 'u16', at: 0, k: 0.03128099, o: -50, u: '°C' }, live: true },
     '4502': { label: 'Temperature before DPF', length: 2, field: { t: 'u16', at: 0, k: 0.03128099, o: -50, u: '°C' }, live: true },
+    '467E': { label: 'DDE operating mode', length: 4, field: { t: 'u32', at: 0 }, live: true, variant: 'D83BX7C0' },
     '4C78': { label: 'CBS DPF remaining distance', length: 2, field: { t: 'u16', at: 0, k: 10, u: 'km' } },
 };
 

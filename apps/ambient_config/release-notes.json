@@ -1,5 +1,13 @@
 [
   {
+    "version": "2.8.34",
+    "upstreamVersion": "2.8.33",
+    "cnRevision": 1,
+    "changes": [
+      "改善 SP21 灯光识别、原厂控制让位和驻车状态检查。"
+    ]
+  },
+  {
     "version": "2.8.25",
     "changes": [
       "改善氛围灯分区、转向提示和控制器启动恢复。"
@@ -128,14 +136,5 @@
     ],
     "upstreamVersion": "2.5.0",
     "cnRevision": 2
-  },
-  {
-    "version": "2.5.1",
-    "changes": [
-      "同步新版灯光控制与模式设置。",
-      "完善简体中文显示，保留无水印界面。"
-    ],
-    "upstreamVersion": "2.5.0",
-    "cnRevision": 1
   }
 ]

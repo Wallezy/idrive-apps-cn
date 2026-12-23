@@ -66,11 +66,13 @@ function decodeCarUnits(rawExt, rawBn, rawBc) {
         else if (p === 3 || ps === '3' || /^PSI$/.test(ps)) out.pressUnit = 'psi';
 
         const d = obj.unitOfMeasurementDistance !== undefined ? obj.unitOfMeasurementDistance
-            : (obj.distance !== undefined ? obj.distance
-                : (obj.statusUnitOfMeasurementDistance !== undefined ? obj.statusUnitOfMeasurementDistance : obj.distanceUnit));
+            : (obj.unitOfMeasurementMileage !== undefined ? obj.unitOfMeasurementMileage
+                : (obj.unitOfMeasurementSpeedometerDigital !== undefined ? obj.unitOfMeasurementSpeedometerDigital
+                    : (obj.distance !== undefined ? obj.distance
+                        : (obj.statusUnitOfMeasurementDistance !== undefined ? obj.statusUnitOfMeasurementDistance : obj.distanceUnit))));
         const ds = normStr(d);
         if (d === 1 || ds === '1' || /^KM$|KILOMET|KM_?H|KM\/H/.test(ds)) { out.distUnit = 'km'; out.speedUnit = 'kmh'; }
-        else if (d === 2 || ds === '2' || /^MI$|MILE|MPH/.test(ds)) { out.distUnit = 'mi'; out.speedUnit = 'mph'; }
+        else if (d === 2 || ds === '2' || /^MI$|MILE|MEILEN|MPH/.test(ds)) { out.distUnit = 'mi'; out.speedUnit = 'mph'; }
 
         const sp = obj.statusUnitOfMeasurementSpeedBC !== undefined ? obj.statusUnitOfMeasurementSpeedBC
             : (obj.statusUnitOfMeasurementSpeed !== undefined ? obj.statusUnitOfMeasurementSpeed : obj.speedUnit);
@@ -84,19 +86,19 @@ function decodeCarUnits(rawExt, rawBn, rawBc) {
             ? obj.unitOfMeasurementConsumptionFuel
             : (obj.unitOfMeasurementConsumption !== undefined ? obj.unitOfMeasurementConsumption : obj.statusUnitOfMeasurementConsumptionBC);
         const fcs = normStr(fc);
-        if (fc === 1 || fcs === '1' || /L_?100|L\/100/.test(fcs)) out.fuelEffUnit = 'l_100km';
-        else if (fc === 2 || fcs === '2' || /MPG_?UK/.test(fcs)) out.fuelEffUnit = 'mpg_uk';
-        else if (fc === 3 || fcs === '3' || /MPG_?US|^MPG$/.test(fcs)) out.fuelEffUnit = 'mpg_us';
-        else if (fc === 4 || fcs === '4' || /KM_?L|KM\/L/.test(fcs)) out.fuelEffUnit = 'km_l';
+        if (fc === 1 || fcs === '1' || /L_?(?:S_?)?100|L\/100/.test(fcs)) out.fuelEffUnit = 'l_100km';
+        else if (fc === 2 || fcs === '2' || /MPG_?_?UK/.test(fcs)) out.fuelEffUnit = 'mpg_uk';
+        else if (fc === 3 || fcs === '3' || /MPG_?_?US|^MPG$/.test(fcs)) out.fuelEffUnit = 'mpg_us';
+        else if (fc === 4 || fcs === '4' || /KM_?(?:S_?)?L|KM\/L/.test(fcs)) out.fuelEffUnit = 'km_l';
 
         const ec = obj.unitOfMeasurementConsumptionElectric !== undefined
             ? obj.unitOfMeasurementConsumptionElectric
             : obj.unitOfMeasurementConsumptionElectricEnergy;
         const ecs = normStr(ec);
-        if (/MI_?KWH|MI\/KWH/.test(ecs) || ec === 3) out.evEffUnit = 'mi_kwh';
-        else if (/KWH_?100|KWH\/100/.test(ecs) || ec === 1) out.evEffUnit = 'kwh_100km';
-        else if (/KM_?KWH|KM\/KWH/.test(ecs) || ec === 2) out.evEffUnit = 'kwh_100km';
-        else if (/WH_?MI|WH\/MI/.test(ecs)) out.evEffUnit = 'wh_mi';
+        if (/MI_?_?(?:S_?_?)?KWH|MI\/KWH/.test(ecs) || ec === 2) out.evEffUnit = 'mi_kwh';
+        else if (/KWH_?_?(?:S_?_?)?100|KWH\/100|KWH_PER_100/.test(ecs) || ec === 1) out.evEffUnit = 'kwh_100km';
+        else if (/KM_?_?(?:S_?_?)?KWH|KM\/KWH/.test(ecs) || ec === 3) out.evEffUnit = 'kwh_100km';
+        else if (/WH_?_?(?:S_?_?)?MI|WH\/MI/.test(ecs) || ec === 5) out.evEffUnit = 'wh_mi';
     };
 
     apply(rawBn);
@@ -136,12 +138,12 @@ function decodeCarUnits(rawExt, rawBn, rawBc) {
 function resolveUnits(settingsObj, detectedCarUnits) {
     const s = settingsObj || {};
     const sys = s.unitSystem || 'auto';
+    const car = detectedCarUnits && typeof detectedCarUnits === 'object' ? detectedCarUnits : {};
     let base;
     if (sys === 'us') base = Object.assign({}, US_PRESET);
     else if (sys === 'metric') base = Object.assign({}, METRIC_PRESET);
     else if (sys === 'uk') base = Object.assign({}, UK_PRESET);
     else {
-        const car = detectedCarUnits && typeof detectedCarUnits === 'object' ? detectedCarUnits : {};
         base = Object.assign({}, US_PRESET, car);
         base.system = 'auto';
         if (base.distUnit === 'mi') {
@@ -155,6 +157,9 @@ function resolveUnits(settingsObj, detectedCarUnits) {
     if (s.evEffUnit && s.evEffUnit !== 'auto') base.evEffUnit = s.evEffUnit;
     if (s.fuelEffUnit && s.fuelEffUnit !== 'auto') base.fuelEffUnit = s.fuelEffUnit;
     if (s.pressUnit && s.pressUnit !== 'auto') base.pressUnit = s.pressUnit;
+    // Preserve iDrive's native temperature unit separately from Cluster+'s display override
+    // so cluster geometry adapts to stock KOMBI4's outside-temperature width (+17.5°C vs +57°F).
+    base.carTempUnit = (car.tempUnit === 'C' || car.tempUnit === 'F') ? car.tempUnit : null;
     return base;
 }
 
@@ -171,26 +176,34 @@ function formatTemp(degC, units) {
     return { value: rounded, unit: '\u00B0' + u, text: rounded + '\u00B0' + u };
 }
 
-function formatEvEff(kmPerKwh, units) {
+function formatEvEff(kmPerKwh, units, isEvRegen) {
     const mode = (units && units.evEffUnit) || 'mi_kwh';
     const labelMap = {
         mi_kwh: 'mi/kWh',
         kwh_100km: 'kWh/100km',
         wh_mi: 'Wh/mi',
+        km_kwh: 'km/kWh',
     };
     const unitLabel = labelMap[mode] || 'mi/kWh';
     if (typeof kmPerKwh !== 'number' || !isFinite(kmPerKwh) || kmPerKwh <= 0) {
         return { value: '---', unit: unitLabel };
     }
+    const zeroDraw = Boolean(isEvRegen || kmPerKwh >= 500);
     if (mode === 'kwh_100km') {
-        const kwh100 = Math.min(99.9, Math.max(4.0, 100 / kmPerKwh));
+        if (zeroDraw) return { value: '0.0', unit: unitLabel };
+        const kwh100 = Math.min(99.9, Math.max(0.0, 100 / kmPerKwh));
         return { value: kwh100.toFixed(1), unit: unitLabel };
     }
     if (mode === 'wh_mi') {
-        const whMi = Math.min(1999, Math.max(80, 1000 / (kmPerKwh * MI_PER_KM)));
+        if (zeroDraw) return { value: '0', unit: unitLabel };
+        const whMi = Math.min(1999, Math.max(0, 1000 / (kmPerKwh * MI_PER_KM)));
         return { value: String(Math.round(whMi)), unit: unitLabel };
     }
-    const miKwh = Math.min(12.0, Math.max(0.2, kmPerKwh * MI_PER_KM));
+    if (mode === 'km_kwh') {
+        const kmKwh = zeroDraw ? 30.0 : Math.min(30.0, Math.max(0.1, kmPerKwh));
+        return { value: kmKwh.toFixed(1), unit: unitLabel };
+    }
+    const miKwh = zeroDraw ? 20.0 : Math.min(20.0, Math.max(0.1, kmPerKwh * MI_PER_KM));
     return { value: miKwh.toFixed(1), unit: unitLabel };
 }
 

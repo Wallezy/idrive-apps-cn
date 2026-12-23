@@ -24,11 +24,17 @@ function decode(did, uds) {
     return { ok: true, value: out.value, raw: out.raw, bytes: b.length };
 }
 
-/**
- * Conservative indication. 44BB is retained as a raw code but is not a verified boolean on D83,
- * so it must never by itself produce REQUESTED or ACTIVE. Activity requires both heat and a
- * falling soot trend; it is still explicitly labelled as inferred.
- */
+// D83BX7C0 STATUS_REGENERATION_CSF, replayed in EDIABAS simulation. Read
+// the original records separately: no diagnostic session or dynamic DID.
+function regenFlags(request, mode, now) {
+    const valid = (r, sentinel) => r && r.ok && !r.cached && !r.error &&
+        finite(r.at) && now >= r.at && now - r.at <= 12000 &&
+        Number.isInteger(r.value) && r.value >= 0 && r.value < sentinel;
+    if (!valid(request, 255) || !valid(mode, 0xffffffff) || Math.abs(request.at - mode.at) > 6000) return null;
+    return { requested: [4, 5, 6].includes(request.value), active: (mode.value & 2) !== 0 };
+}
+
+// Fallback for displays without both D83 records. Never use inference to notify.
 function regenState(requestCode, temperature, sootTrend) {
     const hot = finite(temperature) && temperature >= 450;
     const falling = finite(sootTrend) && sootTrend < -0.02;
@@ -152,4 +158,4 @@ class RegenEstimator {
     }
 }
 
-module.exports = { decode, payload, regenState, trend, sessionRate, nextRegenEstimate, RegenEstimator, finite, fresh };
+module.exports = { decode, payload, regenFlags, regenState, trend, sessionRate, nextRegenEstimate, RegenEstimator, finite, fresh };

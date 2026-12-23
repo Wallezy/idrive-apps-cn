@@ -49,6 +49,7 @@ function reply(did) { return [0x62, ...did, 6, 0, 0, 0, 100, 0, 0, 0, 0, 0]; }
             return new Promise(resolve => { answer = resolve; });
         },
     } });
+    leaving.scene = { kind: 'solid' };
     const probing = leaving._tryBlind('fixture');
     leaving.stop();
     answer([0x6e, 0xda, 0x5e]);

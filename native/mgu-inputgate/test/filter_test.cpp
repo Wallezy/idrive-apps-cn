@@ -48,13 +48,13 @@ int main() {
     filter(wheel);
     assert(wheel->value->bytes[0] == 128);
     auto released = event(110); filter(released);
-    assert(position(released) == 100 && released->value->bytes[3] == 1);
-    auto next = event(111); filter(next); assert(position(next) == 101);
+    assert(position(released) == 105 && released->value->bytes[3] == 1);
+    auto next = event(111); filter(next); assert(position(next) == 106);
     unlink(name);
     auto setter = event(0);
     setter->method = SET_ROTARY_CONTROL;
     setter->value->bytes = {0, 0};
-    recentre(setter); assert(g_offset == 10);
+    recentre(setter); assert(g_offset == 5);
     setter->value->bytes = {0, 1};
     recentre(setter); assert(g_offset == 0 && g_hmi_pos == KNOB_MID);
     auto afterWake = event(KNOB_MID + 1); filter(afterWake);

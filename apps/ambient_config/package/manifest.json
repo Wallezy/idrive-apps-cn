@@ -138,6 +138,14 @@
         "UnRegisterShutdownClient"
       ]
     },
+    "de.bmw.body.interiorillumination.AmbientLight": {
+      "instances": "1",
+      "attributes": {
+        "ambientLightActive": "rs",
+        "brightnessAmbientLight": "rs",
+        "currentInteriorLightProfile": "rsw"
+      }
+    },
     "de.bmw.infotainment.misc.ComfortFunctionIuK": {
       "instances": "1",
       "attributes": {
@@ -154,7 +162,12 @@
     "de.bmw.infotainment.misc.MDrive": {
       "instances": "1",
       "attributes": {
-        "controlDisplayMSystems": "rs"
+        "controlDisplayMSystems": "rs",
+        "controlDisplayMSystemsMDrive": "rs",
+        "statusMDriveTwo": "rs",
+        "statusMHybrid": "s",
+        "statusMHybrid2": "s",
+        "statusMConfigurationMDrive": "rs"
       }
     },
     "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
@@ -176,7 +189,8 @@
     "de.bmw.body.Light": {
       "instances": "1",
       "attributes": {
-        "StatusFunctionsIndicators": "s"
+        "StatusFunctionsIndicators": "s",
+        "LampExterior2": "s"
       }
     },
     "de.bmw.body.DoorsWindowsRoofMirrors": {

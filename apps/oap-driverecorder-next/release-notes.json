@@ -1,5 +1,13 @@
 [
   {
+    "version": "2.5.7",
+    "changes": [
+      "改善车机休眠后的录像恢复及菜单图标。"
+    ],
+    "upstreamVersion": "2.5.5",
+    "cnRevision": 2
+  },
+  {
     "version": "2.5.6",
     "changes": [
       "改善摄像头授权与录制状态恢复。",

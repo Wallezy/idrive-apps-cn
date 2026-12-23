@@ -1,5 +1,13 @@
 [
   {
+    "version": "2.2.6",
+    "upstreamVersion": "2.2.5",
+    "cnRevision": 1,
+    "changes": [
+      "抬头显示支持进气温度，改善启动时的提示。"
+    ]
+  },
+  {
     "version": "2.2.2",
     "changes": [
       "增加 M 模式抬头显示布局，改善转向灯和读数位置设置。"

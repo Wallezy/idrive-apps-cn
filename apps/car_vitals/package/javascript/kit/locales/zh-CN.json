@@ -1441,7 +1441,7 @@
   "Ignition timing advance": "点火提前角",
   "Injector correction": "喷油器修正",
   "Injector flow adaptation (mean)": "喷油器流量自适应（平均）",
-  "Intake air": "进气",
+  "Intake air": "进气温度",
   "Intake manifold pressure": "进气歧管压力",
   "Intake valve lift (Valvetronic)": "进气门升程（Valvetronic）",
   "Intake valve lift target": "进气门升程目标值",
@@ -2602,5 +2602,8 @@
   "Select a readout in the preview or open Place to move and resize it.": "选择预览中的读数或打开位置设置，调整读数的位置和大小。",
   "Indicators": "转向指示",
   "M Mode": "M 模式",
-  "Blind spot": "盲区"
+  "Blind spot": "盲区",
+  "Gear at start": "起始挡位",
+  "Intake air temperature (from the engine unit)": "进气温度（来自发动机控制单元）",
+  "Directions: size": "导航提示大小"
 }

@@ -1,12 +1,13 @@
 {
  "id": "cluster_metrics",
  "title": "\u7ec4\u5408\u4eea\u8868\u6570\u636e",
- "version": "0.9.21",
+ "version": "0.10.10",
  "screens": [
   {
    "name": "MAIN",
    "kind": "menu",
    "title": "\u7ec4\u5408\u4eea\u8868\u6570\u636e",
+   "appendVersion": true,
    "settings": false,
    "repoLink": false,
    "items": [
@@ -17,123 +18,28 @@
     ],
     [
      "tworow",
-     "TAB_GENERAL",
-     "\u901a\u7528"
-    ],
-    [
-     "tworow",
      "TAB_CLUSTER",
      "\u4eea\u8868\u76d8"
     ],
     [
      "tworow",
      "TAB_HUD",
-     "\u62ac\u5934\u663e\u793a"
+     "\u62ac\u5934\u663e\u793a HUD"
     ],
     [
      "tworow",
      "TAB_ALERTS",
-     "\u63d0\u9192"
+     "\u667a\u80fd\u9884\u8b66"
     ],
-    [
-     "button",
-     "BTN_DIAG",
-     "\u5b9e\u65f6\u6570\u636e\u4e0e\u8bca\u65ad"
-    ]
-   ]
-  },
-  {
-   "name": "GENERAL",
-   "kind": "menu",
-   "title": "\u901a\u7528",
-   "repoLink": true,
-   "settings": [
-    "enabled",
-    "displayTarget",
-    "language",
-    "unitSystem",
-    "tempUnit",
-    "evEffUnit",
-    "fuelEffUnit",
-    "pressUnit",
-    "coldOilC",
-    "vehicle",
-    "demo"
-   ]
-  },
-  {
-   "name": "ALERTS",
-   "kind": "menu",
-   "title": "\u63d0\u9192",
-   "repoLink": false,
-   "settings": [
-    "alertTires",
-    "alertThermals",
-    "alertElectrical",
-    "alertBrakes",
-    "alertColdRpm",
-    "oilWarnC",
-    "coolantWarnC",
-    "gearboxWarnC",
     [
      "tworow",
-     "ALERT_PREVIEW_STATUS",
-     "Active Alert Preview"
+     "TAB_SYSTEM",
+     "\u5355\u4f4d\u3001\u8bed\u8a00\u4e0e\u8f66\u578b"
     ],
     [
-     "button",
-     "ALERT_TPMS_LOW",
-     "Preview: Tire Pressure Low (Amber)"
-    ],
-    [
-     "button",
-     "ALERT_TPMS_CRIT",
-     "Preview: Tire Flat Critical (Red)"
-    ],
-    [
-     "button",
-     "ALERT_TPMS_HOT",
-     "Preview: Tire Temp High (Amber)"
-    ],
-    [
-     "button",
-     "ALERT_GBX_WARN",
-     "Preview: Gearbox Oil Hot (Amber)"
-    ],
-    [
-     "button",
-     "ALERT_GBX_CRIT",
-     "Preview: Gearbox Temp Critical (Red)"
-    ],
-    [
-     "button",
-     "ALERT_OIL_HOT",
-     "Preview: Engine Oil Hot (Amber)"
-    ],
-    [
-     "button",
-     "ALERT_HV_HOT",
-     "Preview: HV Battery Hot (Amber)"
-    ],
-    [
-     "button",
-     "ALERT_12V_SOC",
-     "Preview: 12V Battery Low % (Amber)"
-    ],
-    [
-     "button",
-     "ALERT_12V_VOLT",
-     "Preview: 12V Voltage Critical (Red)"
-    ],
-    [
-     "button",
-     "ALERT_BRAKE_HOT",
-     "Preview: Downhill Brakes Hot (Red)"
-    ],
-    [
-     "button",
-     "ALERT_CLEAR",
-     "Clear Active Preview"
+     "tworow",
+     "BTN_DIAG",
+     "\u5b9e\u65f6\u6570\u636e\u4e0e\u8bca\u65ad"
     ]
    ]
   },
@@ -143,6 +49,11 @@
    "title": "\u4eea\u8868\u76d8",
    "repoLink": false,
    "settings": [
+    [
+     "header",
+     "HDR_CL_MODE",
+     "Display Mode"
+    ],
     "clusterSlotMode",
     "navCardSource",
     "fullscreenSpeed",
@@ -151,30 +62,52 @@
     "clusterEtaPill",
     "clusterLayout",
     "clusterCallYield",
+    [
+     "header",
+     "HDR_CL_WIDGETS",
+     "Right Widgets"
+    ],
     "widgetMedia",
     "mediaShowAlbum",
     "widgetEfficiency",
     "widgetPerformance",
     "widgetHealth",
     [
-     "checkbox",
-     "WIDGET_CHARGING",
-     "Right widget: Charging finish time (auto)"
-    ],
-    [
      "tworow",
      "BTN_WIDGET_ORDER",
      "Right widget order"
     ],
+    "widgetStartupMode",
+    [
+     "header",
+     "HDR_CL_SPEED",
+     "Below Speedometer"
+    ],
     "belowSpeedLine1",
     "belowSpeedLine2",
+    [
+     "header",
+     "HDR_CL_GAUGES",
+     "Gauges & Indicators"
+    ],
     "gearDisplay",
     "cabinTempDisplay",
     "hvSocGauge",
+    "tempGaugeOverlay",
     "brakeIndicator",
     "iceChargeBar",
-    "cornerRightDisplay",
+    [
+     "header",
+     "HDR_CL_CORNERS",
+     "Bottom Corners"
+    ],
     "cornerLeftDisplay",
+    "cornerRightDisplay",
+    [
+     "header",
+     "HDR_CL_ALIGN",
+     "Position & Calibration"
+    ],
     "clusterNudgeX",
     "clusterNudgeY",
     [
@@ -182,7 +115,7 @@
      "BTN_BACKDROP_CAL",
      "Backdrop curve calibration"
     ],
-    "gaugeCalGrid",
+    "gearDigitX",
     [
      "text",
      "CARDS_PRO_CREDIT",
@@ -193,6 +126,7 @@
   {
    "name": "BACKDROP_CAL",
    "kind": "menu",
+   "parent": "CLUSTER",
    "title": "\u80cc\u666f\u66f2\u7ebf\u6821\u51c6",
    "repoLink": false,
    "items": [
@@ -271,6 +205,7 @@
   {
    "name": "WIDGET_ORDER",
    "kind": "menu",
+   "parent": "CLUSTER",
    "title": "\u53f3\u4fa7\u4fe1\u606f\u987a\u5e8f",
    "repoLink": false,
    "items": [
@@ -319,17 +254,251 @@
   {
    "name": "HUD",
    "kind": "menu",
-   "title": "\u62ac\u5934\u663e\u793a",
+   "title": "\u62ac\u5934\u663e\u793a HUD",
    "repoLink": false,
    "settings": [
+    [
+     "header",
+     "HDR_HUD_MODE",
+     "Display Mode"
+    ],
+    "hudMode",
+    [
+     "header",
+     "HDR_HUD_NAV",
+     "Navigation & Assistance"
+    ],
     "hudNavMode",
     "hudNavAlerts",
     "hudHeadway",
+    [
+     "header",
+     "HDR_HUD_LINES",
+     "HUD Metric Lines"
+    ],
     "hudLine1",
     "hudLine2",
     "hudLine3",
+    [
+     "header",
+     "HDR_HUD_POS",
+     "Position"
+    ],
     "hudNudgeX",
     "hudNudgeY"
+   ]
+  },
+  {
+   "name": "ALERTS",
+   "kind": "menu",
+   "title": "\u667a\u80fd\u9884\u8b66",
+   "repoLink": false,
+   "settings": [
+    [
+     "header",
+     "HDR_AL_MASTER",
+     "Smart Alerts"
+    ],
+    "alertsEnabled",
+    [
+     "header",
+     "HDR_AL_CATS",
+     "Alert Categories"
+    ],
+    "alertTires",
+    "alertThermals",
+    "alertElectrical",
+    "alertBrakes",
+    "alertColdRpm",
+    [
+     "header",
+     "HDR_AL_THRESH",
+     "Temperature Thresholds"
+    ],
+    "coldOilC",
+    "oilWarnC",
+    "coolantWarnC",
+    "gearboxWarnC",
+    [
+     "header",
+     "HDR_AL_TEST",
+     "Testing"
+    ],
+    [
+     "tworow",
+     "BTN_ALERT_PREVIEWS",
+     "Preview Alerts"
+    ]
+   ]
+  },
+  {
+   "name": "ALERT_PREVIEWS",
+   "kind": "menu",
+   "parent": "ALERTS",
+   "title": "\u9884\u89c8\u9884\u8b66\u6548\u679c",
+   "repoLink": false,
+   "items": [
+    [
+     "tworow",
+     "ALERT_PREVIEW_STATUS",
+     "\u5f53\u524d\u63d0\u9192\u9884\u89c8"
+    ],
+    [
+     "button",
+     "ALERT_TPMS_LOW",
+     "\u9884\u89c8\uff1a\u80ce\u538b\u504f\u4f4e (\u9ec4\u8272\u9884\u8b66)"
+    ],
+    [
+     "button",
+     "ALERT_TPMS_CRIT",
+     "\u9884\u89c8\uff1a\u80ce\u538b\u4e25\u91cd\u4e0d\u8db3 (\u7ea2\u8272\u8b66\u62a5)"
+    ],
+    [
+     "button",
+     "ALERT_TPMS_HOT",
+     "\u9884\u89c8\uff1a\u8f6e\u80ce\u6e29\u5ea6\u8fc7\u9ad8 (\u9ec4\u8272\u9884\u8b66)"
+    ],
+    [
+     "button",
+     "ALERT_GBX_WARN",
+     "\u9884\u89c8\uff1a\u53d8\u901f\u7bb1\u6e29\u5ea6\u504f\u9ad8 (\u9ec4\u8272\u9884\u8b66)"
+    ],
+    [
+     "button",
+     "ALERT_GBX_CRIT",
+     "\u9884\u89c8\uff1a\u53d8\u901f\u7bb1\u6e29\u5ea6\u8fc7\u9ad8 (\u7ea2\u8272\u8b66\u62a5)"
+    ],
+    [
+     "button",
+     "ALERT_OIL_HOT",
+     "\u9884\u89c8\uff1a\u673a\u6cb9\u6e29\u5ea6\u504f\u9ad8 (\u9ec4\u8272\u9884\u8b66)"
+    ],
+    [
+     "button",
+     "ALERT_HV_HOT",
+     "\u9884\u89c8\uff1a\u9ad8\u538b\u7535\u6c60\u6e29\u5ea6\u504f\u9ad8 (\u9ec4\u8272\u9884\u8b66)"
+    ],
+    [
+     "button",
+     "ALERT_12V_SOC",
+     "\u9884\u89c8\uff1a12V \u84c4\u7535\u6c60\u7535\u91cf\u4f4e (\u9ec4\u8272\u9884\u8b66)"
+    ],
+    [
+     "button",
+     "ALERT_12V_VOLT",
+     "\u9884\u89c8\uff1a12V \u84c4\u7535\u6c60\u7535\u538b\u8fc7\u4f4e (\u7ea2\u8272\u8b66\u62a5)"
+    ],
+    [
+     "button",
+     "ALERT_BRAKE_HOT",
+     "\u9884\u89c8\uff1a\u5239\u8f66\u8fc7\u70ed (\u7ea2\u8272\u8b66\u62a5)"
+    ],
+    [
+     "button",
+     "ALERT_NAV_TRAFFIC",
+     "\u9884\u89c8\uff1a\u524d\u65b9\u4ea4\u901a\u62e5\u5835 (HUD)"
+    ],
+    [
+     "button",
+     "ALERT_NAV_UNEVEN",
+     "\u9884\u89c8\uff1a\u524d\u65b9\u8def\u9762\u4e0d\u5e73 (HUD)"
+    ],
+    [
+     "button",
+     "ALERT_NAV_ROUGH",
+     "\u9884\u89c8\uff1a\u8def\u9762\u98a0\u7c38\u8def\u6bb5 (HUD)"
+    ],
+    [
+     "button",
+     "ALERT_NAV_CAMERA",
+     "\u9884\u89c8\uff1a\u524d\u65b9\u6d4b\u901f\u62cd\u7167 (HUD)"
+    ],
+    [
+     "button",
+     "ALERT_NAV_CURVE",
+     "\u9884\u89c8\uff1a\u524d\u65b9\u6025\u8f6c\u5f2f (HUD)"
+    ],
+    [
+     "button",
+     "ALERT_CLEAR",
+     "\u7ed3\u675f\u63d0\u9192\u9884\u89c8"
+    ]
+   ]
+  },
+  {
+   "name": "SYSTEM",
+   "kind": "menu",
+   "title": "\u5355\u4f4d\u4e0e\u7cfb\u7edf",
+   "repoLink": true,
+   "settings": [
+    [
+     "header",
+     "HDR_SYS_PROFILE",
+     "Language & Vehicle"
+    ],
+    "language",
+    "vehicle",
+    "forceHud",
+    "driverProfileOwn",
+    [
+     "header",
+     "HDR_SYS_UNITS",
+     "Units"
+    ],
+    "unitSystem",
+    "tempUnit",
+    "evEffUnit",
+    "fuelEffUnit",
+    "pressUnit",
+    [
+     "header",
+     "HDR_SYS_ABOUT",
+     "About"
+    ],
+    [
+     "tworow",
+     "ABOUT_VERSION",
+     "Cluster+ Version"
+    ],
+    [
+     "tworow",
+     "BTN_CREDITS",
+     "Open-Source Credits",
+     "Third-party licenses and attributions"
+    ]
+   ]
+  },
+  {
+   "name": "CREDITS",
+   "kind": "menu",
+   "parent": "SYSTEM",
+   "title": "\u5f00\u6e90\u8bb8\u53ef\u4e0e\u81f4\u8c22",
+   "repoLink": false,
+   "items": [
+    [
+     "tworow",
+     "CRED_IDRIVE7_APPS",
+     "idrive7-apps (MIT \u8bb8\u53ef)",
+     "readonly-diag, dids, diag, condition & HUD nav \u00b7 cauliflowermossgrape"
+    ],
+    [
+     "tworow",
+     "CRED_MGU_RENDER",
+     "cluster-render \u4e0e mgu-render (MPL-2.0)",
+     "Cluster/HUD overlay & CID display engine \u00b7 Robert Nisipeanu / mgu-store"
+    ],
+    [
+     "tworow",
+     "CRED_JPEG_JS",
+     "jpeg-js 0.4.4 (BSD-3-Clause)",
+     "Album artwork JPEG decoder \u00b7 Copyright (c) 2014 Eugene Ware"
+    ],
+    [
+     "tworow",
+     "CRED_NOTO_FONTS",
+     "Noto Sans \u4e0e Noto Sans CJK (SIL OFL 1.1)",
+     "Bundled Latin & CJK font packs \u00b7 Google"
+    ]
    ]
   },
   {
@@ -337,112 +506,202 @@
    "kind": "menu",
    "title": "\u5b9e\u65f6\u6570\u636e\u4e0e\u8bca\u65ad",
    "repoLink": false,
-   "items": [
+   "settings": [
+    [
+     "header",
+     "HDR_DIAG_ACTIONS",
+     "Actions & Demo"
+    ],
     [
      "button",
      "BTN_READ_NOW",
-     "\u7acb\u5373\u8bfb\u53d6\u4f20\u611f\u5668"
+     "Read UDS Sensors Now"
     ],
     [
      "button",
      "BTN_PROBE_BRAKE",
-     "\u8bb0\u5f55 30 \u79d2\u5236\u52a8\u4e0e\u5bfc\u822a\u6570\u636e"
+     "Record 30s Brake & HUD Nav Probe"
+    ],
+    [
+     "tworow",
+     "BTN_EXPORT_LOGS",
+     "Export Logs"
+    ],
+    "demo",
+    [
+     "header",
+     "HDR_DIAG_SYS",
+     "System & Display"
     ],
     [
      "tworow",
      "DIAG_LANG",
-     "\u663e\u793a\u8bed\u8a00"
+     "Display Language"
     ],
     [
      "tworow",
      "DIAG_RENDER",
-     "\u4eea\u8868\u4e0e\u62ac\u5934\u663e\u793a\u670d\u52a1"
+     "Cluster & HUD Renderer"
+    ],
+    [
+     "tworow",
+     "DIAG_PERF",
+     "Process CPU & Memory"
+    ],
+    [
+     "header",
+     "HDR_DIAG_NAVMED",
+     "Navigation & Media"
     ],
     [
      "tworow",
      "DIAG_NAV",
-     "\u62ac\u5934\u5bfc\u822a\u4e0e\u8def\u53e3\u5730\u56fe"
+     "HUD Navigation & Mini-Map Detector"
     ],
     [
      "tworow",
      "DIAG_HUD_ALERTS",
-     "\u62ac\u5934\u9053\u8def\u63d0\u793a\u4e0e\u8ba9\u4f4d\u65e5\u5fd7"
+     "HUD Road Alerts & Auto-Yield Log"
     ],
     [
      "tworow",
      "DIAG_HEADWAY",
-     "\u62ac\u5934\u663e\u793a\u8ddf\u8f66\u8ddd\u79bb"
+     "HUD Lead-Car Headway (GapVehicleAhead)"
     ],
     [
      "tworow",
      "DIAG_MEDIA",
-     "\u53f3\u4fa7\u4fe1\u606f\uff08\u5a92\u4f53\u4e0e BC \u6309\u952e\uff09"
+     "Right Widget (Media & BC Button)"
+    ],
+    [
+     "header",
+     "HDR_DIAG_PT",
+     "Powertrain & Charging"
     ],
     [
      "tworow",
      "DIAG_CHARGING",
-     "\u5145\u7535\u4e0e\u9884\u8ba1\u5b8c\u6210\u65f6\u95f4"
-    ],
-    [
-     "tworow",
-     "DIAG_BRAKE_ECU",
-     "\u5236\u52a8\u6a21\u5757\uff08\u6db2\u538b\u4e0e\u80fd\u91cf\u56de\u6536\uff09"
+     "Plug-In Charging & Finish Prognosis"
     ],
     [
      "tworow",
      "DIAG_POWERTRAIN",
-     "\u52a8\u529b\u7cfb\u7edf\u4e0e\u5b9e\u65f6\u80fd\u8017"
+     "Powertrain & Instant Efficiency"
     ],
     [
      "tworow",
      "DIAG_BATTERY",
-     "\u52a8\u529b\u7535\u6c60\uff08\u7535\u91cf\uff0f\u529f\u7387\uff0f\u6e29\u5ea6\uff09"
+     "HV Battery (Charge / Power / Temp)"
     ],
     [
      "tworow",
      "DIAG_TEMPS",
-     "\u53d1\u52a8\u673a\u4e0e\u53d8\u901f\u7bb1\u6e29\u5ea6"
+     "Engine & Gearbox Temperatures"
+    ],
+    [
+     "header",
+     "HDR_DIAG_CHASSIS",
+     "Chassis & Sensors"
+    ],
+    [
+     "tworow",
+     "DIAG_BRAKE_ECU",
+     "Brake ECU (DSC 0x29 Hydraulic & Regen)"
     ],
     [
      "tworow",
      "DIAG_CHASSIS",
-     "\u6321\u4f4d\u4e0e\u673a\u68b0\u5236\u52a8"
+     "Gearbox & Friction Brake"
     ],
     [
      "tworow",
      "DIAG_UDS",
-     "\u53ea\u8bfb\u8bca\u65ad\u4e0e\u8f85\u52a9\u6570\u636e"
+     "Read-Only UDS & Aux Telemetry"
+    ]
+   ]
+  },
+  {
+   "name": "CID_EMBED",
+   "kind": "menu",
+   "widget": "LT_State_A4A_WelcomeApp",
+   "parent": false,
+   "title": "\u7ec4\u5408\u4eea\u8868\u6570\u636e",
+   "appendVersion": true,
+   "repoLink": false,
+   "items": [
+    [
+     "text",
+     "CID_EMBED_HOST",
+     "",
+     {
+      "2": 0,
+      "3": 0
+     }
+    ]
+   ]
+  },
+  {
+   "name": "CID_EMBED_SUB",
+   "kind": "menu",
+   "widget": "LT_State_A4A_WelcomeApp",
+   "parent": "CID_EMBED",
+   "title": "\u7ec4\u5408\u4eea\u8868\u6570\u636e",
+   "appendVersion": true,
+   "repoLink": false,
+   "items": [
+    [
+     "text",
+     "CID_EMBED_SUB_HOST",
+     "",
+     {
+      "2": 0,
+      "3": 0
+     }
+    ]
+   ]
+  },
+  {
+   "name": "CID_LAYER",
+   "kind": "menu",
+   "widget": "LT_State_Wide",
+   "parent": false,
+   "title": "\u7ec4\u5408\u4eea\u8868\u6570\u636e",
+   "appendVersion": true,
+   "repoLink": false,
+   "items": [
+    [
+     "text",
+     "CID_LAYER_HOST",
+     "",
+     {
+      "2": 0,
+      "3": 0
+     }
+    ]
+   ]
+  },
+  {
+   "name": "CID_LAYER_SUB",
+   "kind": "menu",
+   "widget": "LT_State_Wide",
+   "parent": "CID_LAYER",
+   "title": "\u7ec4\u5408\u4eea\u8868\u6570\u636e",
+   "appendVersion": true,
+   "repoLink": false,
+   "items": [
+    [
+     "text",
+     "CID_LAYER_SUB_HOST",
+     "",
+     {
+      "2": 0,
+      "3": 0
+     }
     ]
    ]
   }
  ],
  "settings": [
-  {
-   "key": "enabled",
-   "label": "\u542f\u7528\u7ec4\u5408\u4eea\u8868\u6570\u636e",
-   "type": "bool",
-   "default": false
-  },
-  {
-   "key": "displayTarget",
-   "label": "\u663e\u793a\u4f4d\u7f6e",
-   "type": "choice",
-   "default": "both",
-   "options": [
-    [
-     "both",
-     "\u4eea\u8868\u4e0e\u62ac\u5934\u663e\u793a"
-    ],
-    [
-     "cluster",
-     "\u4ec5\u4eea\u8868"
-    ],
-    [
-     "hud",
-     "\u4ec5\u62ac\u5934\u663e\u793a"
-    ]
-   ]
-  },
   {
    "key": "language",
    "label": "\u8bed\u8a00",
@@ -459,11 +718,15 @@
     ],
     [
      "es",
-     "\u897f\u73ed\u7259\u8bed"
+     "Espa\u00f1ol"
     ],
     [
      "zh-CN",
      "\u7b80\u4f53\u4e2d\u6587"
+    ],
+    [
+     "ru",
+     "\u0420\u0443\u0441\u0441\u043a\u0438\u0439"
     ]
    ]
   },
@@ -471,7 +734,7 @@
    "key": "clusterSlotMode",
    "label": "\u4eea\u8868\u663e\u793a\u65b9\u5f0f",
    "type": "choice",
-   "default": "panel_only",
+   "default": "off",
    "reset": 3,
    "options": [
     [
@@ -481,8 +744,46 @@
     [
      "map_only",
      "\u4ec5\u4e2d\u592e\u5730\u56fe\u533a\uff08\u4fdd\u7559\u539f\u5382\u884c\u8f66\u4fe1\u606f\uff09"
+    ],
+    [
+     "off",
+     "\u5173\u95ed (\u539f\u8f66 BMW \u4eea\u8868)"
     ]
    ]
+  },
+  {
+   "key": "hudMode",
+   "label": "\u62ac\u5934\u663e\u793a\u6a21\u5f0f",
+   "type": "choice",
+   "default": "off",
+   "options": [
+    [
+     "on",
+     "\u5f00\u542f"
+    ],
+    [
+     "off",
+     "\u5173\u95ed (\u539f\u8f66 BMW HUD)"
+    ]
+   ]
+  },
+  {
+   "key": "forceHud",
+   "label": "\u5f3a\u5236\u542f\u7528\u62ac\u5934\u663e\u793a",
+   "type": "bool",
+   "default": false
+  },
+  {
+   "key": "driverProfileOwn",
+   "label": "\u6309\u9a7e\u9a76\u5458\u6863\u6848\u72ec\u7acb\u4fdd\u5b58\u8bbe\u7f6e",
+   "type": "bool",
+   "default": false
+  },
+  {
+   "key": "alertsEnabled",
+   "label": "\u5f00\u542f\u667a\u80fd\u9884\u8b66",
+   "type": "bool",
+   "default": true
   },
   {
    "key": "clusterLayout",
@@ -541,6 +842,29 @@
    "default": true
   },
   {
+   "key": "widgetStartupMode",
+   "label": "\u542f\u52a8\u65f6\u53f3\u4fa7\u5361\u7247",
+   "type": "choice",
+   "default": "last_used",
+   "options": [
+    [
+     "last_used",
+     "\u4e0a\u6b21\u4f7f\u7528\u7684\u5361\u7247"
+    ],
+    [
+     "first",
+     "\u59cb\u7ec8\u663e\u793a\u9996\u4e2a\u5361\u7247"
+    ]
+   ]
+  },
+  {
+   "key": "lastRightWidget",
+   "type": "string",
+   "hidden": true,
+   "default": "",
+   "label": "\u4e0a\u4e00\u6b21\u7684\u53f3\u4fa7\u5361\u7247"
+  },
+  {
    "key": "hudNavMode",
    "label": "\u5bfc\u822a\u65f6\u7684\u62ac\u5934\u663e\u793a",
    "type": "choice",
@@ -548,40 +872,43 @@
    "reset": 2,
    "options": [
     [
-     "own_nav_minimap",
-     "\u663e\u793a\u5bfc\u822a\uff0c\u9047\u8def\u53e3\u5730\u56fe\u65f6\u8ba9\u4f4d"
+     "own_nav_keep",
+     "\u59cb\u7ec8\u4f7f\u7528 Cluster+ HUD"
     ],
     [
-     "own_nav_keep",
-     "\u6301\u7eed\u663e\u793a\u5e94\u7528\u5bfc\u822a\u4e0e\u6570\u636e"
+     "own_nav_minimap",
+     "\u9047\u8def\u53e3\u653e\u5927\u56fe\u65f6\u9690\u85cf Cluster+ HUD"
     ],
     [
      "yield_lanes",
-     "\u663e\u793a\u5bfc\u822a\uff0c\u9047\u8f66\u9053\u6216\u8def\u53e3\u5730\u56fe\u65f6\u8ba9\u4f4d"
+     "\u9047\u8f66\u9053\u6307\u5f15\u65f6\u9690\u85cf Cluster+ HUD"
     ],
     [
      "yield_route",
-     "\u5bfc\u822a\u671f\u95f4\u9690\u85cf\u5e94\u7528\u62ac\u5934\u5185\u5bb9"
+     "\u5bfc\u822a\u5168\u7a0b\u9690\u85cf Cluster+ HUD"
     ]
    ]
   },
   {
    "key": "hudNavAlerts",
-   "label": "\u62ac\u5934\u663e\u793a\u9053\u8def\u4e0e\u5371\u9669\u63d0\u793a",
+   "label": "\u8def\u51b5\u4e0e\u5371\u9669\u9884\u8b66",
    "type": "choice",
    "default": "show_and_yield",
+   "aliases": {
+    "off": "always_show"
+   },
    "options": [
     [
+     "always_show",
+     "\u59cb\u7ec8\u663e\u793a Cluster+ HUD"
+    ],
+    [
      "show_and_yield",
-     "\u663e\u793a\u9053\u8def\u63d0\u793a\uff0c\u539f\u5382\u544a\u8b66\u4f18\u5148"
+     "\u4ec5\u9047\u7d27\u6025\u9884\u8b66\u65f6\u9690\u85cf Cluster+ HUD"
     ],
     [
      "yield_only",
-     "\u9053\u8def\u544a\u8b66\u65f6\u8ba9\u4f4d\u539f\u5382\u663e\u793a"
-    ],
-    [
-     "off",
-     "\u5173\u95ed\uff08\u78b0\u649e\u544a\u8b66\u4ecd\u4f18\u5148\uff09"
+     "\u6240\u6709\u8def\u51b5\u4e0e\u5371\u9669\u9884\u8b66\u5747\u9690\u85cf Cluster+ HUD"
     ]
    ]
   },
@@ -597,7 +924,7 @@
     ],
     [
      "compact",
-     "\u4ec5\u65f6\u8ddd\u4e0e\u8ddd\u79bb"
+     "\u4ec5\u65f6\u95f4 (\u5355\u884c)"
     ],
     [
      "off",
@@ -699,8 +1026,13 @@
    "key": "hudLine3",
    "label": "\u62ac\u5934\u663e\u793a\u7b2c\u4e09\u884c",
    "type": "choice",
-   "default": "brake",
+   "default": "auto",
+   "reset": 2,
    "options": [
+    [
+     "auto",
+     "\u81ea\u52a8 (\u7eaf\u7535 / \u6df7\u52a8\u663e\u793a\u5239\u8f66\u6761)"
+    ],
     [
      "brake",
      "\u673a\u68b0\u5236\u52a8\u5f3a\u5ea6\u6761"
@@ -743,9 +1075,37 @@
   },
   {
    "key": "hvSocGauge",
-   "label": "\u9ad8\u538b\u7535\u6c60\u7535\u91cf\u8868\uff08\u63d2\u6df7\uff09",
+   "label": "\u8868\u76d8\u9ad8\u538b\u7535\u6c60\u7535\u91cf %",
    "type": "bool",
    "default": true
+  },
+  {
+   "key": "tempGaugeOverlay",
+   "label": "\u8868\u76d8\u6e29\u5ea6\u6570\u503c",
+   "type": "choice",
+   "default": "auto",
+   "options": [
+    [
+     "auto",
+     "\u81ea\u52a8 (\u6309\u8f66\u578b\u5339\u914d)"
+    ],
+    [
+     "coolant",
+     "\u51b7\u5374\u6db2\u6e29\u5ea6"
+    ],
+    [
+     "oil",
+     "\u53d1\u52a8\u673a\u673a\u6cb9\u6e29\u5ea6"
+    ],
+    [
+     "batt",
+     "\u9ad8\u538b\u7535\u6c60\u6e29\u5ea6"
+    ],
+    [
+     "off",
+     "\u5173\u95ed"
+    ]
+   ]
   },
   {
    "key": "cornerRightDisplay",
@@ -756,7 +1116,7 @@
    "options": [
     [
      "auto",
-     "\u81ea\u52a8\uff0812V \u7535\u91cf\uff0f\u7535\u538b\uff0f\u8fdb\u6c14\u6e29\u5ea6\uff09"
+     "\u81ea\u52a8 (\u6309\u8f66\u578b\u5339\u914d)"
     ],
     [
      "soc12",
@@ -765,6 +1125,14 @@
     [
      "batt",
      "\u9ad8\u538b\u7535\u6c60\u6e29\u5ea6"
+    ],
+    [
+     "hv_volts",
+     "\u9ad8\u538b\u7535\u6c60\u7535\u538b"
+    ],
+    [
+     "oil",
+     "\u53d1\u52a8\u673a\u673a\u6cb9\u6e29\u5ea6"
     ],
     [
      "gbx",
@@ -790,10 +1158,15 @@
   },
   {
    "key": "cornerLeftDisplay",
-   "label": "\u5de6\u4e0b\u89d2\u6e29\u5ea6",
+   "label": "\u5de6\u4e0b\u89d2\u6307\u793a\u6570\u636e",
    "type": "choice",
-   "default": "oil_cool",
+   "default": "auto",
+   "reset": 2,
    "options": [
+    [
+     "auto",
+     "\u81ea\u52a8 (\u6309\u8f66\u578b\u5339\u914d)"
+    ],
     [
      "oil_cool",
      "\u673a\u6cb9\u4e0e\u51b7\u5374\u6db2"
@@ -801,6 +1174,14 @@
     [
      "oil_gbx",
      "\u673a\u6cb9\u4e0e\u53d8\u901f\u7bb1\u6cb9\u6e29"
+    ],
+    [
+     "oil",
+     "\u4ec5\u53d1\u52a8\u673a\u673a\u6cb9"
+    ],
+    [
+     "soc12",
+     "12V \u7535\u6c60\u7535\u91cf"
     ],
     [
      "off",
@@ -864,15 +1245,20 @@
    "key": "brakeIndicator",
    "label": "\u673a\u68b0\u5236\u52a8\u6307\u793a",
    "type": "choice",
-   "default": "bar_num",
+   "default": "auto",
+   "reset": 2,
    "options": [
     [
+     "auto",
+     "\u81ea\u52a8 (\u6309\u8f66\u578b\u5339\u914d)"
+    ],
+    [
      "bar_num",
-     "\u5f3a\u5ea6\u6761\u4e0e\u538b\u529b\uff0f\u51cf\u901f\u5ea6"
+     "\u8fdb\u5ea6 + \u529b\u5ea6"
     ],
     [
      "bar_only",
-     "\u4ec5\u5f3a\u5ea6\u6761"
+     "\u4ec5\u663e\u793a\u8fdb\u5ea6\u6761"
     ],
     [
      "off",
@@ -1040,7 +1426,7 @@
    "options": [
     [
      "auto",
-     "\u81ea\u52a8\u8bc6\u522b\u63d2\u6df7\uff0f\u71c3\u6cb9\u8f66"
+     "\u81ea\u52a8\u8bc6\u522b\u8f66\u578b"
     ],
     [
      "phev",
@@ -1048,7 +1434,11 @@
     ],
     [
      "ice",
-     "\u6c7d\u6cb9\uff0f\u67f4\u6cb9\u8f66"
+     "\u71c3\u6cb9\u8f66 (\u6c7d\u6cb9 / \u67f4\u6cb9)"
+    ],
+    [
+     "bev",
+     "\u7eaf\u7535\u52a8 (iX3)"
     ]
    ]
   },
@@ -1185,9 +1575,322 @@
    ]
   },
   {
-   "key": "gaugeCalGrid",
-   "label": "\u4eea\u8868\u8fb9\u6846\u5bf9\u9f50\u7f51\u683c",
+   "key": "mapLeftDisplay",
+   "label": "\u5730\u56fe\u5de6\u4fa7\u8bfb\u6570",
+   "type": "choice",
+   "hidden": true,
+   "default": "auto",
+   "reset": 2,
+   "options": [
+    [
+     "auto",
+     "\u81ea\u52a8 (\u6309\u8f66\u578b\u5339\u914d)"
+    ],
+    [
+     "oil_cool",
+     "\u673a\u6cb9\u4e0e\u51b7\u5374\u6db2"
+    ],
+    [
+     "oil_gbx",
+     "\u673a\u6cb9\u4e0e\u53d8\u901f\u7bb1\u6cb9\u6e29"
+    ],
+    [
+     "oil",
+     "\u4ec5\u53d1\u52a8\u673a\u673a\u6cb9"
+    ],
+    [
+     "soc12",
+     "12V \u7535\u6c60\u7535\u91cf"
+    ],
+    [
+     "eff_power",
+     "\u80fd\u8017 + \u529f\u7387"
+    ],
+    [
+     "hv_temp",
+     "\u9ad8\u538b\u7535\u91cf % + \u6e29\u5ea6"
+    ],
+    [
+     "off",
+     "\u5173\u95ed"
+    ]
+   ]
+  },
+  {
+   "key": "mapRightDisplay",
+   "label": "\u5730\u56fe\u53f3\u4fa7\u8bfb\u6570",
+   "type": "choice",
+   "hidden": true,
+   "default": "auto",
+   "options": [
+    [
+     "auto",
+     "\u81ea\u52a8 (\u6309\u8f66\u578b\u5339\u914d)"
+    ],
+    [
+     "soc12",
+     "12V \u7535\u6c60\u7535\u91cf"
+    ],
+    [
+     "batt",
+     "\u9ad8\u538b\u7535\u6c60\u6e29\u5ea6"
+    ],
+    [
+     "hv_volts",
+     "\u9ad8\u538b\u7535\u6c60\u7535\u538b"
+    ],
+    [
+     "oil",
+     "\u53d1\u52a8\u673a\u673a\u6cb9\u6e29\u5ea6"
+    ],
+    [
+     "gbx",
+     "\u53d8\u901f\u7bb1\u6cb9\u6e29"
+    ],
+    [
+     "v12",
+     "12V \u7535\u6c60\u7535\u538b"
+    ],
+    [
+     "iat",
+     "\u8fdb\u6c14\u6e29\u5ea6"
+    ],
+    [
+     "soc",
+     "\u9ad8\u538b\u7535\u6c60 %"
+    ],
+    [
+     "cabin",
+     "\u8f66\u5185\u6e29\u5ea6"
+    ],
+    [
+     "off",
+     "\u5173\u95ed"
+    ]
+   ]
+  },
+  {
+   "key": "mapRightGear",
+   "label": "\u663e\u793a\u5f53\u524d\u6321\u4f4d (D1-D8)",
    "type": "bool",
+   "hidden": true,
+   "default": true
+  },
+  {
+   "key": "mapRightBrake",
+   "label": "\u673a\u68b0\u5239\u8f66\u529b\u5ea6\u6761",
+   "type": "choice",
+   "hidden": true,
+   "default": "auto",
+   "reset": 2,
+   "options": [
+    [
+     "auto",
+     "\u81ea\u52a8 (\u6309\u8f66\u578b\u5339\u914d)"
+    ],
+    [
+     "bar_num",
+     "\u8fdb\u5ea6 + \u529b\u5ea6"
+    ],
+    [
+     "bar_only",
+     "\u4ec5\u663e\u793a\u8fdb\u5ea6\u6761"
+    ],
+    [
+     "off",
+     "\u5173\u95ed"
+    ]
+   ]
+  },
+  {
+   "key": "mapLeftX",
+   "label": "\u5de6\u4fa7\u6c34\u5e73\u504f\u79fb",
+   "type": "number",
+   "hidden": true,
+   "unit": "px",
+   "default": 0,
+   "steps": [
+    -48,
+    -44,
+    -40,
+    -36,
+    -32,
+    -28,
+    -24,
+    -20,
+    -16,
+    -12,
+    -8,
+    -4,
+    0,
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    28,
+    32,
+    36,
+    40,
+    44,
+    48
+   ]
+  },
+  {
+   "key": "mapLeftY",
+   "label": "\u5de6\u4fa7\u5782\u76f4\u504f\u79fb",
+   "type": "number",
+   "hidden": true,
+   "unit": "px",
+   "default": 0,
+   "steps": [
+    -48,
+    -44,
+    -40,
+    -36,
+    -32,
+    -28,
+    -24,
+    -20,
+    -16,
+    -12,
+    -8,
+    -4,
+    0,
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    28,
+    32,
+    36,
+    40,
+    44,
+    48
+   ]
+  },
+  {
+   "key": "mapRightX",
+   "label": "\u53f3\u4fa7\u6c34\u5e73\u504f\u79fb",
+   "type": "number",
+   "hidden": true,
+   "unit": "px",
+   "default": 0,
+   "steps": [
+    -48,
+    -44,
+    -40,
+    -36,
+    -32,
+    -28,
+    -24,
+    -20,
+    -16,
+    -12,
+    -8,
+    -4,
+    0,
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    28,
+    32,
+    36,
+    40,
+    44,
+    48
+   ]
+  },
+  {
+   "key": "mapRightY",
+   "label": "\u53f3\u4fa7\u5782\u76f4\u504f\u79fb",
+   "type": "number",
+   "hidden": true,
+   "unit": "px",
+   "default": 0,
+   "steps": [
+    -48,
+    -44,
+    -40,
+    -36,
+    -32,
+    -28,
+    -24,
+    -20,
+    -16,
+    -12,
+    -8,
+    -4,
+    0,
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    28,
+    32,
+    36,
+    40,
+    44,
+    48
+   ]
+  },
+  {
+   "key": "gearDigitX",
+   "label": "\u6321\u4f4d\u6570\u5b57\u4f4d\u7f6e (D \u6321\u65c1)",
+   "type": "number",
+   "unit": "px",
+   "default": 1461,
+   "steps": [
+    1429,
+    1430,
+    1431,
+    1432,
+    1433,
+    1434,
+    1435,
+    1436,
+    1437,
+    1438,
+    1439,
+    1440,
+    1441,
+    1442,
+    1443,
+    1444,
+    1445,
+    1446,
+    1447,
+    1448,
+    1449,
+    1450,
+    1451,
+    1452,
+    1453,
+    1454,
+    1455,
+    1456,
+    1457,
+    1458,
+    1459,
+    1460,
+    1461,
+    1462,
+    1463
+   ]
+  },
+  {
+   "key": "gearDigitWarnAck",
+   "label": "\u5df2\u786e\u8ba4\u6321\u4f4d\u6570\u5b57\u4f4d\u7f6e\u63d0\u793a",
+   "type": "bool",
+   "hidden": true,
    "default": false
   },
   {
@@ -1210,7 +1913,11 @@
     ],
     [
      "ice",
-     "\u71c3\u6cb9\u8f66\u6f14\u793a\uff08B48\uff0fB58\uff09"
+     "\u6f14\u793a\uff1a\u71c3\u6cb9\u884c\u9a76 (B48 / B58)"
+    ],
+    [
+     "bev",
+     "\u6f14\u793a\uff1a\u7eaf\u7535\u884c\u9a76 (iX3)"
     ],
     [
      "off",
@@ -1532,12 +2239,18 @@
  "startWidget": null,
  "stateIds": {
   "MAIN": 1,
-  "GENERAL": 11,
-  "ALERTS": 27,
-  "CLUSTER": 51,
-  "BACKDROP_CAL": 84,
-  "WIDGET_ORDER": 102,
-  "HUD": 114,
-  "DIAG": 126
+  "CLUSTER": 11,
+  "BACKDROP_CAL": 51,
+  "WIDGET_ORDER": 69,
+  "HUD": 81,
+  "ALERTS": 98,
+  "ALERT_PREVIEWS": 117,
+  "SYSTEM": 138,
+  "CREDITS": 157,
+  "DIAG": 165,
+  "CID_EMBED": 192,
+  "CID_EMBED_SUB": 197,
+  "CID_LAYER": 202,
+  "CID_LAYER_SUB": 207
  }
 }

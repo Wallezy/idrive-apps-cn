@@ -27,7 +27,15 @@
       },
       "instances": "Front"
     },
-    "de.bmw.infotainment.personalization.SessionManager": "*",
+    "de.bmw.infotainment.personalization.SessionManager": {
+      "instances": "*",
+      "attributes": {
+        "currentUserAccountReference": "r"
+      },
+      "broadcasts": [
+        "currentUserOnChange"
+      ]
+    },
     "de.bmw.infotainment.personalization.UserAccount": {
       "attributes": {
         "firstName": "rs",
@@ -155,6 +163,8 @@
       "attributes": {
         "statusCarSpeed2": "rs",
         "highVoltageStorageInfoToExternal": "s",
+        "statusMaxCapacityHVBattery": "rs",
+        "statusVehiclePartType": "rs",
         "statusVehicleMass": "rs"
       }
     },
@@ -173,7 +183,8 @@
     "de.bmw.powertrain.Powertrain": {
       "instances": "1",
       "attributes": {
-        "WheelMomentDrive4": "s"
+        "WheelMomentDrive4": "s",
+        "dataDisplayGearboxSecure": "s"
       }
     },
     "de.bmw.infotainment.drivingexcitement.FES": {
@@ -269,7 +280,8 @@
       "instances": "1",
       "attributes": {
         "statusGearboxDrive": "s",
-        "DataPowerTrain2": "s"
+        "DataPowerTrain2": "s",
+        "VehicleType": "s"
       }
     },
     "de.bmw.infotainment.misc.MDrive": {
@@ -297,7 +309,10 @@
         "statusDisplayElectricalPowerDistribution": "rs",
         "statusShowTimeDate": "rs",
         "timeDateUTC": "rs",
-        "statusActiveCCMessage": "rs"
+        "statusActiveCCMessage": "rs",
+        "configurationHUD": "rs",
+        "configurationHUD2": "rs",
+        "statusHUDSelection": "rs"
       }
     },
     "de.bmw.infotainment.resetlogic.ResetLogic3": {
@@ -363,6 +378,19 @@
         "playerState": "rs"
       }
     },
+    "de.bmw.infotainment.tuner.fmamdab.tunerfmamdab.TunerFmAmDab": {
+      "instances": "*",
+      "attributes": {
+        "currentStationFmDabAm": "rs",
+        "currentStationFmDab": "rs"
+      }
+    },
+    "de.bmw.infotainment.tuner.sdars.tunersdars.TunerSdars": {
+      "instances": "*",
+      "attributes": {
+        "currentStationSdars": "rs"
+      }
+    },
     "de.bmw.body.Light": {
       "instances": "1",
       "attributes": {
@@ -410,6 +438,25 @@
       "instances": "1",
       "attributes": {
         "displayForesight": "s"
+      }
+    },
+    "de.bmw.dass.driverassistanceapplications.TrafficSignDisplayControl": {
+      "instances": "1",
+      "attributes": {
+        "displayForesight": "s",
+        "displayDriverAssistanceLongitudinal": "s"
+      }
+    },
+    "de.bmw.dass.driverassistanceapplications.DisplayDriverAssistanceLateralCoordinated": {
+      "instances": "1",
+      "attributes": {
+        "displaySteeringWheel": "s"
+      }
+    },
+    "de.bmw.dass.driverassistanceapplications.StatusDisplayXADAndSpeed": {
+      "instances": "1",
+      "attributes": {
+        "statusDisplayXAD": "s"
       }
     },
     "de.bmw.infotainment.navigation.traffic2.TrafficInformation2": {

@@ -340,6 +340,34 @@
      }
     },
     "21": {
+     "type": "dropDownMenu",
+     "name": "SET_LAYOUT",
+     "rows": [
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0006",
+        "type": "StringId"
+       }
+      },
+      {
+       "ItemText": {
+        "value": "SID_CN_STATIC_0007",
+        "type": "StringId"
+       }
+      }
+     ],
+     "cells": {
+      "HeaderText": {
+       "value": "SID_CN_STATIC_0008",
+       "type": "StringId"
+      },
+      "SelectedItem": {
+       "value": 0,
+       "type": "UInt"
+      }
+     }
+    },
+    "22": {
      "type": "button",
      "name": "CN_CREDITS",
      "properties": {
@@ -365,7 +393,7 @@
       }
      ]
     },
-    "22": {
+    "23": {
      "type": "button",
      "name": "REPO_CREDITS",
      "properties": {
@@ -391,7 +419,7 @@
       }
      ]
     },
-    "23": {
+    "24": {
      "type": "title",
      "name": "SETTINGS_TITLE",
      "rows": [

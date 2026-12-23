@@ -9,6 +9,7 @@ const { withAlpha } = require('./kit/canvas');
 const { setImage } = require('./kit/record');
 const { RearControl } = require('./control');
 const path = require('path');
+const g12 = require('./kit/artwork').open(__dirname, 'g12', 0x52435000);
 
 const W = 1600, H = 520;
 const PAGES = ['CAR', 'CLIMATE', 'SEATS', 'MASSAGE', 'SEAT CLIMATE', 'SHADES', 'RSE'];
@@ -26,18 +27,24 @@ const ASSETS = {
     shades:'tc-shades.json', motionSeat:'tc-motion-seat.json', motionBack:'tc-motion-back.json',
     motionHead:'tc-motion-head.json', motionLumbar:'tc-motion-lumbar.json', motionFoot:'tc-motion-foot.json'
 };
-const images = {};
-try {
-    const pack = require('./kit/pack').open(path.join(__dirname, 'assets'));
-    let id = 0x52434000;
-    Object.keys(ASSETS).forEach((name) => {
+// Decode original artwork only for scenes that still use it, or as a fallback.
+const images = Object.create(null);
+let pack;
+function donorImage(name) {
+    if (name in images) return images[name];
+    images[name] = null;
+    try {
+        if (!pack) pack = require('./kit/pack').open(path.join(__dirname, 'assets'));
         const a = pack.json(ASSETS[name]);
         if (!a || !a.w || !a.h || !a.rgba) return;
         const pixels = Buffer.from(a.rgba, 'base64');
         if (pixels.length !== a.w * a.h * 4) return;
-        setImage(++id, a.w, a.h, pixels); images[name] = { id, w:a.w, h:a.h };
-    });
-} catch (_) { /* Vector fallbacks keep every control usable if an artwork file is unavailable. */ }
+        const id = 0x52434001 + Object.keys(ASSETS).indexOf(name);
+        setImage(id, a.w, a.h, pixels);
+        images[name] = { id, w:a.w, h:a.h };
+    } catch (_) { /* Keep controls available if the artwork is missing. */ }
+    return images[name];
+}
 
 mgu.run({ async start(ctx) {
     let page = 0, selected = 0, side = 'right', notice = '', noticeGood = false;
@@ -118,7 +125,7 @@ mgu.run({ async start(ctx) {
         cv.text(label, x + 18, y + 31, 19, t.text, { font:'bold' });
     }
     function picture(cv, name, x, y, w, h, mode) {
-        const a = images[name]; if (!a) return false;
+        const a = donorImage(name); if (!a) return false;
         const scale = mode === 'cover' ? Math.max(w / a.w, h / a.h) : Math.min(w / a.w, h / a.h);
         const dw = a.w * scale, dh = a.h * scale;
         cv.image(a.id, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); return true;
@@ -152,18 +159,19 @@ mgu.run({ async start(ctx) {
 
     function overview(cv,t,s) {
         sectionTitle(cv,t,'CAR','BMW Touch Command rear-compartment functions');
-        donorBackdrop(cv,t,22,132,720,348); picture(cv,'car',50,155,665,255);
+        donorBackdrop(cv,t,22,132,720,348);
+        if (!g12(cv,'car',50,155)) picture(cv,'car',50,155,665,255);
         cv.text('740Ld xDrive  |  Executive Lounge',382,447,18,t.text,{align:'center',font:'bold'});
         const cards=[
-            ['CLIMATE COMFORT',1,'climate',C.cyan],['SEATS',2,'seatRight',C.orange],
-            ['SUN PROTECTION',5,'shades',C.orange2],['REAR ENTERTAINMENT',6,'rse',C.blue]
+            ['CLIMATE COMFORT',1,'climate',C.cyan],['SEATS',2,'seatRight',C.orange,'thumbSeat'],
+            ['SUN PROTECTION',5,'shades',C.orange2,'thumbCabin'],['REAR ENTERTAINMENT',6,'rse',C.blue]
         ];
         cards.forEach((c,i)=>{
             const x=772+(i%2)*400,y=132+Math.floor(i/2)*174,w=378,h=158;
             const idx=action(c[0],()=>setPage(c[1]),x,y,w,h),focus=idx===selected;
             cv.roundRect(x,y,w,h,7,focus?withAlpha(c[3],0.20):withAlpha(t.text,0.045));
             cv.strokeRoundRect(x+1,y+1,w-2,h-2,7,focus?3:1,focus?'#ffffff':withAlpha(t.text,0.15));
-            picture(cv,c[2],x+12,y+16,142,126);
+            if (!c[4] || !g12(cv,c[4],x+14,y+25)) picture(cv,c[2],x+12,y+16,142,126);
             cv.text(c[0],x+164,y+65,21,c[3],{font:'bold'});
             cv.text(i===0?(s.climate.on?'ON':'OFF'):i===1?'HEAT / VENT / MASSAGE':i===2?'3 ELECTRIC BLINDS':'LEFT / RIGHT',x+164,y+101,15,t.dim);
         });
@@ -229,7 +237,8 @@ mgu.run({ async start(ctx) {
         donorBackdrop(cv,t,430,132,550,348);
         // The movement artwork is a complete scene. Layering it over the selected
         // seat creates a double image, so render one side-specific scene only.
-        picture(cv,side==='left'?'seatLeft':'seatRight',455,143,500,300);
+        const seat = side==='left'?'seatLeft':'seatRight';
+        if (!g12(cv,seat,435,138)) picture(cv,seat,455,143,500,300);
         cv.roundRect(448,421,514,43,4,withAlpha('#000000',0.68));
         cv.text((side==='left'?'LEFT REAR  |  ':'RIGHT REAR  |  ')+selectedPart[1],705,448,19,C.orange,{align:'center',font:'bold'});
         if(s.seatMotion.active) cv.text(short(s.seatMotion.step||s.seatMotion.label,58),705,474,14,C.green,{align:'center'});
@@ -264,7 +273,8 @@ mgu.run({ async start(ctx) {
     function seatClimate(cv,t,s) {
         sectionTitle(cv,t,'Seat climate','Heating and ventilation for each rear comfort seat'); seatSelector(cv,t);
         const st=s[side]; donorBackdrop(cv,t,22,132,720,348);
-        picture(cv,side==='left'?'seatLeft':'seatRight',150,136,470,338);
+        if (!g12(cv,side==='left'?'climateLeft':'climateRight',27,136))
+            picture(cv,side==='left'?'seatLeft':'seatRight',150,136,470,338);
         panel(cv,t,772,132,798,348,(side==='left'?'Left':'Right')+' rear seat');
         cv.text('HEATING',810,207,19,C.red,{font:'bold'});
         [0,1,2,3].forEach((n,i)=>button(cv,t,955+i*145,174,128,53,n?String(n):'OFF',()=>run('Seat heating',()=>rear.setSeatClimate(side,'heat',n)),C.red,st.heat===n));
@@ -274,7 +284,8 @@ mgu.run({ async start(ctx) {
     }
     function shades(cv,t,s) {
         sectionTitle(cv,t,'Sun protection','Touch Command blind controls');
-        donorBackdrop(cv,t,22,132,920,348); picture(cv,'shades',45,150,870,310);
+        donorBackdrop(cv,t,22,132,920,348);
+        if (!g12(cv,'blinds',28,136)) picture(cv,'shades',45,150,870,310);
         cv.text('INDIVIDUAL BLINDS',962,158,15,t.dim,{font:'bold'});
         const items=[['LEFT DOOR','left',962,174],['REAR BLIND','rear',1132,174],['RIGHT DOOR','right',1302,174]];
         items.forEach(v=>button(cv,t,v[2],v[3],160,62,v[0],()=>run(v[0],()=>rear.shade(v[1],'toggle')),C.orange,false));

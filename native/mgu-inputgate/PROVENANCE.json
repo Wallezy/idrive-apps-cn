@@ -1,9 +1,9 @@
 {
   "repository": "cauliflowermossgrape/idrive7-apps",
-  "commit": "add1c9c39db25a1d00ea5873c78543f699a30c57",
-  "upstreamVersion": "1.3.0",
+  "commit": "d7f8b928ddc421ab8d940d7e03277fcf6dfe54e0",
+  "upstreamVersion": "1.3.1",
   "cnRevision": 1,
-  "releaseVersion": "1.3.1",
+  "releaseVersion": "1.3.2",
   "changes": [
     "ID7 source build, CN recovery guard and deferred activation",
     "Wheel capture requires explicit renderer support."

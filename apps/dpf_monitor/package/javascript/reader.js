@@ -82,7 +82,7 @@ class Reader {
     async read(did) {
         did = String(did).toUpperCase();
         if (!C.records[did] || !/^[0-9A-F]{4}$/.test(did)) throw new Error('Not an allowed DPF read identifier');
-        if (!this.supported) return;
+        if (!this.supported || (C.records[did].variant && C.records[did].variant !== this.variantName)) return;
         this.current = did;
         this.attempts[did] = Date.now();
         const uds = await this.diag.read(0x12, parseInt(did, 16), 1800);
@@ -152,6 +152,7 @@ class Reader {
         for (let i = 0; i < n; i++) {
             const index = (this.cursor + i) % n;
             const did = this.wanted[index];
+            if (C.records[did].variant && C.records[did].variant !== this.variantName) continue;
             const interval = C.records[did].live ? liveMs : 30000;
             if (now - (this.attempts[did] || 0) >= interval) {
                 this.cursor = (index + 1) % n;

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.5.1",
+    "changes": [
+      "新增运动仪表、积碳趋势和再生状态页面。"
+    ],
+    "upstreamVersion": "0.5.0",
+    "cnRevision": 1
+  },
+  {
     "version": "0.4.2",
     "changes": [
       "完善原作者和来源信息，贡献记录随安装包提供。"

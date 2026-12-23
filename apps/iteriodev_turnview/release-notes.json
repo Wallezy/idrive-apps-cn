@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.7.6",
+    "changes": [
+      "优化 iDrive 7 转向视图菜单图标大小。"
+    ],
+    "upstreamVersion": "1.7.4",
+    "cnRevision": 2
+  },
+  {
     "version": "1.7.5",
     "changes": [
       "改善前摄像头画面请求与备用获取。",

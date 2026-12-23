@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "brake_test",
-  "version": "1.5.36",
+  "version": "1.5.37",
   "tree": "package",
   "modules": [
     "src/sdk.js"

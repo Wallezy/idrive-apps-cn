@@ -443,6 +443,14 @@
   ],
   "cluster_metrics": [
     {
+      "version": "0.10.10",
+      "upstreamVersion": "0.10.9",
+      "cnRevision": 1,
+      "changes": [
+        "改善 HUD 让位、导航和媒体显示，优化绘制性能。"
+      ]
+    },
+    {
       "version": "0.9.21",
       "upstreamVersion": "0.9.20",
       "cnRevision": 1,
@@ -499,6 +507,14 @@
     }
   ],
   "dpf_monitor": [
+    {
+      "version": "0.5.1",
+      "changes": [
+        "新增运动仪表、积碳趋势和再生状态页面。"
+      ],
+      "upstreamVersion": "0.5.0",
+      "cnRevision": 1
+    },
     {
       "version": "0.4.2",
       "changes": [
@@ -564,6 +580,14 @@
     }
   ],
   "rear_comfort": [
+    {
+      "version": "0.5.9",
+      "changes": [
+        "同步后排舒适功能界面和车型适配。"
+      ],
+      "upstreamVersion": "0.5.8",
+      "cnRevision": 1
+    },
     {
       "version": "0.5.8",
       "changes": [
@@ -707,6 +731,14 @@
   ],
   "mgu-inputgate": [
     {
+      "version": "1.3.2",
+      "changes": [
+        "改善旋钮交还原厂时首格转动响应。"
+      ],
+      "upstreamVersion": "1.3.1",
+      "cnRevision": 1
+    },
+    {
       "version": "1.3.1",
       "changes": [
         "增加方向盘菜单按键和滚轮输入支持。"
@@ -725,6 +757,14 @@
     }
   ],
   "ambient_config": [
+    {
+      "version": "2.8.34",
+      "changes": [
+        "改善 SP21 灯光识别、原厂控制让位和驻车状态检查。"
+      ],
+      "upstreamVersion": "2.8.33",
+      "cnRevision": 1
+    },
     {
       "version": "2.8.25",
       "changes": [
@@ -867,6 +907,14 @@
   ],
   "brake_test": [
     {
+      "version": "1.5.37",
+      "changes": [
+        "改善车机休眠时的诊断处理和动态中文显示。"
+      ],
+      "upstreamVersion": "1.5.35",
+      "cnRevision": 2
+    },
+    {
       "version": "1.5.36",
       "changes": [
         "同步车辆状态和显示语言处理，改善休眠兼容性。"
@@ -952,6 +1000,14 @@
     }
   ],
   "car_vitals": [
+    {
+      "version": "2.28.19",
+      "changes": [
+        "改善车机休眠时的诊断处理和动态中文显示。"
+      ],
+      "upstreamVersion": "2.28.18",
+      "cnRevision": 1
+    },
     {
       "version": "2.28.17",
       "changes": [
@@ -1071,6 +1127,14 @@
   ],
   "doom": [
     {
+      "version": "1.7.36",
+      "changes": [
+        "改善车机休眠时的诊断处理和动态中文显示。"
+      ],
+      "upstreamVersion": "1.7.34",
+      "cnRevision": 2
+    },
+    {
       "version": "1.7.35",
       "changes": [
         "同步车辆状态和显示语言处理，改善休眠兼容性。"
@@ -1155,6 +1219,14 @@
     }
   ],
   "draggy": [
+    {
+      "version": "2.7.18",
+      "changes": [
+        "改善车机休眠时的诊断处理和动态中文显示。"
+      ],
+      "upstreamVersion": "2.7.17",
+      "cnRevision": 1
+    },
     {
       "version": "2.7.16",
       "changes": [
@@ -1267,6 +1339,14 @@
   ],
   "dtc_scanner": [
     {
+      "version": "2.15.13",
+      "changes": [
+        "完善诊断报告与休眠时的数据读取。"
+      ],
+      "upstreamVersion": "2.15.12",
+      "cnRevision": 1
+    },
+    {
       "version": "2.15.11",
       "changes": [
         "同步车辆状态和显示语言处理，改善休眠兼容性。"
@@ -1377,6 +1457,14 @@
   ],
   "dyno": [
     {
+      "version": "1.7.4",
+      "changes": [
+        "增加测量挡位记录，改善诊断休眠处理。"
+      ],
+      "upstreamVersion": "1.7.3",
+      "cnRevision": 1
+    },
+    {
       "version": "1.7.1",
       "changes": [
         "增加测量校正选项，改善信号时序处理。"
@@ -1461,6 +1549,14 @@
     }
   ],
   "edrive": [
+    {
+      "version": "2.11.27",
+      "changes": [
+        "改善车机休眠时的诊断处理和动态中文显示。"
+      ],
+      "upstreamVersion": "2.11.26",
+      "cnRevision": 1
+    },
     {
       "version": "2.11.25",
       "changes": [
@@ -1577,6 +1673,14 @@
   ],
   "gforce": [
     {
+      "version": "1.7.11",
+      "changes": [
+        "改善车机休眠时的诊断处理和动态中文显示。"
+      ],
+      "upstreamVersion": "1.7.9",
+      "cnRevision": 2
+    },
+    {
       "version": "1.7.10",
       "changes": [
         "同步车辆状态和显示语言处理，改善休眠兼容性。"
@@ -1661,6 +1765,14 @@
     }
   ],
   "live_adjustments": [
+    {
+      "version": "0.9.31",
+      "changes": [
+        "改善诊断休眠和动态中文显示，保留驻车保护。"
+      ],
+      "upstreamVersion": "0.9.30",
+      "cnRevision": 1
+    },
     {
       "version": "0.9.29",
       "changes": [
@@ -1764,6 +1876,14 @@
   ],
   "live_data": [
     {
+      "version": "1.2.26",
+      "changes": [
+        "改善本次行程统计、爆震及失火读数。"
+      ],
+      "upstreamVersion": "1.2.25",
+      "cnRevision": 1
+    },
+    {
       "version": "1.2.21",
       "changes": [
         "改善实时数据展示与行程统计。"
@@ -1860,6 +1980,14 @@
     }
   ],
   "redline": [
+    {
+      "version": "2.2.6",
+      "changes": [
+        "抬头显示支持进气温度，改善启动时的提示。"
+      ],
+      "upstreamVersion": "2.2.5",
+      "cnRevision": 1
+    },
     {
       "version": "2.2.2",
       "changes": [
@@ -1983,6 +2111,14 @@
   ],
   "service": [
     {
+      "version": "1.7.14",
+      "changes": [
+        "改善车机休眠时的诊断处理和动态中文显示。"
+      ],
+      "upstreamVersion": "1.7.13",
+      "cnRevision": 1
+    },
+    {
       "version": "1.7.12",
       "changes": [
         "支持设置发动机读数刷新周期。"
@@ -2083,6 +2219,14 @@
     }
   ],
   "warmup": [
+    {
+      "version": "1.12.16",
+      "changes": [
+        "改善车机休眠时的诊断处理和动态中文显示。"
+      ],
+      "upstreamVersion": "1.12.15",
+      "cnRevision": 1
+    },
     {
       "version": "1.12.14",
       "changes": [
@@ -2185,6 +2329,14 @@
     }
   ],
   "zf8hp": [
+    {
+      "version": "1.5.24",
+      "changes": [
+        "改善车机休眠时的诊断处理和动态中文显示。"
+      ],
+      "upstreamVersion": "1.5.23",
+      "cnRevision": 1
+    },
     {
       "version": "1.5.22",
       "changes": [
@@ -2307,6 +2459,14 @@
   ],
   "iteriodev_turnview": [
     {
+      "version": "1.7.6",
+      "changes": [
+        "优化 iDrive 7 转向视图菜单图标大小。"
+      ],
+      "upstreamVersion": "1.7.4",
+      "cnRevision": 2
+    },
+    {
       "version": "1.7.5",
       "changes": [
         "改善前摄像头画面请求与备用获取。",
@@ -2325,6 +2485,14 @@
     }
   ],
   "oap-driverecorder-next": [
+    {
+      "version": "2.5.7",
+      "changes": [
+        "改善车机休眠后的录像恢复及菜单图标。"
+      ],
+      "upstreamVersion": "2.5.5",
+      "cnRevision": 2
+    },
     {
       "version": "2.5.6",
       "changes": [

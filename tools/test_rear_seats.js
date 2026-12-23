@@ -147,13 +147,14 @@ function world(handler) {
     let start;
     const entry = fs.readFileSync(path.join(path.dirname(file), 'localized-entry.js'), 'utf8');
     vm.runInNewContext(entry, {
-        Buffer, console, require: name => {
+        Buffer, console, __dirname: path.dirname(file), require: name => {
             if (name === './app.js') return {};
             if (name === './kit/mgu') return { run: impl => { start = impl.start(ctx); } };
             if (name === './kit/gauges') return { frame() {} };
             if (name === './kit/canvas') return { withAlpha: color => color };
             if (name === './kit/record') return { setImage() {} };
             if (name === './control') return { RearControl: function () { return pageRear; } };
+            if (name === './kit/artwork') return { open: () => () => false };
             if (name === './kit/pack') throw Error('offline assets');
             return require(name);
         },

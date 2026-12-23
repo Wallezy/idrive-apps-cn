@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/cauliflowermossgrape/idrive7-apps",
-  "commit": "750dc9aa6bac347319728854e2cb99a695f3bb5d",
+  "commit": "d7f8b928ddc421ab8d940d7e03277fcf6dfe54e0",
   "language": "zh-CN",
   "sdk": "Excluded; donor-linked by mgu-deploy",
   "adaptations": [
@@ -9,11 +9,11 @@
     "Numeric three-part CN versions"
   ],
   "component": "brake_test",
-  "upstreamVersion": "1.5.34",
-  "releaseVersion": "1.5.36",
+  "upstreamVersion": "1.5.35",
+  "releaseVersion": "1.5.37",
   "cnRevision": 2,
   "adaptedSourceFilesSha256": {
-    "apps/brake_test/app.json": "24d97140ef21c18e41260968c645e88db3bd8e6e7905f7c96dd2b6abcb2997bc",
+    "apps/brake_test/app.json": "44f89924eb3822d1071994d2bd8c09bdc97c01d54a8ddc200f66b660f52151d2",
     "apps/brake_test/icon.png": "8c4d08270638f62642d3a9b3c9a0a4a28b68ae7ea3e3cb936803cabd73d6ec10",
     "apps/brake_test/main.js": "039a2e3499c7d4a8f2e51e4d93b8794d25521dc5ad14a29bafbe0483afa2e991"
   }

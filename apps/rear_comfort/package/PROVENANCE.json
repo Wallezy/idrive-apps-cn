@@ -8,16 +8,17 @@
     "size": 5490736,
     "sha256": "bf1bd20c03b3c78ba055528f81fb35b8a390b74cdb50d537a16fe82a2ed8719f"
   },
-  "upstreamVersion": "0.5.6",
-  "releaseVersion": "0.5.7",
+  "upstreamVersion": "0.5.8",
+  "releaseVersion": "0.5.9",
   "cnRevision": 1,
   "source": "https://github.com/alexp50/bmw-apps/pull/3",
   "license": "MIT",
   "vehicleTested": false,
   "originalUpstream": {
     "repository": "https://github.com/alexp50/bmw-apps",
-    "commit": "4fb5a5dba1ec7c6a57545ae935a14cb91a194d19",
-    "version": "0.5.6",
-    "scope": "Rear climate and seat features with cancellation, sibling-failure stop and release guards"
+    "commit": "5a138ca8f6f11ae298f2d55d1901b49528dc6455",
+    "version": "0.5.8",
+    "scope": "G12 artwork, rear comfort visuals with existing CN seat motion guards",
+    "artworkSha256": "ba320ae5f792354a89437c59e71860ce956d2e0500ecd05bcf1153bb71989a87"
   }
 }

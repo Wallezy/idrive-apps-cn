@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/cauliflowermossgrape/idrive7-apps",
-  "commit": "add1c9c39db25a1d00ea5873c78543f699a30c57",
+  "commit": "d7f8b928ddc421ab8d940d7e03277fcf6dfe54e0",
   "language": "zh-CN",
   "sdk": "Excluded; donor-linked by mgu-deploy",
   "adaptations": [
@@ -9,13 +9,13 @@
     "Numeric three-part CN versions"
   ],
   "component": "live_adjustments",
-  "upstreamVersion": "0.9.28",
-  "releaseVersion": "0.9.29",
+  "upstreamVersion": "0.9.30",
+  "releaseVersion": "0.9.31",
   "cnRevision": 1,
   "adaptedSourceFilesSha256": {
     "apps/live_adjustments/README.md": "238ef23aa5fba28537ed0359699a11d7b9952df31c22bcee3a8093914aaefa6d",
     "apps/live_adjustments/adapters.js": "75966db987b31f1d7da8b9d5d3eecd7e6900f043914d018c16692f9eb1fdd438",
-    "apps/live_adjustments/app.json": "b3ed177c01b3078353f8897ade41c600ae69eb575400959ac9419206f8c9ca5f",
+    "apps/live_adjustments/app.json": "c2bada8a307ef287927ce135e44f3fe487f6993fbf5757e3f2309830f052fb3d",
     "apps/live_adjustments/auto.js": "043c3cbc6b73c9d2ff288758f916c6416c70103af441199f1256e0db1d1e29c8",
     "apps/live_adjustments/bm3_profiles.js": "53438f1dcad22486f162f38ef6a41d332c54a5d11827c7c157c7f38fd78b3cbb",
     "apps/live_adjustments/bm3_protocol.js": "3801f4432a4e114375f50e793373d3d3d7287751ac3462256c865a80a40e124d",

@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "repository": "chyiz/idrive7-cluster-metrics",
-  "commit": "a4de91058a5081b2352b23c271d30e8c0ef3b950",
-  "upstreamVersion": "0.9.20",
-  "releaseVersion": "0.9.21",
+  "commit": "9738cefa18ad0e04a308b2c6628743607f562994",
+  "upstreamVersion": "0.10.9",
+  "releaseVersion": "0.10.10",
   "cnRevision": 1,
   "channel": "beta-and-stable",
   "authorization": "Owner reports author permission; current upstream application source is GPL-3.0-only.",
@@ -15,8 +15,7 @@
     "Fix upstream missing Canvas.disc calls when media art is absent; use supported filled circle"
   ],
   "releaseChanges": [
-    "改善休眠判断、车道提示及媒体封面恢复。",
-    "保留中文设置与可选增强导航卡片。"
+    "改善 HUD 让位、导航和媒体显示，优化绘制性能。"
   ],
   "kitCommit": "8427a12ec42ad442b738b90975097dec48c56c71",
   "kitScope": "Reviewed upstream kit with CN localization, bundled open fonts and compatible background lifecycle",
@@ -41,5 +40,15 @@
         "LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
       }
     }
-  ]
+  ],
+  "diagnosticKit": {
+    "repository": "chyiz/mgu-kit",
+    "commit": "65b97d7092d05bcf1df89eb02593696826238197",
+    "modules": [
+      "diag",
+      "readonly-diag",
+      "dids",
+      "condition"
+    ]
+  }
 }

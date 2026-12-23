@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.7.14",
+    "upstreamVersion": "1.7.13",
+    "cnRevision": 1,
+    "changes": [
+      "改善车机休眠时的诊断处理和动态中文显示。"
+    ]
+  },
+  {
     "version": "1.7.12",
     "changes": [
       "支持设置发动机读数刷新周期。"

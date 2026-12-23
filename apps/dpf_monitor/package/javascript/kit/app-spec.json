@@ -1,7 +1,7 @@
 {
   "id": "dpf_monitor",
   "title": "颗粒捕集器监测",
-  "version": "0.4.2",
+  "version": "0.5.1",
   "screens": [
     {
       "name": "MAIN",
@@ -20,7 +20,10 @@
           "BTN_SETTINGS",
           "设置"
         ]
-      ]
+      ],
+      "fullCanvas": true,
+      "accent": "#ff733c",
+      "preferKitRenderer": true
     }
   ],
   "settings": [

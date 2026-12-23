@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.10.10",
+    "upstreamVersion": "0.10.9",
+    "cnRevision": 1,
+    "changes": [
+      "改善 HUD 让位、导航和媒体显示，优化绘制性能。"
+    ]
+  },
+  {
     "version": "0.9.21",
     "upstreamVersion": "0.9.20",
     "cnRevision": 1,

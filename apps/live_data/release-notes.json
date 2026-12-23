@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.2.26",
+    "upstreamVersion": "1.2.25",
+    "cnRevision": 1,
+    "changes": [
+      "改善本次行程统计、爆震及失火读数。"
+    ]
+  },
+  {
     "version": "1.2.21",
     "changes": [
       "改善实时数据展示与行程统计。"

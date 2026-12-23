@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/cauliflowermossgrape/idrive7-apps",
-  "commit": "750dc9aa6bac347319728854e2cb99a695f3bb5d",
+  "commit": "d7f8b928ddc421ab8d940d7e03277fcf6dfe54e0",
   "language": "zh-CN",
   "sdk": "Excluded; donor-linked by mgu-deploy",
   "adaptations": [
@@ -9,13 +9,13 @@
     "Numeric three-part CN versions"
   ],
   "component": "doom",
-  "upstreamVersion": "1.7.33",
-  "releaseVersion": "1.7.35",
+  "upstreamVersion": "1.7.34",
+  "releaseVersion": "1.7.36",
   "cnRevision": 2,
   "adaptedSourceFilesSha256": {
     "apps/doom/LICENSE": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
     "apps/doom/NOTICE": "9b1e4b22ecdaf2fd6f1f0fa897bf643c71d5bbccc81a0e81094c300fca5f29b6",
-    "apps/doom/app.json": "9d006df0f12a53b8601231ecce5d6de0863f6535b11728f30e126b214545301e",
+    "apps/doom/app.json": "8991ed3b56a79aba0cb6d6ac46bda3593708b618b4c88a4e0b67f6df71c1a90e",
     "apps/doom/controls.js": "1f78de4bdcc9b45f819d84e350243f7f6cebb857ec94a4318cdb99e2a0939bb3",
     "apps/doom/doom-core.js": "49a1cf59a1e5d9d454bdf3b19a5bd8cc6dc6f461397951fa6f6c7792ec085465",
     "apps/doom/doom.wasm": "e0b219906aec1a8344e055abe039fb937cb976a53f481fa224b539d31b1bd5fa",
