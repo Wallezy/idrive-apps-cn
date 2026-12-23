@@ -139,7 +139,8 @@
     "description": "显示转速、挡位与换挡提示，支持 HUD 样式设置。 简体中文界面，支持在线更新。",
     "englishDescription": "Redline with Chinese menus and status text.",
     "changes": [
-      "抬头显示支持进气温度，改善启动时的提示。"
+      "抬头显示支持进气温度，改善启动时的提示。",
+      "退出换挡转速应用时立即释放抬头显示，避免持续占用导航显示。"
     ],
     "upstreamCommit": "d7f8b928ddc421ab8d940d7e03277fcf6dfe54e0"
   },

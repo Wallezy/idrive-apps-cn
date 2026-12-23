@@ -113,6 +113,10 @@ const rm = TH.rmTree;   // the head unit (and the node8-runtime CI job) is Node 
     s = settings(); h = start(s);
     await sleep(2500);
     ok(s.v.hud === 'on', 'no standing app: Redline\'s HUD stays on after a start');
+    h.stop();
+    ok(HudClaim.others('robertn_waze_cluster').length === 0, 'stopping releases the claim immediately');
+    await sleep(2200);
+    ok(HudClaim.others('robertn_waze_cluster').length === 0, 'a stopped HUD cannot renew its claim');
     // #233: after a reinstall (a new user) the old install's claim can't be renamed over (EPERM in the sticky folder):
     // the claim goes to redline.u<uid>, the others see it, Redline doesn't count it as another app's
     rm(SHM); fs.mkdirSync(SHM);

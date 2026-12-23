@@ -1688,6 +1688,7 @@ function start(ctx, src) {
         stopped = true;
         clearInterval(condTimer);
         clearInterval(startLookTimer);
+        claim.hold(false);
         disconnect();
     };
     return { wantsIntake: () => wantsIntake, stop: stop, status: status, upshift: upshift, lead: leadMs, learned: learned, resetLead: resetLead, frame: frameData,
