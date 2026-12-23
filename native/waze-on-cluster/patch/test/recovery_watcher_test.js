@@ -202,10 +202,17 @@ function world(impl, opts) {
     w.mark = (name, text) => fs.writeFileSync(p('var', name === 'aapd' ? 'shutdown-aapd' : 'shutdown'), BOOT + ' ' + text + '\n');
     /* `systemctl start` runs the unit again as run, pid */
     w.onStart = (name, run, pid) => {
-        fs.writeFileSync(p('on-start'), `#!/bin/sh\n[ "$1" = "${name}.service" ] || exit 0\nnode -e ${JSON.stringify(`
-            var fs = require('fs'), d = ${JSON.stringify(dir)};
-            fs.writeFileSync(d + '/units/${name}.service', 'InvocationID=${run}\\nExecMainStartTimestampMonotonic=2000\\nMainPID=${pid}\\nActiveState=active\\nResult=success\\nExecMainCode=0\\nExecMainStatus=0\\nUser=me\\nGroup=mine\\n');
-            fs.mkdirSync(d + '/proc/${pid}');`)}\n`, { mode: 0o755 });
+        const unit = name + '.service';
+        const status = [
+            'InvocationID=' + run, 'ExecMainStartTimestampMonotonic=2000', 'MainPID=' + pid,
+            'ActiveState=active', 'Result=success', 'ExecMainCode=0', 'ExecMainStatus=0', 'User=me', 'Group=mine', '',
+        ].join('\n');
+        fs.writeFileSync(p('on-start'), `#!/usr/bin/env node
+const fs = require('fs');
+if (process.argv[2] !== ${JSON.stringify(unit)}) process.exit(0);
+fs.writeFileSync(${JSON.stringify(p('units', unit))}, ${JSON.stringify(status)});
+fs.mkdirSync(${JSON.stringify(p('proc', String(pid)))}, { recursive: true });
+`, { mode: 0o755 });
     };
 
     w.out = '';
@@ -315,10 +322,13 @@ test('a proven patch: the first crash starts carplay again, the second in the sa
     w.ends('carplay', 'run-1', 4001, 'crash');
     await until(() => w.started().length === 1, 9000, 'the first start');
     // The start request is logged before the mock has written the new invocation.
-    await until(() => fs.existsSync(path.join(w.dir, 'proc', '4002')), 5000, 'run-2 active');
-    const probeCount = () => w.calls().filter((c) => /^show carplay\.service .*InvocationID/.test(c)).length;
-    const before = probeCount();
-    await until(() => probeCount() >= before + 2, 5000, 'the new run probed');
+    await until(() => {
+        const calls = w.calls();
+        const start = calls.indexOf('start carplay.service');
+        return start >= 0 && fs.existsSync(w.p('proc', '4002')) &&
+            calls.slice(start + 1).some((c) => /^show carplay\.service .*InvocationID/.test(c));
+    }, 5000, 'the new run probed');
+    await sleep(200);
     w.ends('carplay', 'run-2', 4002, 'crash');
     await until(() => { const r = w.record(); return r && r.enabled === false; }, 5000, 'turned off');
     await sleep(300);
