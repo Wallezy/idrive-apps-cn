@@ -1,5 +1,13 @@
 [
   {
+    "version": "2.8.35",
+    "upstreamVersion": "2.8.34",
+    "cnRevision": 1,
+    "changes": [
+      "灯光无响应时，记录仍有响应的模块，便于排查。"
+    ]
+  },
+  {
     "version": "2.8.34",
     "upstreamVersion": "2.8.33",
     "cnRevision": 1,
@@ -128,13 +136,5 @@
     ],
     "upstreamVersion": "2.7.13",
     "cnRevision": 1
-  },
-  {
-    "version": "2.5.2",
-    "changes": [
-      "车身模块暂忙时自动重试读取，减少无法自定义颜色的情况。"
-    ],
-    "upstreamVersion": "2.5.0",
-    "cnRevision": 2
   }
 ]

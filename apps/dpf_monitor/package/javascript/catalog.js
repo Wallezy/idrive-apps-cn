@@ -23,8 +23,11 @@ const records = {
     '44D1': { label: 'Mileage at last regeneration', length: 4, field: { t: 'u32', at: 0, k: 0.001, u: 'km' } },
     '44ED': { label: 'DPF differential pressure', length: 2, field: { t: 'u16', at: 0, k: 0.04577707, o: -1000, u: 'hPa' }, live: true },
     '44EF': { label: 'Temperature before DPF (corrected)', length: 2, field: { t: 'u16', at: 0, k: 0.03128099, o: -50, u: '°C' }, live: true },
+    '44F8': { label: 'Corrected DPF differential pressure', length: 2, field: { t: 'u16', at: 0, k: 0.04577707, o: -1000, u: 'hPa' }, live: true, variant: 'D83BX7C0', optional: true },
     '4502': { label: 'Temperature before DPF', length: 2, field: { t: 'u16', at: 0, k: 0.03128099, o: -50, u: '°C' }, live: true },
     '467E': { label: 'DDE operating mode', length: 4, field: { t: 'u32', at: 0 }, live: true, variant: 'D83BX7C0' },
+    // PFlt_mSotRgnAvgStart is historical; the DDE does not identify a trigger threshold or soot channel.
+    '4B52': { label: 'Mean soot at regeneration start', length: 2, field: { t: 'u16', at: 0, k: 0.01, o: -327.67, u: 'g' }, variant: 'D83BX7C0', optional: true },
     '4C78': { label: 'CBS DPF remaining distance', length: 2, field: { t: 'u16', at: 0, k: 10, u: 'km' } },
 };
 
@@ -36,7 +39,7 @@ const variants = {
 };
 
 const LIVE = Object.keys(records).filter((id) => records[id].live);
-const HISTORY = ['44B7', '44B8', '44BC', '44BF', '44C7', '44D1'];
+const HISTORY = ['44B7', '44B8', '44BC', '44BF', '44C7', '44D1', '4B52'];
 const HEALTH = ['44BD', '4C78', '44C0', '44C2'];
 
 module.exports = { records, variants, LIVE, HISTORY, HEALTH };

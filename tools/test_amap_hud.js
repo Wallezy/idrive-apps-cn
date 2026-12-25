@@ -15,7 +15,7 @@ try {
 }
 const src = fs.readFileSync(path.join(app, 'src/xu_amap_hud.js'), 'utf8');
 const ui = fs.readFileSync(path.join(app, 'package/rhmiData/uiDescriptions/ID7/uiDescription.json'), 'utf8');
-assert(!/xahDebugLog|toggle_log|someip_probe|bmw_captures/.test(src + ui));
+assert(!/xahDebugLog|toggle_log|someip_probe|bmw_captures|toggle_screenshots|xahScreenshots/.test(src + ui));
 const manifest = require('./oap_link').readManifest(app);
 for (const match of src.matchAll(/require\('(\.\/[^']+)'\)/g)) {
     assert(manifest.modules.includes('src/' + match[1].slice(2)), 'unlinked module ' + match[1]);
@@ -48,6 +48,7 @@ function render(status) {
 assert(render(null).includes('未连接'));
 assert.strictEqual(uiValues.xahEnable, false);
 assert(render({ enabled: false }).includes('已关闭'));
+assert(render({ enabled: true, reverse: true }).includes('倒车'));
 assert(render({ enabled: true, hud_target: 'unsupported' }).includes('800×480'));
 assert(render({ enabled: true, hud_blocked: true }).includes('自动恢复'));
 assert(!render({ enabled: true, hud_connected: true }).includes('自动恢复'));
@@ -75,3 +76,11 @@ assert.strictEqual(lifecycle.ambient, 'restore');
 status(null);
 assert.deepStrictEqual(standing, [false, true, false]);
 assert.deepStrictEqual(subscriptions, ['speed', 'rpm', 'ambient']);
+
+const sent = [];
+const panelSocket = { _daemonStatus: active, _sock: { write(line) { sent.push(JSON.parse(line)); } } };
+prototype._sendCmd.call(panelSocket, { cmd: 'reverse', active: true });
+prototype._sendCmd.call(panelSocket, { cmd: 'powertrain', rpm: 800 });
+panelSocket._daemonStatus = { enabled: false };
+prototype._sendCmd.call(panelSocket, { cmd: 'reverse', active: false });
+assert.deepStrictEqual(sent, [{ cmd: 'reverse', active: true }]);

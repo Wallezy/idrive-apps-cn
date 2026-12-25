@@ -3,7 +3,7 @@
   "requires": {
     "mgu-deploy": "0.8.28",
     "cluster-render": "0.9.0",
-    "xu-amap-hud": "0.8.1"
+    "xu-amap-hud": "0.8.4"
   },
   "uninstallable": true,
   "mguHmi": [

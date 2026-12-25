@@ -21,6 +21,8 @@ class Reader {
         this.lastGood = 0;
         this.lastError = '';
         this.attempts = {};
+        // Per reader, independent of page refreshes and never persisted to the snapshot.
+        this.optionalRetryAt = {};
         this.wanted = [];
         this.cursor = 0;
         this.lastSave = 0;
@@ -42,14 +44,29 @@ class Reader {
     async init() {
         this.diag = new ReadOnlyDiag(this.ctx.signals, this.ctx.log, { gapMs: 120, silentAfter: 8 });
         await this.diag.init();
+        this.initialized = true;
+        this.startIfVisible();
+    }
+
+    // One subscription per app. Drop the polling timer off-screen and avoid
+    // starting a second pump if the user reopens during a pending read.
+    startIfVisible() {
+        if (!this.initialized || !this.visible || this.running) return;
         this.running = true;
-        this.pump().catch((e) => this.ctx.log.error('DPF reader: ' + e));
+        this.pump().then(() => {
+            this.running = false;
+            this.startIfVisible();
+        }, (e) => {
+            this.running = false;
+            this.ctx.log.error('DPF reader: ' + e);
+        });
     }
 
     setVisible(on) {
         this.visible = !!on;
         if (on && this.diag) this.diag.wake(0x12);
         if (!on && this.diag) this.diag.cancel();
+        this.startIfVisible();
     }
 
     setWanted(ids) {
@@ -79,13 +96,25 @@ class Reader {
         this.current = '';
     }
 
+    eligible(did, now) {
+        const meta = C.records[did];
+        return (!meta.variant || meta.variant === this.variantName) && now >= (this.optionalRetryAt[did] || 0);
+    }
+
     async read(did) {
         did = String(did).toUpperCase();
         if (!C.records[did] || !/^[0-9A-F]{4}$/.test(did)) throw new Error('Not an allowed DPF read identifier');
-        if (!this.supported || (C.records[did].variant && C.records[did].variant !== this.variantName)) return;
+        if (!this.supported || !this.eligible(did, Date.now())) return;
         this.current = did;
         this.attempts[did] = Date.now();
-        const uds = await this.diag.read(0x12, parseInt(did, 16), 1800);
+        const optional = C.records[did].optional;
+        let uds;
+        try {
+            uds = await this.diag.read(0x12, parseInt(did, 16), 1800);
+        } catch (e) {
+            if (!optional) throw e;
+            uds = null;
+        }
         const got = D.decode(did, uds);
         if (got.ok) {
             const rec = { ok: true, value: got.value, raw: got.raw, bytes: got.bytes, at: Date.now(), cached: false };
@@ -100,7 +129,12 @@ class Reader {
             }
         } else {
             const error = !uds ? 'No response' : uds[0] === 0x7F ? 'NRC ' + Number(uds[2]).toString(16).toUpperCase() : got.error;
-            this.lastError = did + ': ' + error;
+            if (optional) {
+                // Request out of range: this DDE software does not offer the channel.
+                // A timeout or invalid reply is transient. Keep polling the normal channels.
+                const unsupported = uds && uds[0] === 0x7F && uds[1] === 0x22 && uds[2] === 0x31;
+                this.optionalRetryAt[did] = unsupported ? Infinity : Date.now() + 60000;
+            } else this.lastError = did + ': ' + error;
             if (this.records[did] && this.records[did].ok) this.records[did].error = error;
             else this.records[did] = { ok: false, error, value: null, at: 0, cached: false };
         }
@@ -117,9 +151,8 @@ class Reader {
     }
 
     async pump() {
-        while (this.running) {
-            const active = this.visible && this.ctx.settings.get('demo') !== 'on';
-            if (!active || !this.diag || !this.diag.available || !this.diag.ready) { await sleep(250); continue; }
+        while (this.visible) {
+            if (this.ctx.settings.get('demo') === 'on' || !this.diag.available || !this.diag.ready) { await sleep(250); continue; }
             if (!this.checked) {
                 if (!this.attempts.F150 || Date.now() - this.attempts.F150 > 5000) {
                     this.busy = true;
@@ -152,7 +185,7 @@ class Reader {
         for (let i = 0; i < n; i++) {
             const index = (this.cursor + i) % n;
             const did = this.wanted[index];
-            if (C.records[did].variant && C.records[did].variant !== this.variantName) continue;
+            if (!this.eligible(did, now)) continue;
             const interval = C.records[did].live ? liveMs : 30000;
             if (now - (this.attempts[did] || 0) >= interval) {
                 this.cursor = (index + 1) % n;

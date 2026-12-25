@@ -82,6 +82,8 @@ bool ClusterRenderClient::tryConnect(int64_t nowMs) {
     ::setsockopt(s, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof(one));
 #endif
 
+    int sndBuf = 2 * 1024 * 1024;
+    ::setsockopt(s, SOL_SOCKET, SO_SNDBUF, &sndBuf, sizeof(sndBuf));
     struct sockaddr_un addr{};
     addr.sun_family = AF_UNIX;
     if (socketPath_.size() >= sizeof(addr.sun_path)) {
@@ -151,6 +153,7 @@ void ClusterRenderClient::readIncoming() {
         if (type == kMsgJson) {
             std::string body(reinterpret_cast<const char*>(&inBuf_[off + 5]), len - 1);
             handleJsonEvent(body);
+            if (fd_ < 0) return; // A changed target size invalidates the input buffer.
         }
         off += 4 + len;
     }
@@ -167,6 +170,11 @@ void ClusterRenderClient::handleJsonEvent(const std::string& json) {
         needFullUpload_ = true;
     } else if (ev == "target") {
         if (ready_ && extractJsonStr(json, "target") == "hud") {
+            const std::string size = extractJsonStr(json, "size");
+            if (!size.empty() && size != "800x480") {
+                closeSocket();
+                return;
+            }
             hudTargetState_ = extractJsonStr(json, "state");
         }
     } else if (ev == "layer") {

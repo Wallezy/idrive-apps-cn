@@ -508,6 +508,14 @@
   ],
   "dpf_monitor": [
     {
+      "version": "0.5.2",
+      "changes": [
+        "按历史周期比较再生间隔，区分原始和修正压差。"
+      ],
+      "upstreamVersion": "0.5.1",
+      "cnRevision": 1
+    },
+    {
       "version": "0.5.1",
       "changes": [
         "新增运动仪表、积碳趋势和再生状态页面。"
@@ -757,6 +765,14 @@
     }
   ],
   "ambient_config": [
+    {
+      "version": "2.8.35",
+      "changes": [
+        "灯光无响应时，记录仍有响应的模块，便于排查。"
+      ],
+      "upstreamVersion": "2.8.34",
+      "cnRevision": 1
+    },
     {
       "version": "2.8.34",
       "changes": [
@@ -1766,6 +1782,15 @@
   ],
   "live_adjustments": [
     {
+      "version": "0.9.33",
+      "changes": [
+        "显示 MHD 程序名称和各档燃料、功率。",
+        "读取排气阀与程序状态，改善不支持 MHD 阀门控制时的处理。"
+      ],
+      "upstreamVersion": "0.9.32",
+      "cnRevision": 1
+    },
+    {
       "version": "0.9.31",
       "changes": [
         "改善诊断休眠和动态中文显示，保留驻车保护。"
@@ -1876,6 +1901,16 @@
   ],
   "live_data": [
     {
+      "version": "1.2.28",
+      "changes": [
+        "支持记录实时数据并手动导出 CSV。",
+        "扫描控制单元时去除重复爆震计数。",
+        "可选发动机直连读取，默认关闭。"
+      ],
+      "upstreamVersion": "1.2.27",
+      "cnRevision": 1
+    },
+    {
       "version": "1.2.26",
       "changes": [
         "改善本次行程统计、爆震及失火读数。"
@@ -1980,6 +2015,15 @@
     }
   ],
   "redline": [
+    {
+      "version": "2.2.9",
+      "changes": [
+        "改善转向灯同步和盲区提示。",
+        "抬头显示可同时显示时间和车外温度。"
+      ],
+      "upstreamVersion": "2.2.8",
+      "cnRevision": 1
+    },
     {
       "version": "2.2.6",
       "upstreamVersion": "2.2.5",
@@ -2111,6 +2155,14 @@
     }
   ],
   "service": [
+    {
+      "version": "1.7.15",
+      "changes": [
+        "长时间加油合并为一条记录。"
+      ],
+      "upstreamVersion": "1.7.14",
+      "cnRevision": 1
+    },
     {
       "version": "1.7.14",
       "changes": [
@@ -2632,6 +2684,15 @@
   ],
   "xu_amap_hud": [
     {
+      "version": "0.8.4",
+      "changes": [
+        "显示中控分辨率和倒车暂停状态。",
+        "关闭额外仪表时仍可接收倒车信号。"
+      ],
+      "upstreamVersion": "0.8.3",
+      "cnRevision": 1
+    },
+    {
       "version": "0.8.1",
       "changes": [
         "支持高德导航转向、车道和红绿灯提示。",
@@ -2642,6 +2703,15 @@
     }
   ],
   "xu-amap-hud": [
+    {
+      "version": "0.8.4",
+      "changes": [
+        "适配多种中控分辨率和夜间分屏。",
+        "倒车信号生效时暂停，抓帧繁忙时自动降频。"
+      ],
+      "upstreamVersion": "0.8.3",
+      "cnRevision": 1
+    },
     {
       "version": "0.8.1",
       "changes": [

@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.9.33",
+    "upstreamVersion": "0.9.32",
+    "cnRevision": 1,
+    "changes": [
+      "显示 MHD 程序名称和各档燃料、功率。",
+      "读取排气阀与程序状态，改善不支持 MHD 阀门控制时的处理。"
+    ]
+  },
+  {
     "version": "0.9.31",
     "upstreamVersion": "0.9.30",
     "cnRevision": 1,

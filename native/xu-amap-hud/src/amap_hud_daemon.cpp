@@ -253,16 +253,31 @@ public:
         ::unlink("/dev/shm/xu-amap-hud/snap.rgb");
     }
 
+    int detectedRawW() const { return rawW_; }
+    int detectedRawH() const { return rawH_; }
+
     bool pollFrame(int fps, bool cardsInstalled, bool activeNavScene, std::vector<uint8_t>& outRgba1920, int64_t nowMs) {
-        int effectiveFps = activeNavScene ? std::clamp(fps, 2, cardsInstalled ? 2 : 6) : 1;
-        int intervalMs = std::max(180, 1000 / std::max(1, effectiveFps));
-        if (consecutiveFail_ >= 3) {
-            intervalMs = std::max(intervalMs, 2000); // gentle backoff if Weston display is blank/transitioning
+        int effectiveFps = activeNavScene ? std::clamp(fps, 2, cardsInstalled ? 2 : 4) : 1;
+        int intervalMs = activeNavScene ? std::max(250, 1000 / std::max(1, effectiveFps)) : 1200;
+        if (lastGrabElapsedMs_ > 320) {
+            intervalMs = std::max(intervalMs, 1500);
+        } else if (lastGrabElapsedMs_ > 180) {
+            intervalMs = std::max(intervalMs, 750);
+        }
+        if (consecutiveFail_ >= 2) {
+            intervalMs = std::max(intervalMs, 2500); // gentle backoff if Weston display is blank/transitioning
         }
         if (nowMs - lastShmGrabMs_ < intervalMs) return false;
-        lastShmGrabMs_ = nowMs;
-        if (cardsInstalled && hud_policy::grabbing("/proc")) return false;
+        // Respect another capture client, including Cards Pro and legacy services.
+        if (hud_policy::grabbing("/proc")) {
+            lastShmGrabMs_ = nowMs;
+            return false;
+        }
+        int64_t g0 = monoMs();
         bool ok = grabSingleShmRgb(outRgba1920);
+        int64_t g1 = monoMs();
+        lastGrabElapsedMs_ = g1 - g0;
+        lastShmGrabMs_ = g1;
         if (ok) {
             consecutiveFail_ = 0;
         } else {
@@ -295,13 +310,13 @@ private:
 
         int st = 0;
         int waitedMs = 0;
-        while (waitedMs < 1500) {
+        while (waitedMs < 1200) {
             pid_t r = ::waitpid(c, &st, WNOHANG);
             if (r == c) break;
             ::usleep(5000);
             waitedMs += 5;
         }
-        if (waitedMs >= 1500) {
+        if (waitedMs >= 1200) {
             ::kill(-c, SIGKILL);
             ::waitpid(c, &st, 0);
             ::unlink(shmFile);
@@ -313,16 +328,16 @@ private:
         }
 
         struct stat sb{};
-        if (::stat(shmFile, &sb) != 0) return false;
-        int detectedBpp = 0;
-        if (sb.st_size == (off_t)kW * kH * 3) detectedBpp = 3;
-        else if (sb.st_size == (off_t)kW * kH * 4) detectedBpp = 4;
-        else {
+        if (::stat(shmFile, &sb) != 0 || sb.st_size <= 0) {
+            ::unlink(shmFile);
+            return false;
+        }
+        int srcW = 0, srcH = 0, detectedBpp = 0;
+        if (!AmapVisionDetector::inferRawFrameDimensions((uint64_t)sb.st_size, srcW, srcH, detectedBpp)) {
             ::unlink(shmFile);
             return false;
         }
 
-        bpp_ = detectedBpp;
         rawBuf_.resize((size_t)sb.st_size);
         FILE* f = std::fopen(shmFile, "rb");
         if (!f) {
@@ -331,41 +346,48 @@ private:
         }
         size_t rd = std::fread(rawBuf_.data(), 1, rawBuf_.size(), f);
         std::fclose(f);
+        ::unlink(shmFile);
         if (rd != rawBuf_.size()) {
-            ::unlink(shmFile);
             return false;
         }
 
-        ::unlink(shmFile);
-
+        if (bpp_ != detectedBpp) {
+            swapLocked_ = false;
+            swapRB_ = detectedBpp == 4;
+        }
+        rawW_ = srcW;
+        rawH_ = srcH;
+        bpp_ = detectedBpp;
         if (detectedBpp == 4 && !swapLocked_) {
-            // Weston/Winston 4-byte raw surface on BMW MGU (`x86_64` little-endian DRM `XRGB8888`/`ARGB8888`)
-            // stores B, G, R, 0xFF in memory.
+            // Native XRGB8888 stores B, G, R, X in little-endian order.
             swapRB_ = true;
         }
-        convertRawToRgba(rawBuf_.data(), detectedBpp, swapRB_, outRgba);
+        if (srcW == kW && srcH == kH) {
+            convertRawToRgba(rawBuf_.data(), kW, kH, detectedBpp, swapRB_, outRgba);
+        } else {
+            convertRawToRgba(rawBuf_.data(), srcW, srcH, detectedBpp, swapRB_, srcRgbaBuf_);
+            AmapVisionDetector::normalizeRgbaTo1920x720(srcRgbaBuf_.data(), srcW, srcH, outRgba);
+        }
         framesRead_++;
         return true;
     }
 
-    static void convertRawToRgba(const uint8_t* src, int bpp, bool swapRB, std::vector<uint8_t>& outRgba) {
-        outRgba.resize((size_t)kW * kH * 4);
+    static void convertRawToRgba(const uint8_t* src, int w, int h, int bpp, bool swapRB, std::vector<uint8_t>& outRgba) {
+        const size_t npx = (size_t)w * (size_t)h;
+        outRgba.resize(npx * 4);
         if (bpp == 3) {
             const uint8_t* s = src;
             uint8_t* d = outRgba.data();
-            size_t npx = (size_t)kW * kH;
             for (size_t i = 0; i < npx; ++i, s += 3, d += 4) {
                 d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = 255;
             }
         } else if (!swapRB) {
-            std::memcpy(outRgba.data(), src, (size_t)kW * kH * 4);
+            std::memcpy(outRgba.data(), src, npx * 4);
             uint8_t* d = outRgba.data();
-            size_t npx = (size_t)kW * kH;
             for (size_t i = 0; i < npx; ++i) d[i * 4 + 3] = 255;
         } else {
             const uint32_t* s32 = reinterpret_cast<const uint32_t*>(src);
             uint32_t* d32 = reinterpret_cast<uint32_t*>(outRgba.data());
-            size_t npx = (size_t)kW * kH;
             for (size_t i = 0; i < npx; ++i) {
                 uint32_t v = s32[i];
                 // Little-endian `[B, G, R, A]` (`0xAABBGGRR`) -> `[R, G, B, 0xFF]` (`0xFFBBGGRR` swapped R<->B):
@@ -374,13 +396,17 @@ private:
         }
     }
 
+    int rawW_ = 0;
+    int rawH_ = 0;
     int bpp_ = 4;
     bool swapRB_ = true;
     bool swapLocked_ = false;
     int consecutiveFail_ = 0;
     uint64_t framesRead_ = 0;
     int64_t lastShmGrabMs_ = 0;
+    int64_t lastGrabElapsedMs_ = 0;
     std::vector<uint8_t> rawBuf_;
+    std::vector<uint8_t> srcRgbaBuf_;
 };
 
 // Lookup group GID directly from `/etc/group` (avoids glibc NSS `getgrnam` dlopen in static binaries!)
@@ -626,6 +652,9 @@ int main(int argc, char** argv) {
     };
 
     bool hudBlocked = false;
+    bool reverse = false;
+    bool reverseSignal = false;
+    int64_t reverseSignalMs = 0;
     bool cardsInstalled = false;
     int64_t nextCheckMs = 0;
     auto computeAmbientTarget = [&]() -> const char* {
@@ -661,13 +690,13 @@ int main(int argc, char** argv) {
             if (c == '"') safeSavedAmb.push_back('\'');
             else if (c != '\n' && c != '\r' && c != '\\') safeSavedAmb.push_back(c);
         }
-        char buf[2400];
+        char buf[2560];
         std::snprintf(
             buf, sizeof(buf),
-            "{\"ev\":\"status\",\"version\":\"0.8.1\",\"enabled\":%s,\"show_turn\":%s,"
+            "{\"ev\":\"status\",\"version\":\"0.8.4\",\"enabled\":%s,\"show_turn\":%s,"
             "\"show_light\":%s,\"show_cam\":%s,\"show_overspeed\":%s,\"show_tach\":%s,\"show_pedals\":%s,\"show_temps\":%s,"
             "\"ambient_sync\":%s,\"ambient_state\":\"%s\",\"saved_ambient\":\"%s\",\"hud_blocked\":%s,\"offset_x\":%d,\"offset_y\":%d,\"fps\":%d,"
-            "\"capture_mode\":\"%s\",\"hud_connected\":%s,\"hud_target\":\"%s\","
+            "\"capture_mode\":\"%s\",\"cid_res\":\"%dx%d\",\"reverse\":%s,\"hud_connected\":%s,\"hud_target\":\"%s\","
             "\"scene\":\"%s\",\"turn_dist\":%d,\"lights\":\"%s\",\"cam_limit\":%d,\"cam_dist\":%d,"
             "\"int_active\":%s,\"int_avg\":%d,\"int_rem\":%d,\"ball_over\":%s,"
             "\"car_speed\":%d,\"speed_src\":\"%s\",\"rpm\":%d,\"gear\":\"%s\",\"throttle\":%d,\"brake\":%d,\"autohold\":%s,\"oil_c\":%d,\"coolant_c\":%d,\"lat_mg\":%d,\"lon_mg\":%d,\"overspeed\":%s,"
@@ -685,8 +714,9 @@ int main(int argc, char** argv) {
             ambState,
             safeSavedAmb.c_str(),
             hudBlocked ? "true" : "false",
-            cfg.offsetX, cfg.offsetY, cardsInstalled ? 2 : std::min(6, cfg.captureFps),
-            grabber.modeName(),
+            cfg.offsetX, cfg.offsetY, cardsInstalled ? 2 : std::min(4, cfg.captureFps),
+            grabber.modeName(), grabber.detectedRawW(), grabber.detectedRawH(),
+            reverse ? "true" : "false",
             hudClient.isConnected() ? "true" : "false",
             hudClient.hudTargetState().c_str(),
             sceneNames[(int)hudState.mode],
@@ -811,6 +841,10 @@ int main(int argc, char** argv) {
                 savedAmbientJson.clear();
                 ::unlink(ambientBackupPath.c_str());
             }
+            else if (cmd == "reverse") {
+                reverseSignal = getJsonBool(line, "active", false);
+                reverseSignalMs = now;
+            }
             else if (cmd == "car_speed") {
                 int sp = getJsonInt(line, "kmh", -1);
                 if (sp >= 0 && sp <= 330) {
@@ -895,7 +929,11 @@ int main(int argc, char** argv) {
             cardsInstalled = ::access("/var/opt/carplay-cards-pro/current/dashboard_cards.js", F_OK) == 0;
             nextCheckMs = now + 500;
         }
-        const bool active = ready && !hudBlocked;
+        // The dedicated signal also reaches us when telemetry is disabled.
+        // Older controls only send gear in their powertrain samples.
+        reverse = reverseSignalMs && now - reverseSignalMs <= 5000
+            ? reverseSignal : liveSomeipGear[0] == 'R' && now - liveSomeipGearMs <= 60000;
+        const bool active = ready && !hudBlocked && !reverse;
         if (!active && running) {
             grabber.stop();
             clearDisplay();
@@ -915,7 +953,7 @@ int main(int argc, char** argv) {
             continue;
         }
 
-        // Probe once per second when idle. Share capture bandwidth with Cards Pro during navigation.
+        // Share capture bandwidth with Cards Pro during navigation.
         bool activeNavScene = (hudState.mode == SceneMode::AmapNavigating || hudState.mode == SceneMode::AmapCruise);
         bool gotNewFrame = grabber.pollFrame(cfg.captureFps, cardsInstalled, activeNavScene, rgba1920, now);
         if (gotNewFrame) lastFrameMs = now;

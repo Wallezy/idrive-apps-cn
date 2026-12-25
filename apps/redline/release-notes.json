@@ -1,5 +1,14 @@
 [
   {
+    "version": "2.2.9",
+    "upstreamVersion": "2.2.8",
+    "cnRevision": 1,
+    "changes": [
+      "改善转向灯同步和盲区提示。",
+      "抬头显示可同时显示时间和车外温度。"
+    ]
+  },
+  {
     "version": "2.2.6",
     "upstreamVersion": "2.2.5",
     "cnRevision": 1,

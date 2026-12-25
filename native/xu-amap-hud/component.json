@@ -1,7 +1,7 @@
 {
   "id": "xu-amap-hud",
   "kind": "tool",
-  "version": "0.8.1",
+  "version": "0.8.4",
   "title": "Amap CarPlay HUD Service",
   "description": "Low-latency C++17 CarPlay Amap HUD service (traffic light countdowns, speed-limit camera alerts, turn + lane card)",
   "files": [

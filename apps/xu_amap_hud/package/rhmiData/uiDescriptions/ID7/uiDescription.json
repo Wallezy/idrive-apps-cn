@@ -23,7 +23,7 @@
             "Focusable": { "value": 0, "type": "UInt" }
           },
           "rows": [
-            { "Text": { "value": "高德增强 HUD v0.8.1", "type": "Text" } }
+            { "Text": { "value": "高德增强 HUD v0.8.4", "type": "Text" } }
           ]
         },
         "21": {

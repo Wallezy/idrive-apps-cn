@@ -2105,3 +2105,27 @@ Waiting for measured soot history	等待碳烟实测历史
 Waiting for regeneration to start	等待再生开始
 Waiting for the engine to start regeneration	等待发动机开始再生
 See DDE variant in Settings	请在设置中查看 DDE 型号
+Corrected DPF differential pressure	颗粒捕集器修正压差
+Mean soot at regeneration start	再生开始时的平均积碳量
+AVERAGE REACHED	已达平均间隔
+BELOW AVERAGE	低于平均间隔
+Reading unavailable	读数不可用
+Average interval reached	已达平均间隔
+Avg. soot at start	开始时平均积碳量
+Compare intervals	对比再生间隔
+Corrected differential pressure	修正压差
+Corrected pressure	修正压力
+DPF pressure diff.	颗粒捕集器压差
+Distance and engine running time	里程和发动机运行时间
+Distance compared with past cycles	对比历史再生周期的里程
+Engine-corrected differential pressure	发动机修正压差
+Historical comparison only · start time unknown	仅对比历史数据，开始时间未知
+Pressure below zero · check sensor readings	压差为负，请检查传感器读数
+Raw differential pressure	原始压差
+Raw pressure	原始压力
+Raw pressure diff.	原始压差
+Time based on average speed this cycle	按本周期平均速度估算时间
+To average interval	距平均间隔
+Waiting for a reliable average speed	等待有效平均速度
+Time based on average speed	根据平均速度计算时间
+km covered	公里已行驶

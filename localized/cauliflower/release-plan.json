@@ -1,15 +1,15 @@
 {
   "ambient_config": {
-    "upstreamVersion": "2.8.33",
-    "releaseVersion": "2.8.34",
+    "upstreamVersion": "2.8.34",
+    "releaseVersion": "2.8.35",
     "cnRevision": 1,
     "title": "氛围灯设置",
     "description": "自定义氛围灯颜色、亮度与动画，按驾驶模式切换。 简体中文界面，支持在线更新。",
     "englishDescription": "Ambient config with Chinese menus and status text.",
     "changes": [
-      "改善 SP21 灯光识别、原厂控制让位和驻车状态检查。"
+      "灯光无响应时，记录仍有响应的模块，便于排查。"
     ],
-    "upstreamCommit": "d7f8b928ddc421ab8d940d7e03277fcf6dfe54e0"
+    "upstreamCommit": "1afb5499bccd968316d2d3dd4ce611c4bb9fe83b"
   },
   "brake_test": {
     "upstreamVersion": "1.5.35",
@@ -108,53 +108,56 @@
     "upstreamCommit": "d7f8b928ddc421ab8d940d7e03277fcf6dfe54e0"
   },
   "live_adjustments": {
-    "upstreamVersion": "0.9.30",
-    "releaseVersion": "0.9.31",
+    "upstreamVersion": "0.9.32",
+    "releaseVersion": "0.9.33",
     "cnRevision": 1,
     "title": "发动机设置",
     "description": "控制排气阀门；兼容车辆可使用 BM3、MHD 设置及实验性 xDrive 功能。 简体中文界面，支持在线更新。",
     "englishDescription": "Engine Config with Chinese menus and status text.",
     "changes": [
-      "改善诊断休眠和动态中文显示，保留驻车保护。"
+      "显示 MHD 程序名称和各档燃料、功率。",
+      "读取排气阀与程序状态，改善不支持 MHD 阀门控制时的处理。"
     ],
-    "upstreamCommit": "d7f8b928ddc421ab8d940d7e03277fcf6dfe54e0"
+    "upstreamCommit": "1afb5499bccd968316d2d3dd4ce611c4bb9fe83b"
   },
   "live_data": {
-    "upstreamVersion": "1.2.25",
-    "releaseVersion": "1.2.26",
+    "upstreamVersion": "1.2.27",
+    "releaseVersion": "1.2.28",
     "cnRevision": 1,
     "title": "实时数据",
     "description": "自定义车辆数据页面，查看行程、信号与控制单元信息。 简体中文界面，支持在线更新。",
     "englishDescription": "Live Data with Chinese menus and status text.",
     "changes": [
-      "改善本次行程统计、爆震及失火读数。"
+      "支持记录实时数据并手动导出 CSV。",
+      "扫描控制单元时去除重复爆震计数。",
+      "可选发动机直连读取，默认关闭。"
     ],
-    "upstreamCommit": "d7f8b928ddc421ab8d940d7e03277fcf6dfe54e0"
+    "upstreamCommit": "1afb5499bccd968316d2d3dd4ce611c4bb9fe83b"
   },
   "redline": {
-    "upstreamVersion": "2.2.5",
-    "releaseVersion": "2.2.6",
+    "upstreamVersion": "2.2.8",
+    "releaseVersion": "2.2.9",
     "cnRevision": 1,
     "title": "换挡转速",
     "description": "显示转速、挡位与换挡提示，支持 HUD 样式设置。 简体中文界面，支持在线更新。",
     "englishDescription": "Redline with Chinese menus and status text.",
     "changes": [
-      "抬头显示支持进气温度，改善启动时的提示。",
-      "退出换挡转速应用时立即释放抬头显示，避免持续占用导航显示。"
+      "改善转向灯同步和盲区提示。",
+      "抬头显示可同时显示时间和车外温度。"
     ],
-    "upstreamCommit": "d7f8b928ddc421ab8d940d7e03277fcf6dfe54e0"
+    "upstreamCommit": "1afb5499bccd968316d2d3dd4ce611c4bb9fe83b"
   },
   "service": {
-    "upstreamVersion": "1.7.13",
-    "releaseVersion": "1.7.14",
+    "upstreamVersion": "1.7.14",
+    "releaseVersion": "1.7.15",
     "cnRevision": 1,
     "title": "保养信息",
     "description": "查看车辆保养项目、剩余里程与到期信息。 简体中文界面，支持在线更新。",
     "englishDescription": "Service with Chinese menus and status text.",
     "changes": [
-      "改善车机休眠时的诊断处理和动态中文显示。"
+      "长时间加油合并为一条记录。"
     ],
-    "upstreamCommit": "d7f8b928ddc421ab8d940d7e03277fcf6dfe54e0"
+    "upstreamCommit": "1afb5499bccd968316d2d3dd4ce611c4bb9fe83b"
   },
   "warmup": {
     "upstreamVersion": "1.12.15",

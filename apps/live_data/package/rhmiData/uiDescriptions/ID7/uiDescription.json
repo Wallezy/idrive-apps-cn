@@ -505,6 +505,28 @@
     },
     "20": {
      "type": "checkBox",
+     "name": "SET_DIRECTLINK",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 2,
+       "type": "UInt"
+      }
+     },
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_LIVE_DATA_SET_DIRECTLINK",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "21": {
+     "type": "checkBox",
      "name": "SET_DETAILS",
      "properties": {
       "Visible": {
@@ -525,7 +547,7 @@
       }
      ]
     },
-    "21": {
+    "22": {
      "type": "checkBox",
      "name": "SET_ADVANCED",
      "properties": {
@@ -547,7 +569,7 @@
       }
      ]
     },
-    "22": {
+    "23": {
      "type": "checkBox",
      "name": "SET_HUNTER",
      "properties": {
@@ -569,7 +591,7 @@
       }
      ]
     },
-    "23": {
+    "24": {
      "type": "dropDownMenu",
      "name": "SET_HUNTERLABEL",
      "rows": [
@@ -633,7 +655,7 @@
       }
      }
     },
-    "24": {
+    "25": {
      "type": "dropDownMenu",
      "name": "SET_HUNTERWINDOW",
      "rows": [
@@ -667,7 +689,7 @@
       }
      }
     },
-    "25": {
+    "26": {
      "type": "dropDownMenu",
      "name": "SET_HUNTERSPEED",
      "rows": [
@@ -695,7 +717,7 @@
       }
      }
     },
-    "26": {
+    "27": {
      "type": "checkBox",
      "name": "SET_HUNTERNOISY",
      "properties": {
@@ -717,7 +739,7 @@
       }
      ]
     },
-    "27": {
+    "28": {
      "type": "dropDownMenu",
      "name": "SET_THEME",
      "rows": [
@@ -757,7 +779,7 @@
       }
      }
     },
-    "28": {
+    "29": {
      "type": "dropDownMenu",
      "name": "SET_LAYOUT",
      "rows": [
@@ -785,7 +807,7 @@
       }
      }
     },
-    "29": {
+    "30": {
      "type": "dropDownMenu",
      "name": "SET_RENDERER",
      "rows": [
@@ -813,7 +835,7 @@
       }
      }
     },
-    "30": {
+    "31": {
      "type": "dropDownMenu",
      "name": "SET_DEMO",
      "rows": [
@@ -847,7 +869,7 @@
       }
      }
     },
-    "31": {
+    "32": {
      "type": "dropDownMenu",
      "name": "SET_PRESSUREUNIT",
      "rows": [
@@ -881,7 +903,7 @@
       }
      }
     },
-    "32": {
+    "33": {
      "type": "dropDownMenu",
      "name": "SET_TORQUEUNIT",
      "rows": [
@@ -909,7 +931,7 @@
       }
      }
     },
-    "33": {
+    "34": {
      "type": "dropDownMenu",
      "name": "SET_POWERUNIT",
      "rows": [
@@ -943,7 +965,7 @@
       }
      }
     },
-    "34": {
+    "35": {
      "type": "dropDownMenu",
      "name": "SET_DISTUNIT",
      "rows": [
@@ -971,7 +993,7 @@
       }
      }
     },
-    "35": {
+    "36": {
      "type": "dropDownMenu",
      "name": "SET_VOLUMEUNIT",
      "rows": [
@@ -1005,7 +1027,7 @@
       }
      }
     },
-    "36": {
+    "37": {
      "type": "dropDownMenu",
      "name": "SET_LAMBDAAS",
      "rows": [
@@ -1033,7 +1055,7 @@
       }
      }
     },
-    "37": {
+    "38": {
      "type": "button",
      "name": "CN_CREDITS",
      "properties": {
@@ -1059,7 +1081,7 @@
       }
      ]
     },
-    "38": {
+    "39": {
      "type": "button",
      "name": "REPO_CREDITS",
      "properties": {
@@ -1085,7 +1107,7 @@
       }
      ]
     },
-    "39": {
+    "40": {
      "type": "title",
      "name": "SETTINGS_TITLE",
      "rows": [

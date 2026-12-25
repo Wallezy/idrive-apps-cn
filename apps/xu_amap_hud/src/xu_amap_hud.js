@@ -1,6 +1,6 @@
 'use strict';
 const APP_ID = 'xu_amap_hud';
-const VERSION = '0.8.1';
+const VERSION = '0.8.4';
 const fs = require('fs');
 const net = require('net');
 const { HudClaim } = require('./hud_claim.js');
@@ -43,7 +43,7 @@ const POWERTRAIN_IFACES = [
     { iface: 'de.bmw.infotainment.vehicle.CDS',                           instance: '1', fields: ['statusEngineSpeed2', 'statusEngineTemperature'] },
     { iface: 'de.bmw.infotainment.vehicle.Vehicle',                       instance: '1', fields: ['displaycontrolEngineoil4'] },
     { iface: 'de.bmw.powertrain.Powertrain',                              instance: '1', fields: ['dataDisplayGearboxSecure', 'InformationVehicleDrive'] },
-    { iface: 'de.bmw.infrastructure.VehicleInformation',                  instance: '1', fields: ['DataPowerTrain2CRC', 'DataPowerTrain2', 'statusGearboxDrive', 'StatusReverseGear'] },
+    { iface: 'de.bmw.infrastructure.VehicleInformation',                  instance: '1', fields: ['DataPowerTrain2CRC', 'DataPowerTrain2', 'statusGearboxDrive'] },
     { iface: 'de.bmw.infotainment.misc.MDrive',                           instance: '1', fields: ['dataDisplayGearbox'] },
     { iface: 'de.bmw.powertrain.AcceleratorPedal',                        instance: '1', fields: ['AngleAcceleratorPedal'] },
     { iface: 'de.bmw.chassis.VehicleStabilizationManagement',             instance: '1', fields: ['StabilizationManagement', 'StandStillFunction'] },
@@ -362,10 +362,34 @@ class AmapHudControlApp extends OnlineApp {
 
         tryCandidate(0);
 
+        // Reverse has to suspend capture even when the optional gauges are off.
+        const onReverse = (sample) => {
+            const value = sample && sample.statusGearBackwards;
+            if (value === 2 || value === 'RUECKWAERTSGANG') this._reverseActive = true;
+            else if (value === 1 || value === 'KEIN_RUECKWAERTSGANG') this._reverseActive = false;
+            else return;
+            this._sendCmd({ cmd: 'reverse', active: this._reverseActive });
+            if (this._refreshGearAndPush) this._refreshGearAndPush(true);
+        };
+        Promise.resolve()
+            .then(() => someipBuilders.buildTypedProxy('de.bmw.infrastructure.VehicleInformation', '1'))
+            .then((proxy) => {
+                this._extraProxies.push(proxy);
+                return Promise.resolve(proxy.init()).then(() => proxy.waitUntilAvailable()).then(() => {
+                    const attr = proxy.StatusReverseGear;
+                    if (!attr || !attr.subscribe) return;
+                    return Promise.resolve(attr.subscribe(onReverse))
+                        .then(() => attr.getValue && attr.getValue().then(onReverse));
+                });
+            })
+            .catch(() => {});
 
         // Unconditionally push the latest in-car SOME/IP speed & powertrain every 1200ms (even when parked at 0 km/h
         // or cruising at constant speed where SOME/IP stops firing change events!).
         this._speedHeartbeat = setInterval(() => {
+            if (typeof this._reverseActive === 'boolean') {
+                this._sendCmd({ cmd: 'reverse', active: this._reverseActive });
+            }
             if (this._someipActive && this._lastSpeedKmh < 0 && this._speedAttr && typeof this._speedAttr.getValue === 'function') {
                 Promise.resolve(this._speedAttr.getValue()).then(onSpeedSample).catch(() => {});
             }
@@ -461,7 +485,7 @@ class AmapHudControlApp extends OnlineApp {
         };
 
         const resolveDetailedGear = () => {
-            if (this._reverseLampOn || this._canExplicitGear === 'R' || this._ptGearLabel === 'R' || this._infraGearLabel === 'R') {
+            if (this._reverseActive || this._reverseLampOn || this._canExplicitGear === 'R' || this._ptGearLabel === 'R' || this._infraGearLabel === 'R') {
                 return 'R';
             }
             if (this._canExplicitGear === 'P' || this._ptGearLabel === 'P' || this._infraGearLabel === 'P') {
@@ -709,15 +733,6 @@ class AmapHudControlApp extends OnlineApp {
                                     if (this._lastCoolantTempC <= -100 && typeof val.temperatureEngineDrive === 'number' && val.temperatureEngineDrive < 250) {
                                         this._lastCoolantTempC = Math.round(val.temperatureEngineDrive - 48);
                                     }
-                                }
-                            } else if (attrName === 'StatusReverseGear') {
-                                const rv = val && val.statusGearBackwards;
-                                if (rv === 2 || rv === 'RUECKWAERTSGANG') {
-                                    this._infraGearLabel = 'R';
-                                    pushPowertrain(true);
-                                } else if (this._infraGearLabel === 'R' && (rv === 1 || rv === 'KEIN_RUECKWAERTSGANG')) {
-                                    this._infraGearLabel = '';
-                                    pushPowertrain(true);
                                 }
                             } else if (attrName === 'AngleAcceleratorPedal') {
                                 let raw = null;
@@ -1368,7 +1383,7 @@ class AmapHudControlApp extends OnlineApp {
     }
 
     _sendCmd(obj) {
-        if (obj.cmd === 'powertrain' || obj.cmd === 'car_speed') {
+        if (obj.cmd === 'powertrain' || obj.cmd === 'car_speed' || obj.cmd === 'reverse') {
             const status = this._daemonStatus;
             if (!status || !status.enabled || !status.hud_connected || status.hud_blocked || status.paused) return;
             if (obj.cmd === 'powertrain' && !(status.show_tach || status.show_pedals || status.show_temps)) return;
@@ -1399,7 +1414,7 @@ class AmapHudControlApp extends OnlineApp {
         const s = this._daemonStatus;
         const online = !!s;
 
-        this._writeText(COMP_HEADER, '高德增强 HUD v0.8.1');
+        this._writeText(COMP_HEADER, '高德增强 HUD v' + VERSION);
         this._setSelected(COMP_ENABLE,    online && !!s.enabled);
         this._setSelected(COMP_TURN,      online ? !!s.show_turn : true);
         this._setSelected(COMP_LIGHT,     online ? !!s.show_light : true);
@@ -1423,6 +1438,7 @@ class AmapHudControlApp extends OnlineApp {
 
         let state = sceneText(s.scene);
         if (!s.enabled) state = '已关闭';
+        else if (s.reverse) state = '倒车中，已暂停';
         else if (s.hud_blocked) state = '其他应用正在使用 HUD，释放后自动恢复';
         else if (s.hud_target === 'unsupported') state = '需要 800×480 抬头显示';
         else if (!s.hud_connected) state = '等待仪表显示服务';
@@ -1451,9 +1467,10 @@ class AmapHudControlApp extends OnlineApp {
             COMP_LIVE,
             `实时: 车速 ${spdStr}${ptStr}${pedStr}${tempStr}${gBallStr}${distStr} | 红绿灯 [${s.lights}] | ${camStr} | 车道 ${s.lanes}${ambLabel}`
         );
+        const cid = s.cid_res && s.cid_res !== '0x0' ? ' | 中控 ' + s.cid_res : '';
         this._writeText(
             COMP_PERF,
-            `性能: 视觉识别 ${s.vision_ms} ms | CPU ${s.cpu_pct}% | 私有内存 ${s.anon_mb} MB | 模式 ${s.capture_mode}`
+            `性能: 视觉识别 ${s.vision_ms} ms | CPU ${s.cpu_pct}% | 私有内存 ${s.anon_mb} MB | 模式 ${s.capture_mode}${cid}`
         );
     }
 

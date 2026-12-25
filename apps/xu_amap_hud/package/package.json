@@ -1,6 +1,6 @@
 {
   "name": "xu_amap_hud",
-  "version": "0.8.1",
+  "version": "0.8.4",
   "description": "Real-time CarPlay Amap traffic light countdowns, speed-limit camera alerts (>+10% HUD flash, >+20% red ambient strip), and multi-lane turn card on BMW HUD.",
   "private": true,
   "main": "javascript/runner.js",

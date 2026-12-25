@@ -20,8 +20,8 @@
       "cnRevision": 1
     },
     "ambient_config": {
-      "version": "2.8.34",
-      "upstreamVersion": "2.8.33",
+      "version": "2.8.35",
+      "upstreamVersion": "2.8.34",
       "cnRevision": 1
     },
     "brake_test": {
@@ -65,23 +65,23 @@
       "cnRevision": 2
     },
     "live_adjustments": {
-      "version": "0.9.31",
-      "upstreamVersion": "0.9.30",
+      "version": "0.9.33",
+      "upstreamVersion": "0.9.32",
       "cnRevision": 1
     },
     "live_data": {
-      "version": "1.2.26",
-      "upstreamVersion": "1.2.25",
+      "version": "1.2.28",
+      "upstreamVersion": "1.2.27",
       "cnRevision": 1
     },
     "redline": {
-      "version": "2.2.6",
-      "upstreamVersion": "2.2.5",
+      "version": "2.2.9",
+      "upstreamVersion": "2.2.8",
       "cnRevision": 1
     },
     "service": {
-      "version": "1.7.14",
-      "upstreamVersion": "1.7.13",
+      "version": "1.7.15",
+      "upstreamVersion": "1.7.14",
       "cnRevision": 1
     },
     "warmup": {
@@ -125,8 +125,8 @@
       "cnRevision": 1
     },
     "dpf_monitor": {
-      "version": "0.5.1",
-      "upstreamVersion": "0.5.0",
+      "version": "0.5.2",
+      "upstreamVersion": "0.5.1",
       "cnRevision": 1
     },
     "rear_comfort": {
@@ -135,24 +135,24 @@
       "cnRevision": 1
     },
     "xu_amap_hud": {
-      "version": "0.8.1",
-      "upstreamVersion": "0.8.0",
+      "version": "0.8.4",
+      "upstreamVersion": "0.8.3",
       "cnRevision": 1
     },
     "xu-amap-hud": {
-      "version": "0.8.1",
-      "upstreamVersion": "0.8.0",
+      "version": "0.8.4",
+      "upstreamVersion": "0.8.3",
       "cnRevision": 1
     }
   },
   "selectiveSources": {
-    "cauliflower": "d7f8b928ddc421ab8d940d7e03277fcf6dfe54e0",
+    "cauliflower": "1afb5499bccd968316d2d3dd4ce611c4bb9fe83b",
     "themes": "bfecc14c23053159a461fe39f8977fa9686d66bf",
     "store_formal_core": "9dec538f529984af26528ca26baef6ccb17a4952",
     "metrics": "9738cefa18ad0e04a308b2c6628743607f562994",
     "iterio": "6fdadb9ce1586f7223a43f0f36da54b29e269948",
-    "alexp": "5a138ca8f6f11ae298f2d55d1901b49528dc6455",
-    "amap_hud": "5544d54a13a85255d6d18b2ec15472b4f2461a7f"
+    "alexp": "fa86a68652bbb6460ecd0482e66a8d9a4759ca5b",
+    "amap_hud": "8df504f2fd54da0d226929eac375745c3ee92aa9"
   },
   "preserved": [
     "CN fullscreen and map placement",
@@ -162,10 +162,10 @@
     "Cluster Metrics navigation cards"
   ],
   "selectiveUpstreamCommits": {
-    "cauliflower": "d7f8b928ddc421ab8d940d7e03277fcf6dfe54e0",
+    "cauliflower": "1afb5499bccd968316d2d3dd4ce611c4bb9fe83b",
     "metrics": "9738cefa18ad0e04a308b2c6628743607f562994",
     "iterio": "6fdadb9ce1586f7223a43f0f36da54b29e269948",
-    "alexp": "5a138ca8f6f11ae298f2d55d1901b49528dc6455"
+    "alexp": "fa86a68652bbb6460ecd0482e66a8d9a4759ca5b"
   },
   "excluded": [
     "external-statistics",

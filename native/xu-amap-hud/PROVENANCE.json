@@ -1,12 +1,12 @@
 {
   "repository": "https://github.com/HXYerror/bmw-amap-hud",
-  "commit": "5544d54a13a85255d6d18b2ec15472b4f2461a7f",
-  "tag": "v0.8.0",
+  "commit": "8df504f2fd54da0d226929eac375745c3ee92aa9",
+  "tag": "v0.8.3",
   "artifact": {
-    "name": "xu-amap-hud@0.8.0.tgz",
-    "size": 766481,
-    "sha256": "dc1d44f8594a864c950d7430dadc73ecd0a0733521a0189427bb26f8baa7a591",
-    "url": "xu-amap-hud@0.8.0.tgz"
+    "name": "xu-amap-hud@0.8.3.tgz",
+    "size": 847616,
+    "sha256": "092c7165c5d72680b17d87b861cb110bd3c9df8af97806992f5deb535db21a01",
+    "url": "xu-amap-hud@0.8.3.tgz"
   },
   "cnRevision": 1
 }

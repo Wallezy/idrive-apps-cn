@@ -156,7 +156,10 @@
       "instances": "1",
       "attributes": {
         "lateralCollisionAvoidanceQualifiers": "s"
-      }
+      },
+      "broadcasts": [
+        "requestWarningSteeringWheelExteriorMirror"
+      ]
     },
     "de.bmw.infotainment.vehicle.CDS": {
       "instances": "1",

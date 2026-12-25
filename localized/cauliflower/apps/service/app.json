@@ -645,7 +645,7 @@
   ],
   "id": "service",
   "autostart": true,
-  "version": "1.7.13",
+  "version": "1.7.14",
   "texts": {
     "zh-CN": {
       "title": "保养信息",

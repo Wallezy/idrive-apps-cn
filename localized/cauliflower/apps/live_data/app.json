@@ -410,6 +410,12 @@
       ]
     },
     {
+      "key": "directLink",
+      "label": "Direct engine link (beta): quicker reads over the car's network",
+      "type": "bool",
+      "default": false
+    },
+    {
       "key": "details",
       "label": "Show sources and unverified values",
       "type": "bool",
@@ -759,7 +765,7 @@
       ]
     }
   },
-  "version": "1.2.25",
+  "version": "1.2.27",
   "texts": {
     "zh-CN": {
       "title": "实时数据",

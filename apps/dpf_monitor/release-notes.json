@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.5.2",
+    "changes": [
+      "按历史周期比较再生间隔，区分原始和修正压差。"
+    ],
+    "upstreamVersion": "0.5.1",
+    "cnRevision": 1
+  },
+  {
     "version": "0.5.1",
     "changes": [
       "新增运动仪表、积碳趋势和再生状态页面。"

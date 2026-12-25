@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "dpf_monitor",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "tree": "package",
   "modules": [
     "src/sdk.js"

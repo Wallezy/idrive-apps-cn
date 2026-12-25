@@ -58,7 +58,7 @@ function quantity(cv, x, y, max, size, parts, align = 'center') {
         at += r.w * k;
     }
 }
-function remaining(cv, x, y, width, size, distance, minutes) {
+function distanceTime(cv, x, y, width, size, distance, minutes) {
     const m = finite(minutes) ? Math.max(0, Math.round(minutes)) : NaN;
     const parts = [finite(distance) ? distance : NaN, 'km', '|'];
     if (m >= 60) parts.push(Math.floor(m / 60), 'h');
@@ -167,24 +167,26 @@ function regenLabel(m) {
 }
 
 function overview(cv, m, open) {
-    const { state, next, estimate, unit, temp, accent } = m;
+    const { state, estimate, unit, temp, accent } = m;
     const active = state.active, requested = !active && state.requested;
-    const title = active ? 'Remaining this cycle' : requested ? 'Regeneration requested' : 'Next regeneration';
+    const title = active ? 'Remaining this cycle' : requested ? 'Regeneration requested' : 'Since last regeneration';
+    const distance = m.value('44BF'), seconds = m.value('44B7');
     const subtitle = active && !finite(estimate.etaMinutes) ? 'Learning soot burn rate'
         : requested ? 'Waiting for the engine to start regeneration'
-        : !active && !next.ready ? 'Waiting for engine data'
-        : !active && next.status === 'DUE WINDOW' ? 'Near the average interval · estimated'
-        : 'Estimated distance and driving time';
+        : active ? 'Estimated distance and driving time'
+        : !finite(distance) && !finite(seconds) ? 'Waiting for engine data'
+        : 'Distance and engine running time';
     backdrop(cv, 0, 1600, active);
-    dial(cv, 250, 220, m.soot, 'g', m.simulated ? 'Simulated soot' : 'Soot mass', 40, 1, 'filter', accent);
+    const sootScale = finite(m.soot) ? Math.max(60, Math.ceil(m.soot / 20) * 20) : 60;
+    dial(cv, 250, 220, m.soot, 'g', m.simulated ? 'Simulated soot' : 'Soot mass', sootScale, 1, 'filter', accent);
     dial(cv, 1350, 220, temp(m.tc), unit, 'Exhaust temp.', unit === '°F' ? 1600 : 800, 0, 'temp', accent);
     text(cv, title, 800, 41, 36, WHITE, 'center', 618);
     if (requested) {
         symbol(cv, 'regen', 800, 92, accent);
     } else {
-        const d = active ? estimate.distanceRemaining : next.remainingDistance;
-        const t = active ? estimate.etaMinutes : next.etaMinutes;
-        remaining(cv, 800, 119, 589, 76, d, t);
+        const d = active ? estimate.distanceRemaining : distance;
+        const t = active ? estimate.etaMinutes : finite(seconds) ? seconds / 60 : null;
+        distanceTime(cv, 800, 119, 589, 76, d, t);
     }
     text(cv, subtitle, 800, 159, 26, DIM, 'center', 600);
     car(cv, 'park', 800, 204);
@@ -199,7 +201,7 @@ function overview(cv, m, open) {
     cv.gradientRect(0, 437, 1600, 83, [[0, '#1d2125'], [1, '#0c0e10']]);
     cv.fillRect(0, 437, 1600, 1, '#5d636a');
     const items = [
-        ['meter', 'Pressure drop  ' + fmt(m.value('44ED'), 1) + ' hPa', 3],
+        ['meter', (m.corrected ? 'DPF pressure diff.  ' : 'Raw pressure diff.  ') + fmt(m.pressure, 1) + ' hPa', 3],
         ['regen', regenLabel(m), 1],
         ['water', 'Coolant  ' + fmt(temp(m.vehicle.coolant)) + ' ' + unit, 4],
     ];
@@ -208,8 +210,9 @@ function overview(cv, m, open) {
         if (i) cv.fillRect(x, 455, 1, 47, '#505760');
         const w = Math.min(436, cv.textWidth(label, 31));
         const a = x + (1600 / 3 - w - 48) / 2;
-        symbol(cv, icon, a + 15, 479, i === 1 ? accent : DIM);
-        text(cv, label, a + 48, 490, 31, WHITE, 'left', 436);
+        const belowZero = i === 0 && m.pressure < 0;
+        symbol(cv, icon, a + 15, 479, belowZero ? '#ffb248' : i === 1 ? accent : DIM);
+        text(cv, label, a + 48, 490, 31, belowZero ? '#ffb248' : WHITE, 'left', 436);
         cv.target(x, 437, 1600 / 3, 83, () => open(dest), 'footer-' + i, 0);
     });
 }
@@ -270,35 +273,35 @@ function regeneration(cv, m, open) {
         dial(cv, x, 316, percent, '%', 'Estimated progress', 100, 0, 'regen', accent);
         heading(cv, 1028, 'Remaining this cycle', finite(estimate.etaMinutes) ?
             'Estimated distance and driving time' : 'Learning soot burn rate');
-        remaining(cv, 1298, 181, 532, 76, estimate.distanceRemaining, estimate.etaMinutes);
+        distanceTime(cv, 1298, 181, 532, 76, estimate.distanceRemaining, estimate.etaMinutes);
         row(cv, 1028, 218, 538, m.simulated ? 'Simulated soot' : 'Soot mass', fmt(m.soot, 1), 'g', 'filter');
         row(cv, 1028, 318, 538, 'Exhaust temp.', fmt(m.temp(m.tc)), m.unit, 'temp');
         row(cv, 1028, 418, 538, 'Soot change', fmt(estimate.rate, 2), 'g/min', 'graph');
         cv.target(342, 110, 648, 404, () => open(5), 'progress-trend', 6);
         cv.target(1028, 418, 538, 100, () => open(5), 'rate-trend', 1);
     } else {
-        heading(cv, x, state.requested ? 'Regeneration requested' : 'Next regeneration',
-            state.requested ? 'Waiting for regeneration to start' : !next.ready ? 'Waiting for engine data'
-                : next.status === 'DUE WINDOW' ? 'Near the average interval · estimated'
-                : 'Estimated distance and driving time', 'center', 600);
-        if (state.requested) symbol(cv, 'regen', x, 154, accent);
-        else remaining(cv, x, 192, 575, 85, next.remainingDistance, next.etaMinutes);
+        const reached = next.status === 'AVERAGE REACHED';
+        heading(cv, x, state.requested ? 'Regeneration requested' : reached ? 'Average interval reached' : 'To average interval',
+            state.requested ? 'Waiting for regeneration to start' : !reached && !next.ready ? 'Waiting for engine data'
+                : 'Historical comparison only · start time unknown', 'center', 600);
+        if (state.requested || reached) symbol(cv, 'regen', x, 154, accent);
+        else distanceTime(cv, x, 192, 575, 85, next.remainingDistance, next.etaMinutes);
         car(cv, 'road', x, 232);
-        if (next.ready) text(cv, 'Confidence: ' + next.confidence.toLowerCase() +
-            (next.timeBasis ? ' · ' + next.timeBasis : ' · waiting for a speed basis'), x, 493, 24, DIM, 'center', 600);
-        heading(cv, 1028, 'Regeneration interval', 'Based on the current driving cycle');
+        if (next.ready) text(cv, finite(next.etaMinutes) ? 'Time based on average speed this cycle'
+            : 'Waiting for a reliable average speed', x, 493, 24, DIM, 'center', 600);
+        heading(cv, 1028, 'Regeneration interval', 'Distance compared with past cycles');
         text(cv, fmt(value('44BF')) + ' km covered', 1028, 163, 30);
-        text(cv, (next.ready ? fmt(next.progress * 100) : '—') + '%', 1566, 164, 40, WHITE, 'right');
+        text(cv, finite(next.progress) ? fmt(next.progress * 100) + '%' : '—', 1566, 164, 40, WHITE, 'right', 160);
         cv.fillRect(1028, 184, 538, 11, '#393f46');
         if (next.progress > 0) {
-            const w = next.progress * 538;
+            const w = Math.min(1, next.progress) * 538;
             cv.rampRect(1028,184,w,11,0,['#a74115',accent],1028,w);
             cv.fillRect(1028 + w - 3,184,3,11,'#ffded0');
         }
         row(cv,1028,225,538,'Average interval',fmt(value('44C7')),'km');
-        row(cv,1028,323,538,next.timeBasis === 'current speed fallback' ? 'Current speed' : 'Average speed',
-            fmt(next.averageSpeed,1),'km/h');
-        row(cv,1028,421,538,'Completed cycles',fmt(value('44B8')));
+        row(cv,1028,323,538,'Average speed',fmt(next.averageSpeed,1),'km/h');
+        if (finite(m.meanStart)) row(cv,1028,421,538,'Avg. soot at start',fmt(m.meanStart,1),'g');
+        else row(cv,1028,421,538,'Completed cycles',fmt(value('44B8')));
         cv.target(1028, 225, 538, 295, () => open(2), 'interval-history', 1);
     }
 }
@@ -311,7 +314,7 @@ function history(cv, m, open) {
     row(cv,373,115,560,'Distance driven',fmt(distance,1),'km','road');
     row(cv,373,211,560,'Engine running time',time(finite(seconds) ? seconds / 60 : null),'','clock');
     row(cv,373,307,560,'Fuel used',fmt(value('44BC'),2),'L','filter');
-    button(cv,373,420,560,m.state.active ? 'See current cycle' : 'See next estimate',accent,() => open(1),'estimate');
+    button(cv,373,420,560,m.state.active ? 'See current cycle' : 'Compare intervals',accent,() => open(1),'estimate');
     heading(cv, 1006, 'Regeneration history', 'Stored by the engine computer');
     row(cv,1006,115,560,'Completed cycles',fmt(value('44B8')),'','history');
     row(cv,1006,211,560,'Average interval',fmt(value('44C7')),'km','regen');
@@ -325,10 +328,11 @@ function health(cv, m, open) {
     heading(cv,668,'Filter service','Remaining distance estimated by BMW','center',608);
     text(cv,km(m.value('4C78')) + ' km',668,193,85,WHITE,'center',582,'light');
     car(cv,'park',668,255);
-    heading(cv,1030,'Filter readings','Diesel particulate filter');
+    heading(cv,1030,'Filter readings',m.pressure < 0 ? 'Pressure below zero · check sensor readings'
+        : m.corrected ? 'Engine-corrected differential pressure' : 'Diesel particulate filter');
     row(cv,1030,115,536,'Oil ash mass',fmt(m.value('44BD'),1),'g','filter');
     row(cv,1030,211,536,'Corrected soot',fmt(m.value('44B9'),2),'g','graph');
-    row(cv,1030,307,536,'Pressure drop',fmt(m.value('44ED'),1),'hPa','meter');
+    row(cv,1030,307,536,m.corrected ? 'Corrected pressure' : 'Raw pressure',fmt(m.pressure,1),'hPa','meter');
     button(cv,1030,420,536,'View sensor data',m.accent,() => open(4),'filter-data');
 }
 
@@ -346,6 +350,7 @@ function details(cv, m, open, link) {
         () => open(link ? 4 : 6),'more-data');
     const rows = link ? ['44BB','467E','44C0','44C2','44BF','44C7']
         : ['44BE','44BA','44B9','4502','44EF','44ED','car'];
+    if (!m.preview && m.variant === 'D83BX7C0' && !link) rows.splice(6, 0, '44F8');
     const line = (y, label, id, reading, when, header) => {
         text(cv,label,373,y,header ? 24 : 28,header ? DIM : WHITE,'left',585);
         text(cv,id,990,y,26,DIM);
@@ -354,7 +359,7 @@ function details(cv, m, open, link) {
     };
     line(140,'Measurement','Source','Reading','Age',true);
     rows.forEach((id, i) => {
-        const y = 154 + 51 * i;
+        const y = 154 + (rows.length === 8 ? 45 : 51) * i;
         cv.fillRect(373,y,1191,1,LINE);
         if (id === 'car') {
             line(y+34,'Coolant temperature','Vehicle',fmt(m.temp(m.vehicle.coolant)) + ' ' + m.unit,'—');
@@ -364,7 +369,8 @@ function details(cv, m, open, link) {
         const temperature = field.u === '°C', unit = temperature ? m.unit : field.u;
         const digits = unit === 'g' ? 2 : unit === 'hPa' || id === '44BF' ? 1 : 0;
         const label = { '44BE':'Soot mass', '44B9':'Corrected soot', '4502':'Temperature before filter',
-            '44EF':'Corrected temperature before filter' }[id] || records[id].label;
+            '44EF':'Corrected temperature before filter', '44ED':'Raw differential pressure',
+            '44F8':'Corrected differential pressure' }[id] || records[id].label;
         line(y+34,label,id,fmt(temperature ? m.temp(value) : value,digits) + (unit ? ' ' + unit : ''),
             records[id].variant && records[id].variant !== m.variant ? 'N/A' : m.preview ? 'Demo' : age(r,m.now));
     });

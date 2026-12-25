@@ -36,10 +36,12 @@ const input = require('../native/mgu-inputgate/component.json');
 assert.deepStrictEqual(input.restart, [], 'Installing input support must not restart the HMI');
 assert.deepStrictEqual(input.dropins.map((d) => d.unit), ['hmi.service']);
 const suites = [
-    'runtime', 'live_data', 'live_adjustments', 'live_adjustments_exhaust', 'xdrive_live',
+    'runtime', 'appmem', 'live_data', 'live_adjustments', 'live_adjustments_exhaust', 'xdrive_live',
     'engine', 'bm3_protocol', 'edrive', 'warmup', 'service', 'service_engine',
     'brake_test', 'draggy', 'gforce', 'redline_call', 'widget_fixes',
 ];
+// The direct-link fixture uses Linux's second loopback address as its mock gateway.
+if (process.platform === 'linux') suites.push('live_log');
 for (const name of suites) {
     const p = cp.spawnSync(process.execPath, [path.join(vendor, 'kit/tools/test_' + name + '.js')],
         { encoding: 'utf8', timeout: 90000 });

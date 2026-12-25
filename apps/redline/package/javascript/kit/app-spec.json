@@ -1,7 +1,7 @@
 {
  "id": "redline",
  "title": "\u6362\u6321\u8f6c\u901f",
- "version": "2.2.6",
+ "version": "2.2.9",
  "screens": [
   {
    "name": "MAIN",
@@ -987,7 +987,8 @@
      true
     ],
     "hudIndMiddle": [
-     "clock"
+     "clock",
+     "clocktemp"
     ]
    },
    "options": [
@@ -1294,6 +1295,10 @@
      "\u65f6\u95f4"
     ],
     [
+     "clocktemp",
+     "\u65f6\u95f4\u548c\u8f66\u5916\u6e29\u5ea6"
+    ],
+    [
      "frost",
      "\u4f4e\u4e8e\u6216\u7b49\u4e8e 3\u00b0C \u65f6\u663e\u793a\u96ea\u82b1"
     ],
@@ -1320,7 +1325,8 @@
      true
     ],
     "hudIndMiddle": [
-     "clock"
+     "clock",
+     "clocktemp"
     ]
    },
    "group": "\u62ac\u5934\u663e\u793a\u6307\u793a\u706f",

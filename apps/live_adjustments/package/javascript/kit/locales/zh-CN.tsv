@@ -2532,3 +2532,35 @@ Low charge: switch from	允许切换的当前模式
 Electric and Hybrid	纯电与混动
 Electric only	仅纯电
 Hybrid only	仅混动
+Direct engine link (beta): quicker reads over the car's network	发动机直连加速读取（测试版）
+Time and outside temperature	时间和车外温度
+the time and the outside temperature	时间和车外温度
+Values to record	记录项目
+Values	项目
+All gauges	全部仪表
+Pull	加速测试
+Log	记录
+Saved logs	已保存的记录
+Stop log	停止记录
+Start log	开始记录
+rows	行
+Copying...	正在复制…
+Copy to a USB stick	复制到 U 盘
+Tap again to delete it	再按一次确认删除
+Delete this log	删除此记录
+No values chosen: make a screen on the Gauges tab first	请先在仪表页添加记录项目
+knob: scroll  ·  press: open	旋转浏览，按下打开
+Not started: the head unit's storage is nearly full	车机存储空间不足，无法开始记录
+Not started: delete a saved log first	请先删除一条已保存的记录
+Not started: the file cannot be written	无法写入文件，记录未开始
+Stopped: the clock was set back	系统时间回调，已停止记录
+Stopped: an hour is the longest	记录已满一小时
+Stopped: the file is full	文件已满，已停止记录
+Stopped: the head unit's storage is nearly full	车机空间不足，已停止记录
+Stopped: the file cannot be written	文件无法写入，已停止记录
+Stopped: the app was left	离开应用超过一分钟，已停止记录
+Stopped: the app closed	应用关闭，已停止记录
+Copied to the USB stick, folder LiveData	已复制到 U 盘的 LiveData 目录
+The USB stick is full	U 盘空间不足
+The USB stick cannot be written to	无法写入 U 盘
+No USB stick found	未找到 U 盘

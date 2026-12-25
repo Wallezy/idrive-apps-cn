@@ -19,6 +19,7 @@ function decode(did, uds) {
     const meta = C.records[did], b = payload(did, uds);
     if (!meta || !b) return { ok: false, error: 'No matching positive response' };
     if (b.length !== meta.length) return { ok: false, error: 'Unexpected length: ' + b.length + ', expected ' + meta.length };
+    if (b.every(byte => byte === 0xff)) return { ok: false, error: 'Reading unavailable' };
     const out = S.field(Array.from(b), meta.field);
     if (!out || out.why || !finite(out.value)) return { ok: false, error: out && out.why || 'Could not decode value' };
     return { ok: true, value: out.value, raw: out.raw, bytes: b.length };
@@ -65,9 +66,8 @@ function sessionRate(samples, now, minutes) {
 }
 
 /**
- * Projects the start of the next regeneration from the DDE's own learned average interval.
- * Time is driving/engine-running time, derived from this cycle's distance and operating time;
- * calendar time cannot be predicted because soot accumulation depends on how the car is used.
+ * Distance to the historical average, NOT a start prediction from the DDE.
+ * Use only engine running time for this comparison, never a single speed sample.
  */
 function nextRegenEstimate(sample) {
     sample = sample || {};
@@ -76,25 +76,18 @@ function nextRegenEstimate(sample) {
     if (!finite(interval) || interval < 20 || interval > 2000 || !finite(distance) || distance < 0 || distance > 10000) {
         return { status: 'LEARNING', active: false, ready: false };
     }
-    const remainingDistance = Math.max(0, interval - distance);
-    const progress = Math.max(0, Math.min(1, distance / interval));
-    let averageSpeed = null, timeBasis = '';
+    const remainingDistance = interval - distance;
+    const progress = distance / interval;
+    let averageSpeed = null;
     if (finite(sample.operatingSeconds) && sample.operatingSeconds >= 600 && distance >= 1) {
         const cycleSpeed = distance / (sample.operatingSeconds / 3600);
-        if (cycleSpeed >= 1 && cycleSpeed <= 180) { averageSpeed = cycleSpeed; timeBasis = 'cycle average'; }
+        if (cycleSpeed >= 1 && cycleSpeed <= 180) averageSpeed = cycleSpeed;
     }
-    if (!finite(averageSpeed) && finite(sample.currentSpeed) && sample.currentSpeed >= 5 && sample.currentSpeed <= 250) {
-        averageSpeed = sample.currentSpeed;
-        timeBasis = 'current speed fallback';
-    }
-    const etaMinutes = finite(averageSpeed) && averageSpeed > 0 ? remainingDistance / averageSpeed * 60 : null;
-    const count = sample.successfulRegens;
-    const confidence = finite(count) && count >= 10 && timeBasis === 'cycle average' ? 'HIGH'
-        : finite(count) && count >= 3 ? 'MEDIUM' : 'LOW';
-    const dueWindow = remainingDistance <= Math.max(15, interval * 0.03);
-    return { status: dueWindow ? 'DUE WINDOW' : 'PROJECTED', active: false, ready: true,
-        intervalKm: interval, distanceSinceKm: distance, remainingDistance, progress,
-        averageSpeed, etaMinutes, timeBasis, successfulRegens: finite(count) ? count : null, confidence };
+    const status = sample.requested ? 'REQUESTED' : remainingDistance <= 0 ? 'AVERAGE REACHED' : 'BELOW AVERAGE';
+    const ready = status === 'BELOW AVERAGE';
+    return { status, active: false, ready, progress, averageSpeed,
+        remainingDistance: ready ? remainingDistance : null,
+        etaMinutes: ready && finite(averageSpeed) ? remainingDistance / averageSpeed * 60 : null };
 }
 
 /**

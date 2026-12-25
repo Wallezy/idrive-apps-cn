@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.7.15",
+    "upstreamVersion": "1.7.14",
+    "cnRevision": 1,
+    "changes": [
+      "长时间加油合并为一条记录。"
+    ]
+  },
+  {
     "version": "1.7.14",
     "upstreamVersion": "1.7.13",
     "cnRevision": 1,

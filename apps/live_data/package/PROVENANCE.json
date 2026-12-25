@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/cauliflowermossgrape/idrive7-apps",
-  "commit": "d7f8b928ddc421ab8d940d7e03277fcf6dfe54e0",
+  "commit": "1afb5499bccd968316d2d3dd4ce611c4bb9fe83b",
   "language": "zh-CN",
   "sdk": "Excluded; donor-linked by mgu-deploy",
   "adaptations": [
@@ -9,12 +9,12 @@
     "Numeric three-part CN versions"
   ],
   "component": "live_data",
-  "upstreamVersion": "1.2.25",
-  "releaseVersion": "1.2.26",
+  "upstreamVersion": "1.2.27",
+  "releaseVersion": "1.2.28",
   "cnRevision": 1,
   "adaptedSourceFilesSha256": {
     "apps/live_data/README.md": "83e722a73f985b43ee1c91778c829385495a3436ecf1897670ef508182ed897b",
-    "apps/live_data/app.json": "a5926feb1d111bf4bbf75d3b0f60d3a34bb4e6120758763cb9fea55d6a71c548",
+    "apps/live_data/app.json": "9ae9e08e394b0d9e5c89a7cf9cf052b09dd469d019f004e51dad053e87e8fe71",
     "apps/live_data/builtin/BATT48.json": "8d0cbc48d8003eac3eaae6fc718a48498ba3a4a25bd41054442a390aad44e305",
     "apps/live_data/builtin/BATT48.meta.json": "376299d8de8429395933eda93303bb6b4336c51b1b3a40884e8cb94430511a42",
     "apps/live_data/builtin/DME8FF_R.en.json": "2cc6cd8b2624d78392bed78727a7aeb3289102002b4b72521a18a7e560c0272a",
@@ -24,6 +24,7 @@
     "apps/live_data/builtin/PCU48.meta.json": "ee1181e3df5e9d6f17a957b4c978b7fb92c944ae0d9b478f0f1358cffebd255e",
     "apps/live_data/builtin/sgbd_index.json": "8d1842dd7f9ccb961ade1d36cca6aa608a35e76784877dd5cab1ba4b39269faa",
     "apps/live_data/demo.js": "40992b93e50585a1b1e05e3c074b173a79d5f0d259e370b6bbacdac73fbb1b7b",
+    "apps/live_data/direct.js": "22cd7c7c88b67c36ea3bb90db4d9f03816942eb350375883d3907538bc90f06b",
     "apps/live_data/hunter.js": "b47f9193d418326f8d284d00da03aefba863e75170fe6c0bb94365b1a8d0b39e",
     "apps/live_data/hunter_demo.js": "816a2140bd714506d1184329fce196cfb0261fc3490f29c41323ab7ce9a20878",
     "apps/live_data/hunter_fields.js": "69af3c78de901b2807c387cca5b3abae3e95441c235675e485606d8787bb71d8",
@@ -31,7 +32,8 @@
     "apps/live_data/hunter_view.js": "6f80325aa2787ca50dc6235612537864592e10c1663dcd8a1d73fb8003d62308",
     "apps/live_data/hunter_windows.js": "965db5c77573618ed6d8a41edab0a6fb216e871ab693428c4005cf03fda96fbd",
     "apps/live_data/icon.png": "fdfa66fb8646a37d95c182b06802daeffe023af23d38d3b152c4e2aff2b9d08a",
-    "apps/live_data/main.js": "2158d61f0f62d4846348254be279404dd41585a30f0dd936043139014dac0516",
+    "apps/live_data/logger.js": "5d4b90d140f31ccec61963005abecabee6aabf3cd2e8c16caa4658d519e6e710",
+    "apps/live_data/main.js": "6fd3b01be1956cfb38bcf8f89211efc1802f4b8da167d66b7e392dd28c182103",
     "apps/live_data/pages.js": "48082eef92dd9bc6a88b88de9b3bd406859966bedb4ba3d5d52140238ce68938",
     "apps/live_data/picker.js": "348d88165ba8aa8a5b246b3e8de6338666ad951632cff593cc91b6bc83219803",
     "apps/live_data/screens.js": "1f068f17dbf1b6226023b27d7e0107ed5f41db4aa43228d92d2ef2ea962851f4",

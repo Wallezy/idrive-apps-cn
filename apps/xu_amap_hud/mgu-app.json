@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "xu_amap_hud",
-  "version": "0.8.1",
+  "version": "0.8.4",
   "tree": "package",
   "modules": [
     "src/xu_amap_hud.js",
