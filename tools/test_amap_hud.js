@@ -21,7 +21,9 @@ for (const match of src.matchAll(/require\('(\.\/[^']+)'\)/g)) {
     assert(manifest.modules.includes('src/' + match[1].slice(2)), 'unlinked module ' + match[1]);
 }
 const standing = [];
+let uptime = 15;
 const stub = {
+    process: { uptime: () => uptime },
     require(id) {
         if (id === './hud_claim.js') return { HudClaim: { standing(name, on) {
             assert.strictEqual(name, 'xu_amap_hud');
@@ -76,6 +78,41 @@ assert.strictEqual(lifecycle.ambient, 'restore');
 status(null);
 assert.deepStrictEqual(standing, [false, true, false]);
 assert.deepStrictEqual(subscriptions, ['speed', 'rpm', 'ambient']);
+
+// Entering the control app hides the map while a CarPlay route can still run.
+const settings = { ...active, scene: 'NotAmap', show_turn: true, hud_target: 'idle' };
+const turn = { ...settings, scene: 'Navigating', turn_dist: 16, hud_target: 'shown' };
+function showSettings(st = settings) {
+    status(st);
+    panel._turnShownUntil = lifecycle._turnShownUntil;
+    return render(st);
+}
+const components = JSON.parse(ui).containers['1'].components;
+assert(components['20'].rows[0].Text.value.includes('中控需显示 CarPlay 高德地图（全屏或分屏）'));
+const layout = fs.readFileSync(path.join(app, 'package/rhmiData/uiDescriptions/ID7/application.xml'), 'utf8');
+const order = Array.from(layout.matchAll(/<component id="(\d+)"/g), m => components[m[1]].name);
+assert.deepStrictEqual(order.slice(1, 4), ['xahHeader', 'xahEnable', 'xahState']);
+assert(showSettings().includes('导航增强暂停，切回自动恢复'));
+for (const sample of [{ ...turn, hud_target: 'idle' }, { ...turn, turn_dist: -1 },
+    { ...turn, turn_dist: null }, { ...turn, scene: 'Cruise' }, { ...turn, show_turn: false }]) {
+    status(sample);
+    assert(!showSettings().includes('已识别转向'));
+}
+status(turn);
+uptime += 59;
+assert(showSettings().includes('已识别转向'));
+assert(!uiValues.xahLive.includes('16m'));
+uptime += 1;
+assert(!showSettings().includes('已识别转向'));
+for (const stop of [{ enabled: false }, { reverse: true }, { hud_blocked: true },
+    { hud_connected: false }, { paused: true }, { hud_target: 'unsupported' }, { show_turn: false }]) {
+    status(turn);
+    assert(!showSettings({ ...settings, ...stop }).includes('切回'));
+    assert(!showSettings().includes('已识别转向'));
+}
+status(turn);
+status(null);
+assert(!showSettings().includes('已识别转向'));
 
 const sent = [];
 const panelSocket = { _daemonStatus: active, _sock: { write(line) { sent.push(JSON.parse(line)); } } };

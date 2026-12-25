@@ -12,7 +12,6 @@ const logger = logging.getSDKLogger();
 
 const SOCK_PATH = '/dev/shm/xu-amap-hud/ctl.sock';
 const STATE_NAME = 'ST_OnlineApps_XuAmapHud';
-const COMP_HEADER    = 'xahHeader';
 const COMP_ENABLE    = 'xahEnable';
 const COMP_TURN      = 'xahTurn';
 const COMP_LIGHT     = 'xahLight';
@@ -173,12 +172,23 @@ function isTrue(raw) {
     return raw === true || raw === 'true' || raw === 1 || raw === '1';
 }
 
+function pauseReason(s) {
+    if (!s.enabled) return '已关闭';
+    if (s.reverse) return '倒车中，已暂停';
+    if (s.hud_blocked) return '其他应用正在使用 HUD，释放后自动恢复';
+    if (s.hud_target === 'unsupported') return '需要 800×480 抬头显示';
+    if (!s.hud_connected) return '等待仪表显示服务';
+    if (s.paused) return '可用内存不足，已暂停';
+    return '';
+}
+
 function sceneText(s) {
-    switch (s) {
-        case 'Navigating': return '高德导航中 (全功能 HUD 激活)';
-        case 'Cruise': return '高德巡航中 (红绿灯+车辆遥测激活)';
-        case 'Idle/Overview': return '高德全览/待机 (仅保留车辆转速/踏板遥测)';
-        default: return '非高德界面 (仅保留车辆转速/踏板遥测)';
+    switch (s.scene) {
+        case 'Navigating': return '中控已识别高德导航';
+        case 'Cruise': return '中控已识别高德巡航';
+        case 'Idle/Overview': return '高德全览或待机';
+        case 'NotAmap': return '中控未识别到高德画面';
+        default: return '等待中控画面';
     }
 }
 
@@ -199,6 +209,7 @@ class AmapHudControlApp extends OnlineApp {
         this._sockTimer = null;
         this._sockBuf = '';
         this._daemonStatus = null;
+        this._turnShownUntil = 0;
 
         this._speedProxy = null;
         this._speedAttr = null;
@@ -1136,7 +1147,7 @@ class AmapHudControlApp extends OnlineApp {
         if (!this._state) return Promise.reject(new Error(`Missing RHMI state ${STATE_NAME}`));
 
         const names = [
-            COMP_HEADER, COMP_ENABLE, COMP_TURN, COMP_LIGHT, COMP_CAM, COMP_OVERSPEED, COMP_TACH, COMP_PEDALS, COMP_TEMPS, COMP_AMBIENT,
+            COMP_ENABLE, COMP_TURN, COMP_LIGHT, COMP_CAM, COMP_OVERSPEED, COMP_TACH, COMP_PEDALS, COMP_TEMPS, COMP_AMBIENT,
             COMP_STATE, COMP_LIVE, COMP_PERF,
             COMP_POS_HEAD, COMP_POS_INFO, COMP_MOVE_UP, COMP_MOVE_DOWN, COMP_MOVE_LEFT, COMP_MOVE_RIGHT, COMP_MOVE_RESET,
             COMP_HINT
@@ -1275,6 +1286,14 @@ class AmapHudControlApp extends OnlineApp {
 
     _onHudStatus(msg) {
         this._daemonStatus = msg;
+        // Opening settings replaces the centre display. Keep only the time of a
+        // recent turn with a shown HUD target, never the turn or its distance.
+        if (!msg || pauseReason(msg) || !msg.show_turn) {
+            this._turnShownUntil = 0;
+        } else if (msg.scene === 'Navigating' && msg.hud_target === 'shown' &&
+                   Number.isFinite(msg.turn_dist) && msg.turn_dist >= 0) {
+            this._turnShownUntil = process.uptime() + 60;
+        }
         const standing = !!(msg && msg.enabled && msg.hud_connected && !msg.paused);
         // Redline applies the driver's map priority preference, even while it
         // holds the display. Clearing this on a temporary claim would oscillate.
@@ -1414,7 +1433,6 @@ class AmapHudControlApp extends OnlineApp {
         const s = this._daemonStatus;
         const online = !!s;
 
-        this._writeText(COMP_HEADER, '高德增强 HUD v' + VERSION);
         this._setSelected(COMP_ENABLE,    online && !!s.enabled);
         this._setSelected(COMP_TURN,      online ? !!s.show_turn : true);
         this._setSelected(COMP_LIGHT,     online ? !!s.show_light : true);
@@ -1436,13 +1454,14 @@ class AmapHudControlApp extends OnlineApp {
             return;
         }
 
-        let state = sceneText(s.scene);
-        if (!s.enabled) state = '已关闭';
-        else if (s.reverse) state = '倒车中，已暂停';
-        else if (s.hud_blocked) state = '其他应用正在使用 HUD，释放后自动恢复';
-        else if (s.hud_target === 'unsupported') state = '需要 800×480 抬头显示';
-        else if (!s.hud_connected) state = '等待仪表显示服务';
-        else if (s.paused) state = '可用内存不足，已暂停';
+        const pause = pauseReason(s);
+        const navigation = s.show_turn || s.show_light || s.show_cam || s.show_overspeed;
+        let state = pause || sceneText(s);
+        if (!pause && navigation && s.scene === 'NotAmap') {
+            state = process.uptime() < this._turnShownUntil
+                ? '近 1 分钟已识别转向，切回高德恢复显示'
+                : '离开高德画面时导航增强暂停，切回自动恢复';
+        }
         this._writeText(COMP_STATE, `HUD 状态: ${state}`);
 
         const camStr = s.cam_limit > 0
