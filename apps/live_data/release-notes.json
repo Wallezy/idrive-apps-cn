@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.2.29",
+    "upstreamVersion": "1.2.28",
+    "cnRevision": 1,
+    "changes": [
+      "扭矩和功率仪表在重启后保留量程，重新选值可重置。"
+    ]
+  },
+  {
     "version": "1.2.28",
     "upstreamVersion": "1.2.27",
     "cnRevision": 1,

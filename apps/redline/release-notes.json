@@ -1,5 +1,13 @@
 [
   {
+    "version": "2.2.10",
+    "upstreamVersion": "2.2.9",
+    "cnRevision": 1,
+    "changes": [
+      "缺少盲区信号时，可从后视镜警示灯读取提示。"
+    ]
+  },
+  {
     "version": "2.2.9",
     "upstreamVersion": "2.2.8",
     "cnRevision": 1,
@@ -128,13 +136,5 @@
     ],
     "upstreamVersion": "2.0.41",
     "cnRevision": 1
-  },
-  {
-    "version": "1.8.3",
-    "changes": [
-      "移除界面角落水印，让仪表和数据显示更清爽。"
-    ],
-    "upstreamVersion": "1.8.1",
-    "cnRevision": 2
   }
 ]

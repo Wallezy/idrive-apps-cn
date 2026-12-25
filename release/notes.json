@@ -1901,6 +1901,14 @@
   ],
   "live_data": [
     {
+      "version": "1.2.29",
+      "changes": [
+        "扭矩和功率仪表在重启后保留量程，重新选值可重置。"
+      ],
+      "upstreamVersion": "1.2.28",
+      "cnRevision": 1
+    },
+    {
       "version": "1.2.28",
       "changes": [
         "支持记录实时数据并手动导出 CSV。",
@@ -2015,6 +2023,14 @@
     }
   ],
   "redline": [
+    {
+      "version": "2.2.10",
+      "changes": [
+        "缺少盲区信号时，可从后视镜警示灯读取提示。"
+      ],
+      "upstreamVersion": "2.2.9",
+      "cnRevision": 1
+    },
     {
       "version": "2.2.9",
       "changes": [
@@ -2683,6 +2699,16 @@
     }
   ],
   "xu_amap_hud": [
+    {
+      "version": "0.8.5",
+      "changes": [
+        "中控需显示 CarPlay 高德地图，全屏或分屏均可。",
+        "切到其他页面时暂停导航增强，切回高德自动恢复。",
+        "设置页可查看最近一分钟的转向识别状态。"
+      ],
+      "upstreamVersion": "0.8.3",
+      "cnRevision": 2
+    },
     {
       "version": "0.8.4",
       "changes": [

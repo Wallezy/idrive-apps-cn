@@ -23,7 +23,7 @@
             "Focusable": { "value": 0, "type": "UInt" }
           },
           "rows": [
-            { "Text": { "value": "中控需显示 CarPlay 高德地图（全屏或分屏） · v0.8.4", "type": "Text" } }
+            { "Text": { "value": "中控需显示 CarPlay 高德地图（全屏或分屏） · v0.8.5", "type": "Text" } }
           ]
         },
         "21": {

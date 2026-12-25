@@ -1,6 +1,6 @@
 'use strict';
 const APP_ID = 'xu_amap_hud';
-const VERSION = '0.8.4';
+const VERSION = '0.8.5';
 const fs = require('fs');
 const net = require('net');
 const { HudClaim } = require('./hud_claim.js');

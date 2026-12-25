@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/cauliflowermossgrape/idrive7-apps",
-  "commit": "1afb5499bccd968316d2d3dd4ce611c4bb9fe83b",
+  "commit": "d44cbdc95b8ecc5a90b8367e3384ae2f75c5a799",
   "language": "zh-CN",
   "sdk": "Excluded; donor-linked by mgu-deploy",
   "adaptations": [
@@ -9,12 +9,12 @@
     "Numeric three-part CN versions"
   ],
   "component": "live_data",
-  "upstreamVersion": "1.2.27",
-  "releaseVersion": "1.2.28",
+  "upstreamVersion": "1.2.28",
+  "releaseVersion": "1.2.29",
   "cnRevision": 1,
   "adaptedSourceFilesSha256": {
     "apps/live_data/README.md": "83e722a73f985b43ee1c91778c829385495a3436ecf1897670ef508182ed897b",
-    "apps/live_data/app.json": "9ae9e08e394b0d9e5c89a7cf9cf052b09dd469d019f004e51dad053e87e8fe71",
+    "apps/live_data/app.json": "48b50244f67f485197aed0ad6d713948d089b43380ce6bd3f0b76a53e18519b8",
     "apps/live_data/builtin/BATT48.json": "8d0cbc48d8003eac3eaae6fc718a48498ba3a4a25bd41054442a390aad44e305",
     "apps/live_data/builtin/BATT48.meta.json": "376299d8de8429395933eda93303bb6b4336c51b1b3a40884e8cb94430511a42",
     "apps/live_data/builtin/DME8FF_R.en.json": "2cc6cd8b2624d78392bed78727a7aeb3289102002b4b72521a18a7e560c0272a",
@@ -33,12 +33,13 @@
     "apps/live_data/hunter_windows.js": "965db5c77573618ed6d8a41edab0a6fb216e871ab693428c4005cf03fda96fbd",
     "apps/live_data/icon.png": "fdfa66fb8646a37d95c182b06802daeffe023af23d38d3b152c4e2aff2b9d08a",
     "apps/live_data/logger.js": "5d4b90d140f31ccec61963005abecabee6aabf3cd2e8c16caa4658d519e6e710",
-    "apps/live_data/main.js": "6fd3b01be1956cfb38bcf8f89211efc1802f4b8da167d66b7e392dd28c182103",
+    "apps/live_data/main.js": "852eabf1de0875c4d66561ac42ecdc59d7bd902b8a2e39a61ed778612caac769",
     "apps/live_data/pages.js": "48082eef92dd9bc6a88b88de9b3bd406859966bedb4ba3d5d52140238ce68938",
     "apps/live_data/picker.js": "348d88165ba8aa8a5b246b3e8de6338666ad951632cff593cc91b6bc83219803",
     "apps/live_data/screens.js": "1f068f17dbf1b6226023b27d7e0107ed5f41db4aa43228d92d2ef2ea962851f4",
     "apps/live_data/signals.js": "88fef54fef75b448555356fe2815baa1d42a48b37b285b62bf24361dc445b29b",
     "apps/live_data/std.js": "0187d291285db3d72d4ae4ee96c701559a877ae34e0d221e858fecbf39fcaccd",
+    "apps/live_data/tops.js": "6193276a20c9a1ee04bf28652787fddb25d1269503045a36bb15d91bc3a249f8",
     "apps/live_data/trip-time.js": "15efb2247dc7afe08668303944b94e26815057ca604ff34ed1cca5a00998cb5d",
     "apps/live_data/trips.js": "2c9893bfaa3c1f6ce26ffbb5c98f71f4e36f6f5ddc8f131769f099115e959e5b",
     "apps/live_data/units.js": "095b80058363bcef72d3a7cdb5aa8528718e267f2bcaeed7f3d57dc6ae72b705",

@@ -38,7 +38,7 @@ assert.deepStrictEqual(input.dropins.map((d) => d.unit), ['hmi.service']);
 const suites = [
     'runtime', 'appmem', 'live_data', 'live_adjustments', 'live_adjustments_exhaust', 'xdrive_live',
     'engine', 'bm3_protocol', 'edrive', 'warmup', 'service', 'service_engine',
-    'brake_test', 'draggy', 'gforce', 'redline_call', 'widget_fixes',
+    'brake_test', 'draggy', 'gforce', 'redline_call', 'redline_mirror', 'widget_fixes',
 ];
 // The direct-link fixture uses Linux's second loopback address as its mock gateway.
 if (process.platform === 'linux') suites.push('live_log');

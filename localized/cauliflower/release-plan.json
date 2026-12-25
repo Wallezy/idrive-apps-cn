@@ -121,31 +121,28 @@
     "upstreamCommit": "1afb5499bccd968316d2d3dd4ce611c4bb9fe83b"
   },
   "live_data": {
-    "upstreamVersion": "1.2.27",
-    "releaseVersion": "1.2.28",
+    "upstreamVersion": "1.2.28",
+    "releaseVersion": "1.2.29",
     "cnRevision": 1,
     "title": "实时数据",
     "description": "自定义车辆数据页面，查看行程、信号与控制单元信息。 简体中文界面，支持在线更新。",
     "englishDescription": "Live Data with Chinese menus and status text.",
     "changes": [
-      "支持记录实时数据并手动导出 CSV。",
-      "扫描控制单元时去除重复爆震计数。",
-      "可选发动机直连读取，默认关闭。"
+      "扭矩和功率仪表在重启后保留量程，重新选值可重置。"
     ],
-    "upstreamCommit": "1afb5499bccd968316d2d3dd4ce611c4bb9fe83b"
+    "upstreamCommit": "d44cbdc95b8ecc5a90b8367e3384ae2f75c5a799"
   },
   "redline": {
-    "upstreamVersion": "2.2.8",
-    "releaseVersion": "2.2.9",
+    "upstreamVersion": "2.2.9",
+    "releaseVersion": "2.2.10",
     "cnRevision": 1,
     "title": "换挡转速",
     "description": "显示转速、挡位与换挡提示，支持 HUD 样式设置。 简体中文界面，支持在线更新。",
     "englishDescription": "Redline with Chinese menus and status text.",
     "changes": [
-      "改善转向灯同步和盲区提示。",
-      "抬头显示可同时显示时间和车外温度。"
+      "缺少盲区信号时，可从后视镜警示灯读取提示。"
     ],
-    "upstreamCommit": "1afb5499bccd968316d2d3dd4ce611c4bb9fe83b"
+    "upstreamCommit": "d44cbdc95b8ecc5a90b8367e3384ae2f75c5a799"
   },
   "service": {
     "upstreamVersion": "1.7.14",
