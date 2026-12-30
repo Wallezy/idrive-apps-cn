@@ -1,5 +1,13 @@
 [
   {
+    "version": "2.28.20",
+    "upstreamVersion": "2.28.19",
+    "cnRevision": 1,
+    "changes": [
+      "离车后暂停重复读取车辆状态，减少后台唤醒。"
+    ]
+  },
+  {
     "version": "2.28.19",
     "upstreamVersion": "2.28.18",
     "cnRevision": 1,

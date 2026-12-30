@@ -20,8 +20,8 @@
       "cnRevision": 1
     },
     "ambient_config": {
-      "version": "2.8.35",
-      "upstreamVersion": "2.8.34",
+      "version": "2.8.38",
+      "upstreamVersion": "2.8.37",
       "cnRevision": 1
     },
     "brake_test": {
@@ -30,8 +30,8 @@
       "cnRevision": 2
     },
     "car_vitals": {
-      "version": "2.28.19",
-      "upstreamVersion": "2.28.18",
+      "version": "2.28.20",
+      "upstreamVersion": "2.28.19",
       "cnRevision": 1
     },
     "doom": {
@@ -45,8 +45,8 @@
       "cnRevision": 1
     },
     "dtc_scanner": {
-      "version": "2.15.13",
-      "upstreamVersion": "2.15.12",
+      "version": "2.15.16",
+      "upstreamVersion": "2.15.15",
       "cnRevision": 1
     },
     "dyno": {
@@ -55,8 +55,8 @@
       "cnRevision": 1
     },
     "edrive": {
-      "version": "2.11.27",
-      "upstreamVersion": "2.11.26",
+      "version": "2.11.28",
+      "upstreamVersion": "2.11.27",
       "cnRevision": 1
     },
     "gforce": {
@@ -65,18 +65,18 @@
       "cnRevision": 2
     },
     "live_adjustments": {
-      "version": "0.9.33",
-      "upstreamVersion": "0.9.32",
+      "version": "0.9.44",
+      "upstreamVersion": "0.9.43",
       "cnRevision": 1
     },
     "live_data": {
-      "version": "1.2.29",
-      "upstreamVersion": "1.2.28",
+      "version": "1.2.33",
+      "upstreamVersion": "1.2.32",
       "cnRevision": 1
     },
     "redline": {
-      "version": "2.2.10",
-      "upstreamVersion": "2.2.9",
+      "version": "2.2.14",
+      "upstreamVersion": "2.2.13",
       "cnRevision": 1
     },
     "service": {
@@ -143,10 +143,15 @@
       "version": "0.8.4",
       "upstreamVersion": "0.8.3",
       "cnRevision": 1
+    },
+    "green_light_alert": {
+      "version": "0.2.8",
+      "upstreamVersion": "0.2.5",
+      "cnRevision": 3
     }
   },
   "selectiveSources": {
-    "cauliflower": "d44cbdc95b8ecc5a90b8367e3384ae2f75c5a799",
+    "cauliflower": "0a5f8bb27199cd17b13198de098e7e539512096f",
     "themes": "bfecc14c23053159a461fe39f8977fa9686d66bf",
     "store_formal_core": "9dec538f529984af26528ca26baef6ccb17a4952",
     "metrics": "9738cefa18ad0e04a308b2c6628743607f562994",
@@ -162,7 +167,7 @@
     "Cluster Metrics navigation cards"
   ],
   "selectiveUpstreamCommits": {
-    "cauliflower": "1afb5499bccd968316d2d3dd4ce611c4bb9fe83b",
+    "cauliflower": "0a5f8bb27199cd17b13198de098e7e539512096f",
     "metrics": "9738cefa18ad0e04a308b2c6628743607f562994",
     "iterio": "6fdadb9ce1586f7223a43f0f36da54b29e269948",
     "alexp": "fa86a68652bbb6460ecd0482e66a8d9a4759ca5b"

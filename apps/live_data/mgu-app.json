@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "live_data",
-  "version": "1.2.29",
+  "version": "1.2.33",
   "tree": "package",
   "modules": [
     "src/sdk.js"

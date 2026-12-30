@@ -1,5 +1,13 @@
 [
   {
+    "version": "2.11.28",
+    "upstreamVersion": "2.11.27",
+    "cnRevision": 1,
+    "changes": [
+      "离车后暂停重复读取电池和能耗信号。"
+    ]
+  },
+  {
     "version": "2.11.27",
     "upstreamVersion": "2.11.26",
     "cnRevision": 1,

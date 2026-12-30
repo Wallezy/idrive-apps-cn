@@ -37,6 +37,7 @@ assert.deepStrictEqual(input.restart, [], 'Installing input support must not res
 assert.deepStrictEqual(input.dropins.map((d) => d.unit), ['hmi.service']);
 const suites = [
     'runtime', 'appmem', 'live_data', 'live_adjustments', 'live_adjustments_exhaust', 'xdrive_live',
+    'live_adjustments_start', 'engine_config', 'live_data_start', 'redline_features',
     'engine', 'bm3_protocol', 'edrive', 'warmup', 'service', 'service_engine',
     'brake_test', 'draggy', 'gforce', 'redline_call', 'redline_mirror', 'widget_fixes',
 ];

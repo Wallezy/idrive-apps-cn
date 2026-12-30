@@ -1,5 +1,14 @@
 [
   {
+    "version": "2.15.16",
+    "upstreamVersion": "2.15.15",
+    "cnRevision": 1,
+    "changes": [
+      "标注厂方列为可忽略的故障码，保留原始记录。",
+      "行驶中控制单元拒绝清除时提示先停车。"
+    ]
+  },
+  {
     "version": "2.15.13",
     "upstreamVersion": "2.15.12",
     "cnRevision": 1,

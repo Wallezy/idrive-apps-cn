@@ -32,7 +32,7 @@
     </container>
     <container id="12" type="state" widget="LT_State_Wide">
         <property id="9" value="1"/>
-        <layoutGroup id="127" name="List">
+        <layoutGroup id="128" name="List">
             <property id="3" value="1"/>
             <component id="13" type="dropDownMenu"/>
             <component id="14" type="dropDownMenu"/>
@@ -122,17 +122,14 @@
             <component id="68" type="dropDownMenu"/>
             <component id="69" type="dropDownMenu"/>
             <component id="70" type="dropDownMenu"/>
-            <component id="71" type="checkBox" widget="LT_CheckBox_1Row">
+            <component id="71" type="dropDownMenu"/>
+            <component id="72" type="checkBox" widget="LT_CheckBox_1Row">
                 <property id="2" value="1"/>
                 <property id="3" value="2"/>
             </component>
-            <component id="72" type="dropDownMenu"/>
             <component id="73" type="dropDownMenu"/>
             <component id="74" type="dropDownMenu"/>
-            <component id="75" type="checkBox" widget="LT_CheckBox_1Row">
-                <property id="2" value="1"/>
-                <property id="3" value="2"/>
-            </component>
+            <component id="75" type="dropDownMenu"/>
             <component id="76" type="checkBox" widget="LT_CheckBox_1Row">
                 <property id="2" value="1"/>
                 <property id="3" value="2"/>
@@ -189,11 +186,11 @@
                 <property id="2" value="1"/>
                 <property id="3" value="2"/>
             </component>
-            <component id="90" type="dropDownMenu"/>
-            <component id="91" type="checkBox" widget="LT_CheckBox_1Row">
+            <component id="90" type="checkBox" widget="LT_CheckBox_1Row">
                 <property id="2" value="1"/>
                 <property id="3" value="2"/>
             </component>
+            <component id="91" type="dropDownMenu"/>
             <component id="92" type="checkBox" widget="LT_CheckBox_1Row">
                 <property id="2" value="1"/>
                 <property id="3" value="2"/>
@@ -218,11 +215,11 @@
                 <property id="2" value="1"/>
                 <property id="3" value="2"/>
             </component>
-            <component id="98" type="dropDownMenu"/>
-            <component id="99" type="checkBox" widget="LT_CheckBox_1Row">
+            <component id="98" type="checkBox" widget="LT_CheckBox_1Row">
                 <property id="2" value="1"/>
                 <property id="3" value="2"/>
             </component>
+            <component id="99" type="dropDownMenu"/>
             <component id="100" type="checkBox" widget="LT_CheckBox_1Row">
                 <property id="2" value="1"/>
                 <property id="3" value="2"/>
@@ -235,11 +232,11 @@
                 <property id="2" value="1"/>
                 <property id="3" value="2"/>
             </component>
-            <component id="103" type="dropDownMenu"/>
-            <component id="104" type="checkBox" widget="LT_CheckBox_1Row">
+            <component id="103" type="checkBox" widget="LT_CheckBox_1Row">
                 <property id="2" value="1"/>
                 <property id="3" value="2"/>
             </component>
+            <component id="104" type="dropDownMenu"/>
             <component id="105" type="checkBox" widget="LT_CheckBox_1Row">
                 <property id="2" value="1"/>
                 <property id="3" value="2"/>
@@ -248,33 +245,33 @@
                 <property id="2" value="1"/>
                 <property id="3" value="2"/>
             </component>
-            <component id="107" type="dropDownMenu"/>
-            <component id="108" type="dropDownMenu"/>
-            <component id="109" type="dropDownMenu"/>
-            <component id="110" type="checkBox" widget="LT_CheckBox_1Row">
+            <component id="107" type="checkBox" widget="LT_CheckBox_1Row">
                 <property id="2" value="1"/>
                 <property id="3" value="2"/>
             </component>
-            <component id="111" type="dropDownMenu"/>
+            <component id="108" type="dropDownMenu"/>
+            <component id="109" type="dropDownMenu"/>
+            <component id="110" type="dropDownMenu"/>
+            <component id="111" type="checkBox" widget="LT_CheckBox_1Row">
+                <property id="2" value="1"/>
+                <property id="3" value="2"/>
+            </component>
             <component id="112" type="dropDownMenu"/>
             <component id="113" type="dropDownMenu"/>
             <component id="114" type="dropDownMenu"/>
             <component id="115" type="dropDownMenu"/>
             <component id="116" type="dropDownMenu"/>
-            <component id="117" type="checkBox" widget="LT_CheckBox_1Row">
+            <component id="117" type="dropDownMenu"/>
+            <component id="118" type="checkBox" widget="LT_CheckBox_1Row">
                 <property id="2" value="1"/>
                 <property id="3" value="2"/>
             </component>
-            <component id="118" type="dropDownMenu"/>
             <component id="119" type="dropDownMenu"/>
             <component id="120" type="dropDownMenu"/>
             <component id="121" type="dropDownMenu"/>
             <component id="122" type="dropDownMenu"/>
-            <component id="123" type="checkBox" widget="LT_CheckBox_1Row">
-                <property id="2" value="1"/>
-                <property id="3" value="2"/>
-            </component>
-            <component id="124" type="button" widget="LT_Button_2Row_2Text">
+            <component id="123" type="dropDownMenu"/>
+            <component id="124" type="checkBox" widget="LT_CheckBox_1Row">
                 <property id="2" value="1"/>
                 <property id="3" value="2"/>
             </component>
@@ -282,9 +279,13 @@
                 <property id="2" value="1"/>
                 <property id="3" value="2"/>
             </component>
+            <component id="126" type="button" widget="LT_Button_2Row_2Text">
+                <property id="2" value="1"/>
+                <property id="3" value="2"/>
+            </component>
         </layoutGroup>
-        <layoutGroup id="128" name="Titlebar">
-            <component id="126" type="title"/>
+        <layoutGroup id="129" name="Titlebar">
+            <component id="127" type="title"/>
         </layoutGroup>
     </container>
 </application>

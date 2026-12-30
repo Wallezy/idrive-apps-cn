@@ -20,6 +20,7 @@ const LAYOUTS = spec.settings.find((s) => s.key === 'hudStyle').options.map((o) 
 const SEG7 = ['digital', 'vfd'], M = ['arc', 'ramp', 'dial'];
 // what a layout doesn't have, so the option can't change it (with why)
 const NOT_ON = {
+    hudRoApart: { layouts: LAYOUTS.filter((style) => !Draw.RO_STYLES.includes(style)), why: 'no independent readouts layer' },
     hudPalette: { layouts: ['vfd'].concat(M), why: 'own colours (the row is hidden there)' },
     hudGearFont: { layouts: SEG7.concat(['vector']), why: '7-segment gear (the row is hidden there)' },
     hudUnlit: { layouts: ['vfd'], why: 'unlit segments always faintly lit (the row is hidden there)' },
@@ -110,8 +111,10 @@ const SKIP = ['hudHybridSeen', 'hudTyresSeen', 'hudTyreWidget', 'hudTyreCar', 'h
     // the indicators strip: its own layer (test_redline_hud.js); the map app's turn: whether the tach shows at all;
     // the hybrid's setup: only with hudHybridSeen (test_redline_hud.js, the hybrid and the map)
     'hudIndicators', 'hudWithMap', 'hudLayoutPick',
+    // M mode selects a layout from a vehicle signal (test_redline_m_mode.js).
+    'hudMEnabled', 'hudMMode',
     // the indicators strip's look: its own layer too (test_redline_hud.js)
-    'hudIndColour', 'hudIndIdle', 'hudIndGap', 'hudIndSize', 'hudIndX', 'hudIndY', 'hudIndMiddle', 'hudClockUnit', 'hudIndClockColour', 'hudIndShift'];
+    'hudIndColour', 'hudIndIdle', 'hudIndGap', 'hudIndSize', 'hudIndX', 'hudIndY', 'hudIndMiddle', 'hudClockUnit', 'hudIndClockColour', 'hudIndClockSize', 'hudIndShift', 'hudIndBlind', 'hudIndBlindLook', 'hudBlindSeen', 'hudRoSize', 'hudRoX', 'hudRoY'];
 const variants = [];
 spec.settings.filter((s) => s.key && (/^hud/.test(s.key) || s.key === 'lights') && SKIP.indexOf(s.key) < 0).forEach((s) => {
     if (s.type === 'bool') variants.push([s.key, !s.default]);

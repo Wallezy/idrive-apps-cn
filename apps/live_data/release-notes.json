@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.2.33",
+    "upstreamVersion": "1.2.32",
+    "cnRevision": 1,
+    "changes": [
+      "开启行程统计时，随车启动并记录每次行程。",
+      "关闭统计时，进入页面前暂停后台采集。"
+    ]
+  },
+  {
     "version": "1.2.29",
     "upstreamVersion": "1.2.28",
     "cnRevision": 1,

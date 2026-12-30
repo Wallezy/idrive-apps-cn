@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/cauliflowermossgrape/idrive7-apps",
-  "commit": "d7f8b928ddc421ab8d940d7e03277fcf6dfe54e0",
+  "commit": "0a5f8bb27199cd17b13198de098e7e539512096f",
   "language": "zh-CN",
   "sdk": "Excluded; donor-linked by mgu-deploy",
   "adaptations": [
@@ -9,11 +9,11 @@
     "Numeric three-part CN versions"
   ],
   "component": "dtc_scanner",
-  "upstreamVersion": "2.15.12",
-  "releaseVersion": "2.15.13",
+  "upstreamVersion": "2.15.15",
+  "releaseVersion": "2.15.16",
   "cnRevision": 1,
   "adaptedSourceFilesSha256": {
-    "apps/dtc_scanner/app.json": "2264ac6ab53adb0916f83738e1accab5f7c8692280bf3e0c374072aa81b5fe5d",
+    "apps/dtc_scanner/app.json": "25d038a6a0ae2acecea47a575c0e7b47dc70b15ea2f08c741bf68ccd9233cbd3",
     "apps/dtc_scanner/context.js": "a7e77bae522f1b03834fbd7c9eb67fbae5de232a7147b5ec68f9a94142228a9d",
     "apps/dtc_scanner/demo.js": "379ae4d0c1c508b17cb6fd2a1ec8b8af6cb04246901cbdbec43bd6daae699e22",
     "apps/dtc_scanner/devreport.js": "ff094bdaa980259172e15e0788f40a6993a4dbd2c98cd004f1c64c52f56fa5ce",
@@ -21,8 +21,9 @@
     "apps/dtc_scanner/dme_ids.js": "dc2a6b8fa4d63447221692791279d812ecfef059d6f8dd9b573b4b43b4c02bb2",
     "apps/dtc_scanner/dtc_db.pack": "206da522f83c48539eb9ac0ee02d7c859a7080b0b1c50cf76df05451a3930c55",
     "apps/dtc_scanner/icon.png": "e32af9aae088f38d40d312aaff61f7e51b14835924b01328039b461d84192171",
+    "apps/dtc_scanner/ignored.js": "c41c8d0e7443b48329e8f032ce9235eb41bcc2fe0543a9a473f8028d35a113a4",
     "apps/dtc_scanner/known_texts.js": "c7df2d1905a2b83ca4a98dcc580afd175d515afee08b1e538af53eae5f59e11d",
-    "apps/dtc_scanner/main.js": "20abd61895e245323fd3cfc8ef3d742b26a8971d19c1f97a03e4def0faa6de10",
+    "apps/dtc_scanner/main.js": "efc4dbe96317762936b29a2e0371d903bce16110c521b1701165b3e5ac11b69c",
     "apps/dtc_scanner/plausibility.js": "130190c8dfd298f569d126de08079755ae7aa1fe0ebc95b11ffaa6bf3bde46df",
     "apps/dtc_scanner/plausibility_view.js": "adac1355d70348465b9dcb0e4e65f2c49b717666e8b5b442c6c8b81035e846f0"
   }

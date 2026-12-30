@@ -729,11 +729,15 @@ async function runInner(impl) {
     const active = () => Promise.resolve().then(() => app.registerActive())
         .then(() => log.info('registered active (' + upMs() + ' ms)')).catch((e) => log.warn('registerActive: ' + e));
     app.on('appStatusProxyReady', active);
+    // MEMORY_OUT is all apps together over the head unit's limit, not this one over its own (that is
+    // MEMORY_LIMIT_REACHED): who holds how much, for the log (#331)
+    const appsMemory = () => { try { const l = require('./appmem.js').line(); if (l) log.info('apps\' memory: ' + l); } catch (e) { /* a log line only */ } };
     // (a stop MainApp asked for is no failed start for safe boot: CONFIG_STATE starts and quick sleeps end this way)
     // (its reason, as MainApp gives it: STOP_REQUEST, MEMORY_LIMIT_REACHED, CPU_LIMIT_REACHED or UNKNOWN, #331)
     app.on('shutdown', (p) => {
         const r = p && p.reason, why = r && typeof r === 'object' ? (r.name || JSON.stringify(r)) : r;
         log.info('shutdown requested by MainApp' + (why ? ' (' + why + (p.gracePeriod !== undefined ? ', grace ' + p.gracePeriod : '') + ')' : '') + ', ' + memNow());
+        if (/MEMORY/.test(String(why))) appsMemory();
         if (safeBoot) safeBoot.stopped();
         setTimeout(() => process.exit(0), 200);
     });
@@ -753,6 +757,7 @@ async function runInner(impl) {
             px.memoryLevelChanged.subscribe((v) => {
                 const lv = v && typeof v === 'object' ? (v.memory && v.memory.name) || v.memory || JSON.stringify(v) : v;
                 log.info('memory level of the head unit\'s apps: ' + lv + ', ours ' + memNow());
+                if (/LOW|OUT/.test(String(lv))) appsMemory();
             }).catch((e) => log.info('memory level: ' + (e && e.message || e)));
         }
     } catch (e) { log.info('memory level: ' + (e && e.message || e)); }
@@ -882,7 +887,8 @@ async function runInner(impl) {
                 if (!on || running) return;
                 running = true;
                 const t0 = Date.now();
-                try { await fn(); } catch (e) { log.error('loop ' + stateName, e); }
+                let rest = 0;       // fn may say how long it has nothing to draw (ms): no 60 looks a second at a still page
+                try { rest = await fn(); } catch (e) { log.error('loop ' + stateName, e); }
                 running = false;
                 const dt = Date.now() - t0;
                 frames++; spent += dt;
@@ -894,15 +900,15 @@ async function runInner(impl) {
                     log.info('loop ' + stateName + ': ' + all + ' ms per frame in JS' + (gpuOn() ? ' (GPU renderer)' : ' (draw ' + Math.max(0, all - png - push) + ', png ' + png + ', hmi ' + push + '; asked for ' + fps + ' fps)'));
                     spent = 0; tm.png = 0; tm.push = 0;
                 }
-                schedule(dt);
+                schedule(dt, typeof rest === 'number' ? Math.min(250, rest) : 0);
             };
-            const schedule = (dt) => {
+            const schedule = (dt, rest) => {
                 if (!on || timer !== null || running) return;
                 if (gpuOn()) {
                     // the renderer sends a tick when it can take the next frame; if this frame was
                     // not sent (unchanged), look again shortly
                     // (a tick normally follows a sent frame; 250 ms is the safety net if none comes)
-                    timer = setTimeout(tick, display.gpu.waiting ? 250 : 16);
+                    timer = setTimeout(tick, display.gpu.waiting ? 250 : Math.max(16, rest || 0));
                 } else timer = setTimeout(tick, Math.max(15, 1000 / fps - (dt || 0)));
             };
             display.onTick(() => {

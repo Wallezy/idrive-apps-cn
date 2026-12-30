@@ -1,5 +1,15 @@
 [
   {
+    "version": "2.8.38",
+    "upstreamVersion": "2.8.37",
+    "cnRevision": 1,
+    "changes": [
+      "改善停车再起步后的氛围灯颜色保持。",
+      "对行驶中拒绝调色的车型，停车后再应用颜色。",
+      "离车后暂停重复读取车辆信号。"
+    ]
+  },
+  {
     "version": "2.8.35",
     "upstreamVersion": "2.8.34",
     "cnRevision": 1,
@@ -127,14 +137,6 @@
       "新增装饰灯分区选择，可跟随上层或下层灯光。"
     ],
     "upstreamVersion": "2.7.15",
-    "cnRevision": 1
-  },
-  {
-    "version": "2.7.14",
-    "changes": [
-      "改进自定义灯色、门灯控制与颜色恢复，增强车身模块忙时兼容。"
-    ],
-    "upstreamVersion": "2.7.13",
     "cnRevision": 1
   }
 ]

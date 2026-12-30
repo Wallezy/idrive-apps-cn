@@ -3,7 +3,7 @@
 // Engine Config's Exhaust Flap tab (apps/live_adjustments) without an SDK, build or car:
 //   auto.js     Drive mode, hold, the Close rpm guard and the no-rpm fail-safe against a fake controller;
 //   controller  Open / Close / OEM against a fake DME through the real diagnostic link (diaglink.js, kit diag);
-//   picture     the silencer layer (GPU ops) and its software pixels; the tab drawn in every state;
+//   screen      the tab drawn in every state on the recorder and in software;
 //   languages   the status line and the menus from the shared catalogues (kit/runtime/locales), glyphs in the atlas;
 //   app.json    the existing settings kept (names, defaults, Disarmed), the new ones after the arm switch.
 //   node kit/tools/test_live_adjustments_exhaust.js
@@ -24,12 +24,11 @@ Module._load = function (req, parent, isMain) {                 // the app's ./k
 
 const { AutoFlap, flapFor, modeName } = require(path.join(APP, 'auto'));
 const { Controller } = require(path.join(APP, 'controller'));
-const IMG = require(path.join(APP, 'muffler_img'));
 const UI = require(path.join(APP, 'ui'));
 const G = require(path.join(KIT, 'gauges'));
 const { theme } = require(path.join(KIT, 'themes'));
 const { Canvas } = require(path.join(KIT, 'canvas'));
-const { Recorder, OP, makeLayer, play } = require(path.join(KIT, 'record'));
+const { Recorder, play } = require(path.join(KIT, 'record'));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const quiet = { info() {}, warn() {}, error() {} };
@@ -71,6 +70,38 @@ async function autoTests() {
     await t('Sport -> Open, Comfort -> OEM, Eco Pro -> Close', async () => {
         const x = auto({ hold: 'off' }); await x.a.driveMode(1); await x.a.driveMode(4); await x.a.driveMode(7);
         assert.deepStrictEqual(x.sent, ['OPEN', 'OEM', 'CLOSED']);
+    });
+    await t('hold every 5 s on "fast" (#342), 15 s on "on"', async () => {
+        const f = auto({ hold: 'fast', driveLink: 'off' });
+        assert.strictEqual(f.a.holdMs, 5000);
+        await f.a.press('OPEN');
+        assert(f.a.nextAt - Date.now() > 4800 && f.a.nextAt - Date.now() <= 5000, 'next resend in ' + (f.a.nextAt - Date.now()) + ' ms');
+        f.a._stop();
+        const n = new AutoFlap({ controller: { armedSetting: true, async setMode() { return {}; } }, get: (k) => ({ hold: 'on' })[k], log: quiet });
+        assert.strictEqual(n.holdMs, 15000);
+    });
+    await t('Open after every start (#364): once per start, ignition on, the engine unit found', async () => {
+        const mk = (set, armed) => { const x = auto(Object.assign({ driveLink: 'off', openAtStart: 'on' }, set), armed); x.eng.rpm = null; x.ctl = x.a.c; x.ctl.real = false; x.eng.off = true;
+            x.a.ignitionOff = () => x.eng.off; x.on = () => { x.eng.off = false; x.eng.ign = true; }; x.stop = () => { x.eng.off = true; x.eng.ign = false; }; return x; };
+        const x = mk();
+        await x.a.tick(); x.eng.off = false; await x.a.tick();
+        assert.deepStrictEqual(x.sent, [], 'ignition off or not known: nothing');
+        x.on(); await x.a.tick(); assert.deepStrictEqual(x.sent, [], 'the engine unit not found yet: nothing');
+        x.ctl.real = true; await x.a.tick(); await x.a.tick();
+        assert.deepStrictEqual(x.sent, ['OPEN'], 'once');
+        await sleep(90); assert.ok(x.sent.length >= 2 && x.sent.every((m) => m === 'OPEN'), 'held');
+        await x.a.press('OEM'); await x.a.tick(); const n = x.sent.length;
+        x.eng.ign = false; await x.a.tick(); x.eng.ign = true; await x.a.tick();
+        assert.ok(x.sent.length === n && x.sent[n - 1] === 'OEM', 'OEM pressed: stays, also when the state is unknown for a moment');
+        x.stop(); await x.a.tick(); x.on(); await x.a.tick();
+        assert.strictEqual(x.sent[x.sent.length - 1], 'OPEN', 'the next start: open again');
+        x.a._stop();
+        for (const [set, armed, why] of [[{ openAtStart: 'off' }, true, 'off'], [{}, false, 'disarmed'], [{ hold: 'off' }, true, 'hold off'], [{ driveLink: 'on' }, true, 'Drive mode']]) {
+            const y = mk(set, armed); y.ctl.real = true; y.on(); await y.a.tick(); assert.deepStrictEqual(y.sent, [], why);
+        }
+        const m = mk(); m.ctl.real = true; m.ctl.mhdFlap = true; m.on(); await m.a.tick(); assert.deepStrictEqual(m.sent, [], 'MHD keeps its own');
+        const p = mk(); p.ctl.real = true; p.a.ready = () => false; p.on(); await p.a.tick(); assert.deepStrictEqual(p.sent, [], 'Stop all');
+        p.a.ready = () => true; await p.a.tick(); assert.deepStrictEqual(p.sent, ['OPEN'], 'after it'); p.a._stop();
     });
     await t('same driving mode again sends nothing', async () => {
         const x = auto({ hold: 'off' }); await x.a.driveMode(1); await x.a.driveMode(1); assert.deepStrictEqual(x.sent, ['OPEN']);
@@ -281,6 +312,20 @@ async function controllerTests() {
         const o = { vitals: true, vitalsOnlyAfterStart: true }; const x = await controller(o); o.started = true;
         await x.ctl.setMode('OPEN'); const v = x.ctl.view(); assert.strictEqual(v.accepted, true); assert.strictEqual(shown(v), 'OPEN');
     });
+    await t('flap refused: "not now" said as such, 611E named only by a DME that has it', async () => {
+        const { Mg1ElAgk } = require(path.join(APP, 'real_adapters.js'));
+        const no = (nrc, reason) => ({ ok: false, nrc: nrc, reason: reason });
+        const say = async (el, ger) => {
+            const a = Object.assign(Object.create(Mg1ElAgk), { armed: true });
+            const r = await a.closed({ dme: 0x12, flapUnits: [{ addr: 0x12, el: true, ger: true }], sendToDme: async (sid, d) => (d[0] === 0x60 ? el : ger) });
+            assert.strictEqual(r.accepted, false); return r.detail;
+        };
+        const now = no(0x22, 'conditions not correct'), range = no(0x31, 'out of range');
+        assert.strictEqual(await say(now, range), 'the engine refuses it right now (conditions not correct)');
+        assert.strictEqual(await say(range, range), 'out of range');
+        assert.strictEqual(await say(range, now), '60FD out of range, 611E conditions not correct');
+        assert.strictEqual(await say(now, no(0x33, 'locked')), '60FD conditions not correct, 611E locked');
+    });
     await t('controller: OEM pressed during an Open in flight is queued and sent after', async () => {
         const x = await controller({ slow: 150 }); const p = x.ctl.setMode('OPEN'); await sleep(20); await x.ctl.setMode('OEM'); await p; await sleep(400);
         assert.deepStrictEqual(x.f2(), ['2f 60 fd 03 03 e8', '2f 60 fd 00']); assert.strictEqual(x.ctl.view().requested, 'OEM');
@@ -410,27 +455,6 @@ async function mhdTests() {
 /* ------------------------------------------------------------------------------- picture + screen -- */
 
 async function pictureTests() {
-    await t('picture: one layer of shaded triangles and flat cells, within the renderer limits', async () => {
-        const L = makeLayer(IMG.LW, IMG.LH, (c) => IMG.draw(c), 1.164);
-        const u = L.words;
-        assert.strictEqual(u[0], OP.TRIS, 'starts with one TRIS op');
-        assert.ok(u[1] > 0 && u[1] <= 100000, 'triangles ' + u[1]);
-        assert.ok(u.length * 4 < 1024 * 1024, 'upload ' + (u.length * 4) + ' bytes');
-    });
-    await t('picture: software pixels opaque on the silencer, clear around it', async () => {
-        const c = IMG.soft(new Canvas(IMG.LW, IMG.LH));
-        const a = (x, y) => c.d[(y * c.w + x) * 4 + 3];
-        assert.ok(a(500, 140) >= 240, 'silencer body ' + a(500, 140));
-        assert.strictEqual(a(2, 2), 0, 'top-left corner');
-        assert.strictEqual(a(500, IMG.LH - 3), 0, 'under the silencer');
-        assert.ok(c.d[(140 * c.w + 500) * 4] > 60, 'the body is not black');
-    });
-    await t('picture: the tailpipe openings inside the picture, the right one carries the flap', async () => {
-        for (const b of [IMG.BORES.left, IMG.BORES.right]) {
-            assert.ok(b.c[0] - b.a > 0 && b.c[0] + b.a < IMG.LW && b.c[1] - b.b > 0 && b.c[1] + b.b < IMG.LH);
-        }
-        assert.ok(IMG.BORES.right.c[0] > IMG.BORES.left.c[0]);
-    });
     await t('Exhaust Flap tab: drawn in every state on a recorder and a software canvas', async () => {
         const th = theme('m_tricolour');
         const H2 = 200;                                    // a row through the silencer
@@ -463,11 +487,11 @@ const glyphs = (f) => new Set(Object.keys(JSON.parse(fs.readFileSync(path.join(R
 /** ui.js as a fixed-language build loads it (build.py --language: kit/locale.json is that language's catalogue). */
 function uiIn(lang) {
     const loc = path.join(KIT, 'locale.json'), strings = lang === 'en' ? {} : JSON.parse(fs.readFileSync(path.join(KIT, 'locales', lang + '.json'), 'utf8'));
-    [loc, path.join(KIT, 'i18n.js'), path.join(APP, 'ui.js')].forEach((f) => { delete require.cache[f]; });
+    [loc, path.join(KIT, 'i18n.js'), path.join(APP, 'look.js'), path.join(APP, 'ui.js')].forEach((f) => { delete require.cache[f]; });
     require.cache[loc] = { id: loc, filename: loc, loaded: true, exports: { language: lang, strings } };
     const ui = require(path.join(APP, 'ui'));
     const { t: tr } = require(path.join(KIT, 'i18n'));
-    delete require.cache[loc]; delete require.cache[path.join(KIT, 'i18n.js')]; delete require.cache[path.join(APP, 'ui.js')];
+    delete require.cache[loc]; delete require.cache[path.join(KIT, 'i18n.js')]; delete require.cache[path.join(APP, 'look.js')]; delete require.cache[path.join(APP, 'ui.js')];
     return { ui, tr, strings };
 }
 
@@ -485,8 +509,8 @@ async function languageTests() {
             const paused = ui.noteText('Close paused above 4,500 rpm · the car has the flap');
             assert.ok(paused.indexOf('4,500') >= 0 && !/paused/.test(paused), paused);
             out.push(paused);
-            const button = tr('DRIVE MODE');                     // a button upper-cases its label
-            assert.notStrictEqual(button, 'DRIVE MODE');
+            const button = tr('Drive mode');
+            assert.notStrictEqual(button, 'Drive mode');
             out.push(button);
             const atlas = glyphs(ATLAS[lang]);
             const missing = [...new Set(out.join(''))].filter((c) => c.charCodeAt(0) > 127 && !atlas.has(c.charCodeAt(0)) && !label.has(c.charCodeAt(0)));
@@ -517,10 +541,11 @@ async function specTests() {
     const S = {};
     spec.settings.forEach((s) => { S[s.key] = s; });
     await t('app.json: Engine Config\'s settings kept (names, defaults, Disarmed), Hold and the Close limit after the arm switch', async () => {
-        assert.deepStrictEqual(spec.settings.map((s) => s.key), ['arm', 'hold', 'closeLimit', 'tuner', 'mapPin', 'mapPinCode', 'xdrive', 'theme', 'layout', 'renderer', 'demo']);
+        assert.deepStrictEqual(spec.settings.map((s) => s.key), ['tuner', 'arm', 'hold', 'openAtStart', 'closeLimit', 'xdrive', 'mapPin', 'carColour', 'carAnim', 'theme', 'layout', 'renderer', 'demo', 'mapNames', 'logValues', 'mapPinCode']);
         assert.deepStrictEqual([S.arm.label, S.arm.default, S.tuner.default, S.xdrive.default], ['Exhaust Flap', 'off', 'off', 'off']);
         assert.deepStrictEqual([S.hold.default, S.closeLimit.default], ['on', '4000']);
         assert.ok(!S.xdriveWheel, 'Experimental steering-wheel drivetrain changes are unavailable in CN');
+        assert.ok(spec.autostart === true && S.openAtStart.default === 'off', 'started with the car, Open after every start off');
         assert.ok(!S.driveLink, 'Drive mode is saved with the settings but not shown in the menu');
     });
     await t('app.json: the driving mode signal and the Drive mode button', async () => {

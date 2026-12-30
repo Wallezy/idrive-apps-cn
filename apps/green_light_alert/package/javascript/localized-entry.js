@@ -17,13 +17,19 @@ const uccRegion=(n)=>n===0?'AVAILABLE (0)':n===1?'UNAVAILABLE (1)':n===2?'LIMITE
 
 mgu.run({async start(ctx){
     const {ui,settings}=ctx;let page=0,notice='';const C=new Controller(ctx,()=>{});
-    C.configureRaw(settings.get('rawRedCode'),settings.get('rawGreenCode'));await C.start();
+    const calibrate = () => C.configureRaw(settings.get('rawRedCode'), settings.get('rawGreenCode'));
+    calibrate();
+    settings.onChange((key) => {
+        if (key === 'rawRedCode' || key === 'rawGreenCode') calibrate();
+        if (key === 'demo') C.resetReminder();
+    });
+    await C.start();
     function demo(){
         C.settingConn={available:true};C.foresightConn={available:true};C.fasusConn={available:true};C.countryConn={available:true};
         C.adasCountry={code:'ROU',at:Date.now()};C.displayStatusUcc={value:2,at:Date.now()};
         C.settings.driveOffReminder={value:2,availability:0};C.settings.trafficlightDriveOff={value:2,availability:0};
         C.setting=C.settings.trafficlightDriveOff;C.fasStatus={functionUCC:1,trafficLight:3,restart:3,stopSign:3,assistant:3,at:Date.now()};
-        C.speed=0;C.foresight={code:12,label:'RED',at:Date.now()};C.updateNotice();
+        C.foresight={code:12,label:'RED',at:Date.now()};C.updateNotice();
     }
     const useDemo=()=>settings.get('demo')==='on'||ctx.preview;
     function panelValue(cv,t,x,y,w,h,title,value,unit,color,sub){G.panel(cv,t,x,y,w,h,title);cv.text(value,x+24,y+110,58,color||t.text,{font:'bold'});if(unit)cv.text(unit,x+w-24,y+107,22,t.dim,{align:'right'});if(sub)cv.text(sub,x+24,y+h-23,19,t.dim);}
@@ -40,16 +46,23 @@ mgu.run({async start(ctx){
         cv.text('Configured in iDrive: traffic-light phases ON / drive-off reminder EARLY.',54,254,23,t.dim);
         const rawLive=C.rawConn&&C.rawConn.available;
         cv.text(rawLive?'Raw KAFAS camera connected':C.foresightConn&&C.foresightConn.available?'OEM display bus connected; raw camera is not advertising':'Waiting for a KAFAS traffic-light provider',54,310,25,rawLive?GREEN:t.dim,{font:'bold'});
+        const gongReady = C.gongConn && C.gongConn.available;
+        const sound = gongReady ? 'Gong connected' : 'Gong unavailable';
+        cv.text(sound,54,366,24,gongReady?t.dim:AMBER);
         cv.text('Raw colour calibration: red '+C.rawRedCode+' / green '+C.rawGreenCode,54,448,19,t.dim);
-        cv.text('Alert requires a red-to-green transition below 3 km/h.',54,482,19,t.dim);
+        const calibrationOK = C.rawRedCode !== C.rawGreenCode;
+        cv.text(calibrationOK ? 'Alert requires a red-to-green transition below 3 km/h.' : 'Red and green need different codes',
+            54,482,19,calibrationOK?t.dim:AMBER);
         G.panel(cv,t,834,54,466,458,'KAFAS traffic light');
         const raw=C.rawLight,rawCode=raw&&raw.color===C.rawRedCode?12:raw&&raw.color===C.rawGreenCode?15:-1;
         light(cv,t,868,100,raw?rawCode:(C.foresight?C.foresight.code:-1));
         cv.text(raw?('RAW COLOR '+raw.color):(C.foresight?C.foresight.label:'WAITING'),1068,160,34,raw&&raw.color===C.rawGreenCode?GREEN:raw&&raw.color===C.rawRedCode?RED:t.text,{font:'bold'});
         cv.text(raw?'Direct front-camera object':'Validated BMW display signal',1068,198,19,t.dim);
         cv.text('Updated '+(raw?when(raw.at):C.foresight?when(C.foresight.at):'--'),1068,233,19,t.dim);
-        panelValue(cv,t,1320,54,256,217,'Vehicle speed',fmt(C.speed,1),'km/h',BLUE,'alert requires standstill');
-        panelValue(cv,t,1320,291,256,221,'Last green',C.lastAlertAt?when(C.lastAlertAt):'--','',GREEN,'red to green transition');
+        const speed = useDemo() ? 0 : C.speedKnown(Date.now()) ? C.speed : null;
+        panelValue(cv,t,1320,54,256,217,'Vehicle speed',fmt(speed,1),'km/h',BLUE,
+            speed === null ? 'Awaiting speed' : 'alert requires standstill');
+        panelValue(cv,t,1320,291,256,221,'Last green',C.lastAlertAt?when(C.lastAlertAt):'--','',GREEN,C.soundStatus || 'red to green transition');
     }
     function eventsPage(cv,t){
         G.panel(cv,t,24,54,1552,458,'Last ten observed traffic-light and regional events');
@@ -105,7 +118,7 @@ mgu.run({async start(ctx){
         if(useDemo()&&!C.setting)demo();const t=ctx.theme(),cv=ctx.canvas(W,H).clear(t.bg);
         [statusPage,eventsPage,regionalPage,chainPage][page](cv,t);
         const ns=C.nativeState();G.frame(cv,t,PAGES,page,[{text:ns.label,color:ns.color==='green'?GREEN:ns.color==='amber'?AMBER:ns.color==='red'?RED:t.dim},{text:'READ ONLY',color:CYAN}]);
-        if(Date.now()-C.lastAlertAt<3500){cv.fillRect(0,0,W,H,'#08351caa');cv.text('GREEN LIGHT',W/2,H/2+20,86,GREEN,{align:'center',font:'bold'});}
+        if(C.lastAlertAt && C.stopped(Date.now()) && Date.now()-C.lastAlertAt<3500){cv.fillRect(0,0,W,H,'#08351caa');cv.text('GREEN LIGHT',W/2,H/2+20,86,GREEN,{align:'center',font:'bold'});}
         if(notice){cv.roundRect(430,416,740,70,18,'#171f29ee');cv.text(notice,800,460,23,t.text,{align:'center'});}
         await ui.image('MAIN_GFX',cv);
     }

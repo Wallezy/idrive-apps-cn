@@ -69,7 +69,7 @@
   },
   "live_adjustments": {
     "title": "发动机设置",
-    "description": "控制排气阀门；兼容车辆可使用 BM3、MHD 设置及实验性 xDrive 功能。 简体中文界面，支持在线更新。"
+    "description": "设置排气阀门，查看发动机状态并记录数据。兼容车辆可使用 BM3、MHD、MG Flasher 和实验性 xDrive 功能。"
   },
   "live_data": {
     "title": "实时数据",

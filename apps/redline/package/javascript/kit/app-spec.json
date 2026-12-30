@@ -1,7 +1,7 @@
 {
  "id": "redline",
  "title": "\u6362\u6321\u8f6c\u901f",
- "version": "2.2.10",
+ "version": "2.2.14",
  "screens": [
   {
    "name": "MAIN",
@@ -934,11 +934,11 @@
     ],
     [
      "mpguk",
-     "mpg (UK)"
+     "mpg\uff08\u82f1\u5236\uff09"
     ],
     [
      "mpgus",
-     "mpg (US)"
+     "mpg\uff08\u7f8e\u5236\uff09"
     ],
     [
      "kml",
@@ -988,7 +988,10 @@
     ],
     "hudIndMiddle": [
      "clock",
-     "clocktemp"
+     "clocktemp",
+     "clockunder",
+     "clockrange",
+     "range"
     ]
    },
    "options": [
@@ -1299,6 +1302,18 @@
      "\u65f6\u95f4\u548c\u8f66\u5916\u6e29\u5ea6"
     ],
     [
+     "clockunder",
+     "\u65f6\u95f4\u4e0b\u65b9\u663e\u793a\u8f66\u5916\u6e29\u5ea6"
+    ],
+    [
+     "clockrange",
+     "\u65f6\u95f4\u4e0b\u65b9\u663e\u793a\u7eed\u822a"
+    ],
+    [
+     "range",
+     "\u7eed\u822a"
+    ],
+    [
      "frost",
      "\u4f4e\u4e8e\u6216\u7b49\u4e8e 3\u00b0C \u65f6\u663e\u793a\u96ea\u82b1"
     ],
@@ -1310,7 +1325,7 @@
   },
   {
    "key": "hudIndClockColour",
-   "label": "\u65f6\u95f4\u989c\u8272",
+   "label": "\u8f6c\u5411\u63d0\u793a\u7684\u65f6\u95f4\u4e0e\u7eed\u822a\u989c\u8272",
    "type": "choice",
    "default": "white",
    "when": {
@@ -1326,7 +1341,10 @@
     ],
     "hudIndMiddle": [
      "clock",
-     "clocktemp"
+     "clocktemp",
+     "clockunder",
+     "clockrange",
+     "range"
     ]
    },
    "group": "\u62ac\u5934\u663e\u793a\u6307\u793a\u706f",
@@ -1342,6 +1360,46 @@
     [
      "arrows",
      "\u4e0e\u7bad\u5934\u4e00\u81f4"
+    ]
+   ]
+  },
+  {
+   "key": "hudIndClockSize",
+   "label": "\u8f6c\u5411\u63d0\u793a\u7684\u65f6\u95f4\u3001\u6e29\u5ea6\u548c\u7eed\u822a\u5b57\u53f7",
+   "type": "choice",
+   "default": "normal",
+   "when": {
+    "hud": [
+     "on",
+     "test"
+    ],
+    "hudAll": [
+     true
+    ],
+    "hudIndicators": [
+     true
+    ],
+    "hudIndMiddle": [
+     "clock",
+     "clocktemp",
+     "clockunder",
+     "clockrange",
+     "range"
+    ]
+   },
+   "group": "\u62ac\u5934\u663e\u793a\u6307\u793a\u706f",
+   "options": [
+    [
+     "small",
+     "\u5c0f"
+    ],
+    [
+     "normal",
+     "\u6807\u51c6"
+    ],
+    [
+     "large",
+     "\u5927"
     ]
    ]
   },
@@ -1512,6 +1570,113 @@
     ]
    },
    "group": "\u62ac\u5934\u663e\u793a\u6307\u793a\u706f"
+  },
+  {
+   "key": "hudIndBlindLook",
+   "label": "\u76f2\u533a\u6807\u8bb0\u6837\u5f0f",
+   "type": "choice",
+   "default": "bar",
+   "hidden": true,
+   "options": [
+    [
+     "bar",
+     "\u6761\u5f62"
+    ],
+    [
+     "triangle",
+     "\u4e09\u89d2\u5f62"
+    ]
+   ]
+  },
+  {
+   "key": "hudIndBlindSize",
+   "label": "\u76f2\u533a\u6807\u8bb0\u5927\u5c0f",
+   "type": "number",
+   "unit": "%",
+   "default": 100,
+   "hidden": true,
+   "steps": [
+    50,
+    60,
+    70,
+    80,
+    90,
+    100,
+    110,
+    120,
+    130,
+    140,
+    150,
+    160,
+    170,
+    180,
+    190,
+    200
+   ]
+  },
+  {
+   "key": "hudIndBlindGap",
+   "label": "\u76f2\u533a\u6807\u8bb0\u4e0e\u7bad\u5934\u95f4\u8ddd",
+   "type": "number",
+   "unit": "px",
+   "default": 0,
+   "labels": {
+    "0": "By the arrows"
+   },
+   "hidden": true,
+   "steps": [
+    0,
+    10,
+    20,
+    30,
+    40,
+    50,
+    60,
+    70,
+    80,
+    90,
+    100,
+    110,
+    120,
+    130,
+    140,
+    150,
+    160
+   ]
+  },
+  {
+   "key": "hudIndBlindY",
+   "label": "\u76f2\u533a\u6807\u8bb0\u4e0a\u4e0b\u4f4d\u7f6e",
+   "type": "number",
+   "unit": "px",
+   "default": 0,
+   "labels": {
+    "0": "Level"
+   },
+   "hidden": true,
+   "steps": [
+    -100,
+    -90,
+    -80,
+    -70,
+    -60,
+    -50,
+    -40,
+    -30,
+    -20,
+    -10,
+    0,
+    10,
+    20,
+    30,
+    40,
+    50,
+    60,
+    70,
+    80,
+    90,
+    100
+   ]
   },
   {
    "key": "hudIndSize",

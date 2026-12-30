@@ -150,7 +150,8 @@
     "de.bmw.infotainment.vehicle.CDS": {
       "instances": "1",
       "attributes": {
-        "statusEngineSpeed2": "rs"
+        "statusEngineSpeed2": "rs",
+        "statusEngineTemperature": "rs"
       }
     },
     "de.bmw.infotainment.vehicle.Vehicle2": {

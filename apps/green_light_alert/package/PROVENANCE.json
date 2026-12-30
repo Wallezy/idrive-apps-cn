@@ -9,8 +9,8 @@
     "sha256": "629f175e0af2eb796fb475dd6c8de4ee45fdce18366d3d819ff84ff938ddab9d"
   },
   "upstreamVersion": "0.2.5",
-  "releaseVersion": "0.2.6",
-  "cnRevision": 1,
+  "releaseVersion": "0.2.8",
+  "cnRevision": 3,
   "source": "https://github.com/alexp50/bmw-apps/pull/3",
   "license": "MIT",
   "vehicleTested": false

@@ -1,6 +1,6 @@
 {
   "name": "live_data",
-  "version": "1.2.29",
+  "version": "1.2.33",
   "description": "Read-only live values from the car and its control units, a trip computer with fuel cost, and gauge screens of your own, one of them as the home-screen widget",
   "main": "javascript/localized-entry.js",
   "private": false,
@@ -21,6 +21,7 @@
     "backgroundPriority": 200,
     "someipManifest": "manifest.json"
   },
+  "mguAppStartType": "autostart",
   "mguLocalOnly": true,
   "files": [
     "package.json",

@@ -45,35 +45,35 @@
             </component>
             <component id="18" type="dropDownMenu"/>
             <component id="19" type="dropDownMenu"/>
-            <component id="20" type="checkBox" widget="LT_CheckBox_1Row">
-                <property id="2" value="1"/>
-                <property id="3" value="2"/>
-            </component>
-            <component id="21" type="checkBox" widget="LT_CheckBox_1Row">
-                <property id="2" value="1"/>
-                <property id="3" value="2"/>
-            </component>
-            <component id="22" type="checkBox" widget="LT_CheckBox_1Row">
-                <property id="2" value="1"/>
-                <property id="3" value="2"/>
-            </component>
-            <component id="23" type="checkBox" widget="LT_CheckBox_1Row">
-                <property id="2" value="1"/>
-                <property id="3" value="2"/>
-            </component>
+            <component id="20" type="dropDownMenu"/>
+            <component id="21" type="dropDownMenu"/>
+            <component id="22" type="dropDownMenu"/>
+            <component id="23" type="dropDownMenu"/>
             <component id="24" type="dropDownMenu"/>
             <component id="25" type="dropDownMenu"/>
-            <component id="26" type="dropDownMenu"/>
+            <component id="26" type="checkBox" widget="LT_CheckBox_1Row">
+                <property id="2" value="1"/>
+                <property id="3" value="2"/>
+            </component>
             <component id="27" type="checkBox" widget="LT_CheckBox_1Row">
                 <property id="2" value="1"/>
                 <property id="3" value="2"/>
             </component>
-            <component id="28" type="dropDownMenu"/>
-            <component id="29" type="dropDownMenu"/>
+            <component id="28" type="checkBox" widget="LT_CheckBox_1Row">
+                <property id="2" value="1"/>
+                <property id="3" value="2"/>
+            </component>
+            <component id="29" type="checkBox" widget="LT_CheckBox_1Row">
+                <property id="2" value="1"/>
+                <property id="3" value="2"/>
+            </component>
             <component id="30" type="dropDownMenu"/>
             <component id="31" type="dropDownMenu"/>
             <component id="32" type="dropDownMenu"/>
-            <component id="33" type="dropDownMenu"/>
+            <component id="33" type="checkBox" widget="LT_CheckBox_1Row">
+                <property id="2" value="1"/>
+                <property id="3" value="2"/>
+            </component>
             <component id="34" type="dropDownMenu"/>
             <component id="35" type="dropDownMenu"/>
             <component id="36" type="dropDownMenu"/>

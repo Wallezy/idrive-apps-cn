@@ -1,7 +1,7 @@
 {
   "name": "live_adjustments",
-  "version": "0.9.33",
-  "description": "Engine Config for BMW MGU ID7. Exhaust Flap: OEM, OPEN and CLOSE over the car's own diagnostic link, or following the driving mode (Sport open, Eco Pro closed); held against the DME's timeout, Close handed back above a set engine speed. With BM3 or MHD picked in Settings: engine map switching, burbles, ASD and Max Cooling. Experimental: xDrive off until the ignition cycle (DSC LMV_FUNKTION), behind its own setting",
+  "version": "0.9.44",
+  "description": "Engine Config for BMW MGU ID7. Exhaust Flap: OEM, OPEN and CLOSE over the car's own diagnostic link, or following the driving mode (Sport open, Eco Pro closed); held against the DME's timeout, Close handed back above a set engine speed. With BM3, MHD or MG Flasher picked in Settings: engine map switching with your own map names, burbles, ASD, Max Cooling and valet mode. Data Log: values of the engine unit recorded, to a phone by QR code or to a USB stick. Experimental: xDrive off until the ignition cycle (DSC LMV_FUNKTION), behind its own setting",
   "main": "javascript/localized-entry.js",
   "private": false,
   "author": "cauliflowermossgrape",
@@ -21,6 +21,7 @@
     "backgroundPriority": 200,
     "someipManifest": "manifest.json"
   },
+  "mguAppStartType": "autostart",
   "mguLocalOnly": true,
   "files": [
     "package.json",

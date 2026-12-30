@@ -264,6 +264,7 @@
       "instances": "1",
       "attributes": {
         "statusDisplayElectricalPowerDistribution": "rs",
+        "statusRangeTankStatus": "rs",
         "statusShowTimeDate": "rs"
       }
     },

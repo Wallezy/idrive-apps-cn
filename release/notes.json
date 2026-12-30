@@ -551,6 +551,16 @@
   ],
   "green_light_alert": [
     {
+      "version": "0.2.8",
+      "changes": [
+        "按信号灯编号分别判断红转绿，车辆起步后清除等待。",
+        "显示提示音服务状态，服务及时就绪时补发一次。",
+        "补充车速信号和红绿灯颜色码的中文提示。"
+      ],
+      "upstreamVersion": "0.2.5",
+      "cnRevision": 3
+    },
+    {
       "version": "0.2.7",
       "changes": [
         "完善原作者和来源信息，贡献记录随安装包提供。"
@@ -766,6 +776,16 @@
   ],
   "ambient_config": [
     {
+      "version": "2.8.38",
+      "upstreamVersion": "2.8.37",
+      "cnRevision": 1,
+      "changes": [
+        "改善停车再起步后的氛围灯颜色保持。",
+        "对行驶中拒绝调色的车型，停车后再应用颜色。",
+        "离车后暂停重复读取车辆信号。"
+      ]
+    },
+    {
       "version": "2.8.35",
       "changes": [
         "灯光无响应时，记录仍有响应的模块，便于排查。"
@@ -894,31 +914,6 @@
       ],
       "upstreamVersion": "2.7.15",
       "cnRevision": 1
-    },
-    {
-      "version": "2.7.14",
-      "changes": [
-        "改进自定义灯色、门灯控制与颜色恢复，增强车身模块忙时兼容。"
-      ],
-      "upstreamVersion": "2.7.13",
-      "cnRevision": 1
-    },
-    {
-      "version": "2.5.2",
-      "changes": [
-        "车身模块暂忙时自动重试读取，减少无法自定义颜色的情况。"
-      ],
-      "upstreamVersion": "2.5.0",
-      "cnRevision": 2
-    },
-    {
-      "version": "2.5.1",
-      "changes": [
-        "同步新版灯光控制与模式设置。",
-        "完善简体中文显示，保留无水印界面。"
-      ],
-      "upstreamVersion": "2.5.0",
-      "cnRevision": 1
     }
   ],
   "brake_test": [
@@ -1016,6 +1011,14 @@
     }
   ],
   "car_vitals": [
+    {
+      "version": "2.28.20",
+      "upstreamVersion": "2.28.19",
+      "cnRevision": 1,
+      "changes": [
+        "离车后暂停重复读取车辆状态，减少后台唤醒。"
+      ]
+    },
     {
       "version": "2.28.19",
       "changes": [
@@ -1355,6 +1358,15 @@
   ],
   "dtc_scanner": [
     {
+      "version": "2.15.16",
+      "upstreamVersion": "2.15.15",
+      "cnRevision": 1,
+      "changes": [
+        "标注厂方列为可忽略的故障码，保留原始记录。",
+        "行驶中控制单元拒绝清除时提示先停车。"
+      ]
+    },
+    {
       "version": "2.15.13",
       "changes": [
         "完善诊断报告与休眠时的数据读取。"
@@ -1565,6 +1577,14 @@
     }
   ],
   "edrive": [
+    {
+      "version": "2.11.28",
+      "upstreamVersion": "2.11.27",
+      "cnRevision": 1,
+      "changes": [
+        "离车后暂停重复读取电池和能耗信号。"
+      ]
+    },
     {
       "version": "2.11.27",
       "changes": [
@@ -1782,6 +1802,16 @@
   ],
   "live_adjustments": [
     {
+      "version": "0.9.44",
+      "upstreamVersion": "0.9.43",
+      "cnRevision": 1,
+      "changes": [
+        "更新发动机设置页面，支持程序命名和数据记录。",
+        "增加每次启动后打开排气阀的选项，默认关闭。",
+        "仅在确认单发动机控制单元时允许切换程序和回火设置。"
+      ]
+    },
+    {
       "version": "0.9.33",
       "changes": [
         "显示 MHD 程序名称和各档燃料、功率。",
@@ -1900,6 +1930,15 @@
     }
   ],
   "live_data": [
+    {
+      "version": "1.2.33",
+      "upstreamVersion": "1.2.32",
+      "cnRevision": 1,
+      "changes": [
+        "开启行程统计时，随车启动并记录每次行程。",
+        "关闭统计时，进入页面前暂停后台采集。"
+      ]
+    },
     {
       "version": "1.2.29",
       "changes": [
@@ -2023,6 +2062,16 @@
     }
   ],
   "redline": [
+    {
+      "version": "2.2.14",
+      "upstreamVersion": "2.2.13",
+      "cnRevision": 1,
+      "changes": [
+        "可调整盲区标记的形状、大小、位置及间距。",
+        "优化 HUD 时钟、续航和车外温度的显示。",
+        "修正带盲区标记时另一侧箭头的颜色。"
+      ]
+    },
     {
       "version": "2.2.10",
       "changes": [
@@ -2151,23 +2200,6 @@
       ],
       "upstreamVersion": "2.0.42",
       "cnRevision": 1
-    },
-    {
-      "version": "2.0.42",
-      "changes": [
-        "十种 HUD 布局、驾驶模式独立设置、导航和胎压小窗。",
-        "固定中文，修复上传重试和停止后的资源清理；自动演示默认关闭。"
-      ],
-      "upstreamVersion": "2.0.41",
-      "cnRevision": 1
-    },
-    {
-      "version": "1.8.3",
-      "changes": [
-        "移除界面角落水印，让仪表和数据显示更清爽。"
-      ],
-      "upstreamVersion": "1.8.1",
-      "cnRevision": 2
     }
   ],
   "service": [

@@ -1,5 +1,15 @@
 [
   {
+    "version": "2.2.14",
+    "upstreamVersion": "2.2.13",
+    "cnRevision": 1,
+    "changes": [
+      "可调整盲区标记的形状、大小、位置及间距。",
+      "优化 HUD 时钟、续航和车外温度的显示。",
+      "修正带盲区标记时另一侧箭头的颜色。"
+    ]
+  },
+  {
     "version": "2.2.10",
     "upstreamVersion": "2.2.9",
     "cnRevision": 1,
@@ -126,15 +136,6 @@
       "完善简体中文显示，保留无水印界面。"
     ],
     "upstreamVersion": "2.0.42",
-    "cnRevision": 1
-  },
-  {
-    "version": "2.0.42",
-    "changes": [
-      "十种 HUD 布局、驾驶模式独立设置、导航和胎压小窗。",
-      "固定中文，修复上传重试和停止后的资源清理；自动演示默认关闭。"
-    ],
-    "upstreamVersion": "2.0.41",
     "cnRevision": 1
   }
 ]
