@@ -12349,10 +12349,15 @@ function inBox(x, y, box) {
         process.env.CLUSTER_METRICS_BENCH = '1';
         const wait = (ms) => new Promise((res) => setTimeout(res, ms));
         const pulseBc = async (hu) => {
+            const previous = diagPage(hu);
             hu.feed('de.bmw.body.Light', 'IndicatorSteeringColumn', { operationColumnStalks: 0x40 });
             await wait(25);
             hu.feed('de.bmw.body.Light', 'IndicatorSteeringColumn', { operationColumnStalks: 0 });
-            await wait(300);
+            // Same-source BC presses are debounced for 160 ms. The diagnostic
+            // row can need a second 250 ms tick after its own refresh throttle.
+            const deadline = Date.now() + 2000;
+            await wait(160);
+            while (diagPage(hu) === previous && Date.now() < deadline) await wait(25);
         };
         const bootHu = async (sets) => {
             Object.keys(require.cache).forEach((k) => {
